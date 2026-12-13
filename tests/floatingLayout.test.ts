@@ -93,3 +93,58 @@ test("detail panel attaches flush right (-1px border) and flips left near right 
 	assert.equal(flipped.side, "left");
 	assert.equal(flipped.left + flipped.width, edgeList.left + 1);
 });
+
+test("preview card centers on cursor and tracks cursor across wide formulas", () => {
+	const wideFormula: Rect = { left: 160, top: 300, right: 760, bottom: 322 };
+
+	const atStart = placeFloatingRect({
+		anchor: wideFormula,
+		desiredWidth: 240,
+		desiredHeight: 80,
+		viewport: VIEWPORT,
+		obstacles: [],
+		preferredSide: "above",
+		horizontalAlign: "center",
+		targetCenterX: 180,
+	});
+	// 180 - 240/2 = 60
+	assert.equal(atStart.left, 60);
+
+	const atMiddle = placeFloatingRect({
+		anchor: wideFormula,
+		desiredWidth: 240,
+		desiredHeight: 80,
+		viewport: VIEWPORT,
+		obstacles: [],
+		preferredSide: "above",
+		horizontalAlign: "center",
+		targetCenterX: 460,
+	});
+	// 460 - 240/2 = 340
+	assert.equal(atMiddle.left, 340);
+
+	const atRightEdge = placeFloatingRect({
+		anchor: wideFormula,
+		desiredWidth: 240,
+		desiredHeight: 80,
+		viewport: VIEWPORT,
+		obstacles: [],
+		preferredSide: "above",
+		horizontalAlign: "center",
+		targetCenterX: 950,
+	});
+	// Clamped to viewport.right (1000) - 240 = 760
+	assert.equal(atRightEdge.left, 760);
+
+	const fallbackCentered = placeFloatingRect({
+		anchor: { left: 400, top: 300, right: 520, bottom: 322 },
+		desiredWidth: 240,
+		desiredHeight: 80,
+		viewport: VIEWPORT,
+		obstacles: [],
+		preferredSide: "above",
+		horizontalAlign: "center",
+	});
+	// Formula midpoint is 460 -> 460 - 120 = 340
+	assert.equal(fallbackCentered.left, 340);
+});

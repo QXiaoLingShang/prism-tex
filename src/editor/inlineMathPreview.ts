@@ -308,8 +308,17 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 			suggestRect ? [suggestRect] : [],
 		);
 
-		const measuredWidth = Math.max(200, Math.min(520, this.cardEl.offsetWidth || 300));
+		const measuredWidth = Math.max(160, Math.min(520, this.cardEl.offsetWidth || 240));
 		const measuredHeight = Math.max(64, Math.min(260, this.cardEl.offsetHeight || 88));
+
+		const cursorHead = this.view.state.selection.main.head;
+		const cursorCoords = this.view.coordsAtPos(cursorHead);
+		const targetCenterX = cursorCoords
+			? (cursorCoords.left + cursorCoords.right) / 2
+			: undefined;
+		const targetCenterY = cursorCoords
+			? (cursorCoords.top + cursorCoords.bottom) / 2
+			: undefined;
 
 		const placement = placeFloatingRect({
 			anchor: rangeRect,
@@ -319,6 +328,9 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 			viewport,
 			obstacles,
 			preferredSide: settings.previewPosition,
+			horizontalAlign: "center",
+			targetCenterX,
+			targetCenterY,
 			gap: 8,
 			obstaclePadding: 8,
 		});

@@ -26,6 +26,12 @@ export interface PlaceFloatingOptions {
 	viewport: Rect;
 	obstacles: Rect[];
 	preferredSide: "above" | "below";
+	/** `"start"` aligns left edges (default); `"center"` centers around `targetCenterX` or `anchor` midpoint. */
+	horizontalAlign?: "start" | "center";
+	/** Optional focal X coordinate (e.g. cursor center) used when `horizontalAlign === "center"`. */
+	targetCenterX?: number;
+	/** Optional focal Y coordinate (e.g. cursor center) used for lateral fallback alignment. */
+	targetCenterY?: number;
 	gap?: number;
 	/** Margin around anchor & obstacles to keep breathing room. */
 	obstaclePadding?: number;
@@ -93,6 +99,9 @@ export function placeFloatingRect(options: PlaceFloatingOptions): FloatingPlacem
 		viewport,
 		obstacles,
 		preferredSide,
+		horizontalAlign = "start",
+		targetCenterX,
+		targetCenterY,
 		gap = 8,
 		obstaclePadding = 4,
 	} = options;
@@ -106,7 +115,12 @@ export function placeFloatingRect(options: PlaceFloatingOptions): FloatingPlacem
 	const paddedAnchor = expandRect(anchor, 2);
 	const paddedObstacles = obstacles.map((o) => expandRect(o, obstaclePadding));
 
-	const defaultLeft = clamp(anchor.left, viewport.left, viewport.right - width);
+	const focalCenterX = targetCenterX ?? (anchor.left + anchor.right) / 2;
+	const rawLeft =
+		horizontalAlign === "center"
+			? focalCenterX - width / 2
+			: anchor.left;
+	const defaultLeft = clamp(rawLeft, viewport.left, viewport.right - width);
 
 	interface Candidate {
 		rect: Rect;
@@ -175,7 +189,9 @@ export function placeFloatingRect(options: PlaceFloatingOptions): FloatingPlacem
 	}
 
 	// 3. Lateral placements (right / left of anchor) if vertical bands are heavily blocked by block math.
-	const lateralTop = clamp(anchor.top, viewport.top, viewport.bottom - baseHeight);
+	const rawLateralTop =
+		targetCenterY !== undefined ? targetCenterY - baseHeight / 2 : anchor.top;
+	const lateralTop = clamp(rawLateralTop, viewport.top, viewport.bottom - baseHeight);
 	if (anchor.right + gap + width <= viewport.right) {
 		candidates.push({
 			rect: {
@@ -211,6 +227,7 @@ export function placeFloatingRect(options: PlaceFloatingOptions): FloatingPlacem
 		const clipped = clippedArea(cand.rect, viewport);
 		const heightLoss = Math.max(0, baseHeight - rectHeight(cand.rect));
 		const dist = anchorDistance(cand.rect, anchor);
+		const horizontalDrift = Math.abs(cand.rect.left - defaultLeft) * 0.2;
 		const sidePenalty =
 			cand.side === preferredSide
 				? 0
@@ -224,6 +241,7 @@ export function placeFloatingRect(options: PlaceFloatingOptions): FloatingPlacem
 			clipped * 600 +
 			heightLoss * 2.5 +
 			dist +
+			horizontalDrift +
 			sidePenalty;
 
 		if (score < bestScore) {
