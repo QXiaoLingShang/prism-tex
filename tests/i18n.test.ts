@@ -1,8 +1,27 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { getEntryDescription } from "../src/data/entryTranslations.ts";
-import { LatexCatalog } from "../src/data/latexCatalog.ts";
-import { detectObsidianLocale, getMessages, resolveLocale } from "../src/i18n.ts";
+import { BUILTIN_LATEX_ENTRIES, LatexCatalog } from "../src/data/latexCatalog.ts";
+import {
+	detectObsidianLocale,
+	getEntryDescription,
+	getMessages,
+	loadExternalLocaleOverrides,
+	resolveLocale,
+} from "../src/i18n.ts";
+
+function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
+	const keys: string[] = [];
+	for (const [k, v] of Object.entries(obj)) {
+		const path = prefix ? `${prefix}.${k}` : k;
+		if (v && typeof v === "object" && !Array.isArray(v)) {
+			keys.push(...flattenKeys(v as Record<string, unknown>, path));
+		} else {
+			keys.push(path);
+		}
+	}
+	return keys.sort();
+}
 
 test("detects Obsidian locales and respects explicit overrides", () => {
 	assert.equal(detectObsidianLocale("zh-CN"), "zh-CN");
@@ -13,7 +32,28 @@ test("detects Obsidian locales and respects explicit overrides", () => {
 	assert.equal(resolveLocale("en", "zh-CN"), "en");
 });
 
-test("translates UI messages and built-in LaTeX descriptions across locales", () => {
+test("all externalized locale JSON files match en.json schema and cover all built-in entries", () => {
+	const enJson = JSON.parse(readFileSync("locales/en.json", "utf8")) as Record<string, unknown>;
+	const enUiKeys = flattenKeys(enJson.ui as Record<string, unknown>);
+	const enCatKeys = flattenKeys(enJson.categories as Record<string, unknown>);
+	const enEntryKeys = flattenKeys(enJson.entries as Record<string, unknown>);
+
+	for (const builtin of BUILTIN_LATEX_ENTRIES) {
+		assert.ok(
+			enEntryKeys.includes(builtin.id),
+			`locales/en.json is missing entry translation for "${builtin.id}"`,
+		);
+	}
+
+	for (const locale of ["zh-CN", "zh-TW", "ja"]) {
+		const data = JSON.parse(readFileSync(`locales/${locale}.json`, "utf8")) as Record<string, unknown>;
+		assert.deepEqual(flattenKeys(data.ui as Record<string, unknown>), enUiKeys);
+		assert.deepEqual(flattenKeys(data.categories as Record<string, unknown>), enCatKeys);
+		assert.deepEqual(flattenKeys(data.entries as Record<string, unknown>), enEntryKeys);
+	}
+});
+
+test("translates UI messages and built-in LaTeX descriptions from locale files", () => {
 	const catalog = new LatexCatalog();
 	const frac = catalog.search("command", "frac", 1)[0]!;
 	assert.equal(getEntryDescription(frac, "zh-CN"), "分式");
@@ -24,6 +64,23 @@ test("translates UI messages and built-in LaTeX descriptions across locales", ()
 	assert.equal(getMessages("zh-CN").previewTitle, "实时预览");
 	assert.equal(getMessages("zh-TW").previewTitle, "即時預覽");
 	assert.equal(getMessages("ja").previewTitle, "ライブプレビュー");
+});
+
+test("supports runtime external locale JSON overrides via DataAdapter", async () => {
+	const fakeFiles = new Map<string, string>([
+		[
+			".obsidian/plugins/prism-tex/locales/en.json",
+			JSON.stringify({ ui: { previewTitle: "Custom live math" } }),
+		],
+	]);
+	const fakeAdapter = {
+		exists: async (p: string) => fakeFiles.has(p),
+		read: async (p: string) => fakeFiles.get(p) ?? "",
+	};
+
+	await loadExternalLocaleOverrides(".obsidian/plugins/prism-tex", fakeAdapter as never);
+	assert.equal(getMessages("en").previewTitle, "Custom live math");
+	assert.equal(getMessages("en").previewTyping, "Typing");
 });
 
 test("catalog search matches English and Japanese descriptions", () => {

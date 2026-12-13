@@ -20,7 +20,7 @@ import {
 	hasMathRenderError,
 	scheduleFinishRenderMath,
 } from "../math/mathRenderer";
-import type { LatexEnhancerSettings, ResolvedLocale } from "../settings";
+import type { PrismTexSettings, ResolvedLocale } from "../settings";
 import {
 	collectMathObstacles,
 	getEditorViewportRect,
@@ -36,7 +36,7 @@ import {
 export const refreshPreviewEffect = StateEffect.define<null>();
 
 export interface PreviewEnvConfig {
-	getSettings: () => LatexEnhancerSettings;
+	getSettings: () => PrismTexSettings;
 	getLocale: () => ResolvedLocale;
 }
 

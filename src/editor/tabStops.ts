@@ -9,7 +9,7 @@ import {
 	type Transaction,
 } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
-import type { LatexEnhancerSettings } from "../settings";
+import type { PrismTexSettings } from "../settings";
 import { parseSnippetTemplate } from "../math/snippetParser";
 
 export interface TabStopRange {
@@ -28,7 +28,7 @@ export interface TabStopSession {
 class TabStopDotWidget extends WidgetType {
 	toDOM(): HTMLElement {
 		const span = document.createElement("span");
-		span.className = "latex-enhancer-tabstop-dot";
+		span.className = "prismtex-tabstop-dot";
 		span.setAttribute("aria-hidden", "true");
 		return span;
 	}
@@ -39,8 +39,8 @@ const tabStopDotWidget = new TabStopDotWidget();
 export const setTabStopsEffect = StateEffect.define<TabStopSession | null>();
 
 export const tabStopSettingsGetterFacet = Facet.define<
-	() => LatexEnhancerSettings,
-	() => LatexEnhancerSettings
+	() => PrismTexSettings,
+	() => PrismTexSettings
 >({
 	combine: (values) => values[values.length - 1]!,
 });
@@ -109,7 +109,7 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 					builder.add(
 						stop.from,
 						stop.to,
-						Decoration.mark({ class: "latex-enhancer-tabstop-pending" }),
+						Decoration.mark({ class: "prismtex-tabstop-pending" }),
 					);
 				} else {
 					builder.add(
@@ -248,7 +248,7 @@ export function applySnippetToView(
 }
 
 export function createTabStopExtension(
-	getSettings: () => LatexEnhancerSettings,
+	getSettings: () => PrismTexSettings,
 	isSuggestOpen: (view: EditorView) => boolean,
 ): Extension {
 	return [

@@ -12,14 +12,14 @@ import {
 	refreshSuggestEffect,
 	triggerSuggestOnView,
 } from "./editor/vscodeSuggest";
-import { getMessages, resolveLocale } from "./i18n";
+import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n";
 import { clearPreviewCache, ensureMathJaxReady } from "./math/mathRenderer";
 import {
 	DEFAULT_SETTINGS,
-	type LatexEnhancerSettings,
+	type PrismTexSettings,
 	type ResolvedLocale,
 } from "./settings";
-import { LatexEnhancerSettingTab } from "./settingsTab";
+import { PrismTexSettingTab } from "./settingsTab";
 
 function getEditorView(view: MarkdownView): EditorView | undefined {
 	// @ts-expect-error -- Obsidian exposes CodeMirror 6 EditorView on `editor.cm`.
@@ -31,7 +31,7 @@ function getEditorView(view: MarkdownView): EditorView | undefined {
 }
 
 export default class PrismTexPlugin extends Plugin {
-	settings: LatexEnhancerSettings = { ...DEFAULT_SETTINGS };
+	settings: PrismTexSettings = { ...DEFAULT_SETTINGS };
 	catalog!: LatexCatalog;
 
 	getResolvedLocale(): ResolvedLocale {
@@ -44,6 +44,9 @@ export default class PrismTexPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
+		if (this.manifest.dir) {
+			await loadExternalLocaleOverrides(this.manifest.dir, this.app.vault.adapter);
+		}
 
 		this.catalog = new LatexCatalog(this.settings.customCommands);
 		const msg = getMessages(this.getResolvedLocale());
@@ -109,7 +112,7 @@ export default class PrismTexPlugin extends Plugin {
 			},
 		});
 
-		this.addSettingTab(new LatexEnhancerSettingTab(this.app, this));
+		this.addSettingTab(new PrismTexSettingTab(this.app, this));
 
 		this.app.workspace.onLayoutReady(() => {
 			void ensureMathJaxReady();
@@ -121,7 +124,7 @@ export default class PrismTexPlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		const loaded = (await this.loadData()) as Partial<LatexEnhancerSettings> | null;
+		const loaded = (await this.loadData()) as Partial<PrismTexSettings> | null;
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded ?? {});
 	}
 

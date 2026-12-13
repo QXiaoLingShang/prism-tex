@@ -1,7 +1,7 @@
+import { getAllEntryDescriptions } from "../i18n";
 import type { CompletionMode } from "../math/mathContext";
 import { BUILTIN_STRUCTURE_ENTRIES } from "./builtinStructures";
 import { BUILTIN_SYMBOL_ENTRIES } from "./builtinSymbols";
-import { getAllEntryDescriptions } from "./entryTranslations";
 import type { LatexEntry, LatexSearchResult } from "./types";
 
 export type { LatexCategory, LatexEntry, LatexSearchResult } from "./types";

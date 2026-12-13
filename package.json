@@ -9,10 +9,10 @@
 		"email": "130574908+QXiaoLingShang@users.noreply.github.com",
 		"url": "https://github.com/QXiaoLingShang"
 	},
-	"homepage": "https://github.com/QXiaoLingShang/latex-enhancer",
+	"homepage": "https://github.com/QXiaoLingShang/prism-tex",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/QXiaoLingShang/latex-enhancer.git"
+		"url": "https://github.com/QXiaoLingShang/prism-tex.git"
 	},
 	"scripts": {
 		"dev": "node esbuild.config.mjs",

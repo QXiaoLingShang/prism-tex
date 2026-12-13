@@ -19,10 +19,9 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { setIcon } from "obsidian";
-import { getEntryDescription } from "../data/entryTranslations";
 import type { LatexCatalog, LatexEntry } from "../data/latexCatalog";
 import type { LatexCategory } from "../data/types";
-import { getMessages, translateCategory } from "../i18n";
+import { getEntryDescription, getMessages, translateCategory } from "../i18n";
 import {
 	detectMathContext,
 	matchCompletionTrigger,
@@ -34,7 +33,7 @@ import {
 	renderCachedPreview,
 } from "../math/mathRenderer";
 import { parseSnippetTemplate } from "../math/snippetParser";
-import type { LatexEnhancerSettings, ResolvedLocale } from "../settings";
+import type { PrismTexSettings, ResolvedLocale } from "../settings";
 import {
 	collectMathObstacles,
 	getEditorViewportRect,
@@ -46,7 +45,7 @@ import { setPlacedSuggestRect } from "./floatingRegistry";
 import { applySnippetToView } from "./tabStops";
 
 export interface SuggestEnvConfig {
-	getSettings: () => LatexEnhancerSettings;
+	getSettings: () => PrismTexSettings;
 	getLocale: () => ResolvedLocale;
 	catalog: LatexCatalog;
 }

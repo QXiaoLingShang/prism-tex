@@ -8,7 +8,7 @@ const testFiles = readdirSync("tests")
 	.filter((f) => f.endsWith(".test.ts"))
 	.map((f) => join("tests", f));
 
-const outDir = mkdtempSync(join(tmpdir(), "latex-enhancer-tests-"));
+const outDir = mkdtempSync(join(tmpdir(), "prism-tex-tests-"));
 
 try {
 	await build({

@@ -3,7 +3,7 @@ import { getMessages } from "./i18n";
 import type PrismTexPlugin from "./main";
 import type { LanguageSetting, PreviewPosition } from "./settings";
 
-export class LatexEnhancerSettingTab extends PluginSettingTab {
+export class PrismTexSettingTab extends PluginSettingTab {
 	plugin: PrismTexPlugin;
 
 	constructor(app: App, plugin: PrismTexPlugin) {

@@ -26,6 +26,7 @@ export default tseslint.config(
 	globalIgnores([
 		"node_modules",
 		"dist",
+		"locales",
 		"esbuild.config.mjs",
 		"eslint.config.mjs",
 		"eslint.config.mts",

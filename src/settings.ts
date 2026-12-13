@@ -3,7 +3,7 @@ export type ResolvedLocale = "zh-CN" | "zh-TW" | "en" | "ja";
 
 export type PreviewPosition = "above" | "below";
 
-export interface LatexEnhancerSettings {
+export interface PrismTexSettings {
 	language: LanguageSetting;
 	enableInlinePreview: boolean;
 	previewUnclosedMath: boolean;
@@ -20,7 +20,7 @@ export interface LatexEnhancerSettings {
 	customCommands: string;
 }
 
-export const DEFAULT_SETTINGS: LatexEnhancerSettings = {
+export const DEFAULT_SETTINGS: PrismTexSettings = {
 	language: "auto",
 	enableInlinePreview: true,
 	previewUnclosedMath: true,
