@@ -1,0 +1,9 @@
+{
+	"id": "latex-enhancer",
+	"name": "LaTeX Input Enhancer",
+	"version": "0.1.0",
+	"minAppVersion": "1.0.0",
+	"description": "Live inline math preview, MathJax-rendered LaTeX command/environment autocomplete with mouse selection, and Tab completion with placeholder navigation.",
+	"author": "QXiao",
+	"isDesktopOnly": false
+}

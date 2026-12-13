@@ -1,0 +1,18 @@
+# editors
+.vscode
+*.iml
+.idea
+
+# dependencies
+node_modules
+
+# build artifacts
+main.js
+*.map
+
+# obsidian local state
+data.json
+
+# OS
+.DS_Store
+Thumbs.db

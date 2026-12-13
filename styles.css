@@ -1,0 +1,186 @@
+/* Floating inline math live preview card */
+.cm-tooltip.latex-enhancer-preview-card,
+.latex-enhancer-preview-card {
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m, 8px);
+	box-shadow: var(--shadow-s, 0 4px 16px rgba(0, 0, 0, 0.16));
+	padding: 8px 12px;
+	max-width: min(520px, 85vw);
+	z-index: var(--layer-popover, 30);
+	color: var(--text-normal);
+	pointer-events: auto;
+}
+
+.latex-enhancer-preview-card.is-error {
+	border-color: var(--text-warning, #e0a000);
+}
+
+.latex-enhancer-preview-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 6px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	font-size: var(--font-ui-smaller, 11px);
+	color: var(--text-muted);
+}
+
+.latex-enhancer-preview-title-group {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.latex-enhancer-preview-title {
+	font-weight: 600;
+	letter-spacing: 0.01em;
+}
+
+.latex-enhancer-preview-status {
+	padding: 1px 6px;
+	border-radius: 999px;
+	background-color: var(--background-secondary);
+	color: var(--text-muted);
+	font-size: 10px;
+}
+
+.latex-enhancer-preview-status.is-unclosed {
+	color: var(--text-accent);
+}
+
+.latex-enhancer-preview-card.is-error .latex-enhancer-preview-status {
+	color: var(--text-warning, #e0a000);
+}
+
+.latex-enhancer-preview-copy {
+	padding: 2px;
+	width: 20px;
+	height: 20px;
+	opacity: 0.7;
+}
+
+.latex-enhancer-preview-copy:hover {
+	opacity: 1;
+}
+
+.latex-enhancer-preview-body {
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 2px 0;
+	font-size: 1.05em;
+	line-height: 1.4;
+}
+
+.latex-enhancer-preview-body mjx-container {
+	margin: 0 !important;
+}
+
+.latex-enhancer-preview-error-text {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small, 12px);
+	color: var(--text-muted);
+}
+
+/* Autocomplete popup items with rendered MathJax preview */
+.suggestion-item.latex-enhancer-suggest-item,
+.latex-enhancer-suggest-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 6px 10px;
+	cursor: pointer;
+}
+
+.latex-enhancer-suggest-left {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	flex: 1 1 auto;
+	gap: 2px;
+}
+
+.latex-enhancer-suggest-top {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.latex-enhancer-suggest-label {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small, 13px);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+
+.latex-enhancer-suggest-match {
+	color: var(--text-accent);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.latex-enhancer-suggest-badge {
+	font-size: 10px;
+	padding: 1px 5px;
+	border-radius: 4px;
+	background-color: var(--background-modifier-hover);
+	color: var(--text-muted);
+	flex-shrink: 0;
+}
+
+.latex-enhancer-suggest-desc {
+	font-size: var(--font-ui-smaller, 11px);
+	color: var(--text-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.latex-enhancer-suggest-right,
+.latex-enhancer-suggest-preview {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-shrink: 0;
+	min-width: 56px;
+	max-width: 210px;
+	padding: 2px 6px;
+	border-radius: var(--radius-s, 4px);
+	background-color: var(--background-secondary-alt, var(--background-secondary));
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.latex-enhancer-suggest-preview mjx-container {
+	margin: 0 !important;
+	font-size: 0.95em;
+}
+
+/* Tab-stop visual indicators */
+.latex-enhancer-tabstop-pending {
+	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.14);
+	border-bottom: 1px dashed var(--text-accent);
+	border-radius: 2px;
+}
+
+.latex-enhancer-tabstop-dot {
+	display: inline-block;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background-color: var(--text-accent);
+	opacity: 0.55;
+	vertical-align: middle;
+	margin: 0 1px;
+}
+
+/* Settings custom command textarea */
+.latex-enhancer-custom-textarea {
+	width: 100%;
+	min-width: 320px;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small, 12px);
+}
