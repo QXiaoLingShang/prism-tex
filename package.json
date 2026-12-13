@@ -1,7 +1,7 @@
 {
 	"name": "prism-tex",
 	"version": "0.2.0",
-	"description": "PrismTeX: VS Code-style LaTeX IntelliSense and flicker-free live math preview for Obsidian.",
+	"description": "LaTeX autocomplete for Obsidian with rendered command suggestions, Tab navigation through snippets, and live MathJax previews.",
 	"main": "main.js",
 	"type": "module",
 	"author": {

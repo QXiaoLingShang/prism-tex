@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">PrismTeX</title>
+  <defs>
+    <linearGradient id="front" x1="65" y1="70" x2="125" y2="229" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a87bff"/>
+      <stop offset=".55" stop-color="#7145ec"/>
+      <stop offset="1" stop-color="#4124ac"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="131" y1="33" x2="218" y2="211" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#60e6e2"/>
+      <stop offset=".45" stop-color="#438afa"/>
+      <stop offset="1" stop-color="#7848f3"/>
+    </linearGradient>
+    <clipPath id="outline">
+      <path d="M12 211 94 58Q98 50 106 46L142 25Q154 18 161 31L244 185Q250 196 239 203L202 224Q196 228 186 228H23Q3 228 12 211Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#outline)">
+    <path fill="url(#edge)" d="M0 0h256v256H0z"/>
+    <path fill="#b7a1ff" d="M89 54 159 12 188 84 138 109Z"/>
+    <path fill="#7be6f2" d="M104 47 159 12 188 84Z"/>
+    <path fill="#89a6ff" d="m188 84 26 48-52 19z"/>
+    <path fill="#4841c3" d="m159 145 91 52-50 32z"/>
+    <path fill="url(#front)" d="M-5 238 92 54Q103 36 114 56L212 238Z"/>
+    <path fill="#d4aeff" opacity=".29" d="M0 228 92 54Q103 36 114 56L68 163Z"/>
+    <path fill="#391c99" opacity=".5" d="M0 228 105 157 207 228Z"/>
+    <path fill="#8051f5" d="m0 228 107-38 100 38z"/>
+  </g>
+  <path fill="#fff" d="M72 116h63l4 23h-9l-5-9H96l25 25-28 29h38l7-12h9l-5 27H64v-10l34-33-26-30z"/>
+</svg>

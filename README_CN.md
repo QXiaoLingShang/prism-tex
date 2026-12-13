@@ -1,0 +1,68 @@
+<h1 align="center">
+  <img src="./assets/icon.svg" width="100" height="100" alt="" /><br />
+  PrismTeX
+</h1>
+
+<p align="center">
+  <strong>PrismTeX 是你的数学写作搭档，让公式跟上思维的速度。</strong><br />
+  为 Obsidian 提供 LaTeX 智能补全与实时预览。
+</p>
+
+<p align="center">
+  <a href="https://github.com/QXiaoLingShang/prism-tex/releases/latest"><img src="https://img.shields.io/github/v/release/QXiaoLingShang/prism-tex?color=6545C8" alt="GitHub Release" /></a>
+  <a href="https://github.com/QXiaoLingShang/prism-tex/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/QXiaoLingShang/prism-tex/ci.yml?branch=main&amp;label=CI" alt="CI" /></a>
+  <a href="https://obsidian.md/"><img src="https://img.shields.io/badge/Obsidian-1.0.0%2B-7955D9?logo=obsidian&amp;logoColor=white" alt="Obsidian 1.0.0+" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-167D72" alt="MIT License" /></a>
+</p>
+
+<p align="center">
+  <a href="./README.md">English</a> · <strong>简体中文</strong>
+</p>
+
+<p align="center">
+  <img src="./assets/prism-tex-zh-CN.gif" width="880" alt="在 Obsidian 里输入 \fra，选中 \dfrac，三次 Tab 依次插入分式、跳到分母、跳出分式。" />
+</p>
+
+## 核心功能
+
+- **智能补全**：支持 LaTeX 命令、别名及数学环境。
+- **实时预览**：使用 MathJax 渲染候选命令和未闭合的行内公式。
+- **占位符导航**：支持在内置及自定义片段中按 `Tab` 跳转。
+- **公式块避让**：补全窗口自动调整位置，减少对公式块的遮挡。
+
+## 安装
+
+从[最新版本](https://github.com/QXiaoLingShang/prism-tex/releases/latest)下载 `main.js`、`manifest.json` 和 `styles.css`，或执行以下命令从源码构建。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build
+```
+
+将这三个文件复制到 `<仓库目录>/.obsidian/plugins/prism-tex/`。
+重新加载 Obsidian，在 **设置 → 第三方插件** 中启用 **PrismTeX**。
+
+## 快捷键
+
+| 按键 | 操作 |
+| --- | --- |
+| `\` 或 `Ctrl+Space` | 在公式内打开补全列表 |
+| `↑` / `↓` | 切换并预览候选项 |
+| `Tab` 或 `Enter` | 插入选中项 |
+| `Tab` / `Shift+Tab` | 跳至下一个或上一个占位符 |
+| `Ctrl+I`（macOS 为 `Cmd+I`） | 切换详情面板 |
+| `Esc` | 关闭补全列表或结束占位符导航 |
+
+## 自定义片段
+
+在 **设置 → PrismTeX → 自定义命令与片段** 中添加规则，每行一条。
+
+```text
+\dv = \frac{d $1}{d $2}$0 | 导数
+```
+
+`$1`、`$2` 表示占位符，`$0` 指定最终光标位置。
+
+---
+
+[MIT](./LICENSE)

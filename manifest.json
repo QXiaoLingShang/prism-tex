@@ -3,7 +3,7 @@
 	"name": "PrismTeX",
 	"version": "0.2.0",
 	"minAppVersion": "1.0.0",
-	"description": "VS Code-style LaTeX IntelliSense with live MathJax preview cards, anti-occlusion layout around block math, externalized multi-language UI, and Tab placeholder navigation.",
+	"description": "Preview LaTeX commands before inserting them, use Tab to fill in snippets, and see your equation render as you type.",
 	"author": "小铃殇 (QXiaoLingShang)",
 	"authorUrl": "https://github.com/QXiaoLingShang",
 	"isDesktopOnly": false
