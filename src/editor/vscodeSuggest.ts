@@ -19,7 +19,7 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { setIcon } from "obsidian";
-import type { LatexCatalog, LatexEntry } from "../data/latexCatalog";
+import type { LatexCatalog, LatexEntry, RankedLatexEntry } from "../data/latexCatalog";
 import type { LatexCategory } from "../data/types";
 import { getEntryDescription, getMessages, translateCategory } from "../i18n";
 import {
@@ -64,7 +64,7 @@ export interface VscodeSuggestState {
 	open: boolean;
 	manual: boolean;
 	trigger: CompletionTriggerMatch | null;
-	items: LatexEntry[];
+	items: RankedLatexEntry[];
 	selectedIndex: number;
 	detailOverride: boolean | null;
 	dismissedCursor: number | null;
@@ -118,25 +118,38 @@ function formatSnippetDisplay(template: string): string {
 		.replace(/\$\d+/g, "□");
 }
 
-function appendHighlightedLabel(container: HTMLElement, label: string, query: string): void {
-	if (!query) {
+/**
+ * Renders `label` with character-by-character match highlights (VS Code `HighlightedLabel` style),
+ * grouping consecutive matched characters into minimal `<span>` nodes.
+ */
+function appendMatchedLabel(
+	container: HTMLElement,
+	label: string,
+	matchIndices: number[],
+): void {
+	if (matchIndices.length === 0) {
 		container.setText(label);
 		return;
 	}
-	const idx = label.toLowerCase().indexOf(query.toLowerCase());
-	if (idx === -1) {
-		container.setText(label);
-		return;
-	}
-	if (idx > 0) {
-		container.createSpan({ text: label.slice(0, idx) });
-	}
-	container.createSpan({
-		cls: "prismtex-suggest-match",
-		text: label.slice(idx, idx + query.length),
-	});
-	if (idx + query.length < label.length) {
-		container.createSpan({ text: label.slice(idx + query.length) });
+
+	const matchedSet = new Set(matchIndices);
+	let cursor = 0;
+	let inMatch = matchedSet.has(0);
+
+	for (let i = 1; i <= label.length; i++) {
+		const nextMatch = i < label.length ? matchedSet.has(i) : !inMatch;
+		if (nextMatch !== inMatch || i === label.length) {
+			const chunk = label.slice(cursor, i);
+			if (chunk) {
+				if (inMatch) {
+					container.createSpan({ cls: "prismtex-suggest-match", text: chunk });
+				} else {
+					container.createSpan({ text: chunk });
+				}
+			}
+			cursor = i;
+			inMatch = nextMatch;
+		}
 	}
 }
 
@@ -206,7 +219,6 @@ function computeSuggestState(
 		manual ? false : settings.triggerOnBackslashOnly,
 	);
 
-	// Allow manual Ctrl+Space inside math even with an empty query.
 	if (!trigger && manual) {
 		trigger = {
 			mode: "command",
@@ -228,7 +240,11 @@ function computeSuggestState(
 		};
 	}
 
-	const items = cfg.catalog.search(trigger.mode, trigger.query, settings.maxSuggestions);
+	const items = cfg.catalog.searchWithMatches(
+		trigger.mode,
+		trigger.query,
+		settings.maxSuggestions,
+	);
 	if (items.length === 0) {
 		return {
 			open: false,
@@ -241,17 +257,21 @@ function computeSuggestState(
 		};
 	}
 
-	const prevSelectedId = prev.items[prev.selectedIndex]?.id;
+	const prevSelectedId = prev.open ? prev.items[prev.selectedIndex]?.entry.id : undefined;
 	const preservedIndex = prevSelectedId
-		? items.findIndex((it) => it.id === prevSelectedId)
+		? items.findIndex((it) => it.entry.id === prevSelectedId)
 		: -1;
+	const selectedIndex =
+		preservedIndex >= 0
+			? preservedIndex
+			: cfg.catalog.pickPreselectedIndex(items, trigger.mode, trigger.query);
 
 	return {
 		open: true,
 		manual,
 		trigger,
 		items,
-		selectedIndex: preservedIndex >= 0 ? preservedIndex : 0,
+		selectedIndex,
 		detailOverride: prev.detailOverride,
 		dismissedCursor: null,
 	};
@@ -312,17 +332,15 @@ export const vscodeSuggestField = StateField.define<VscodeSuggestState>({
 			if (!suggestState.open || !suggestState.trigger) {
 				return Decoration.none;
 			}
-			const cfg = suggestState.items[suggestState.selectedIndex];
-			if (!cfg) {
+			const ranked = suggestState.items[suggestState.selectedIndex];
+			if (!ranked) {
 				return Decoration.none;
 			}
-			// Access GhostText setting safely inside decoration builder via trigger? Wait:
-			// We only build ghost text when the inserted plain text extends the currently typed prefix.
 			const typedLen = suggestState.trigger.replaceTo - suggestState.trigger.replaceFrom;
 			if (typedLen <= 0) {
 				return Decoration.none;
 			}
-			return buildGhostDecoration(cfg, suggestState.trigger);
+			return buildGhostDecoration(ranked.entry, suggestState.trigger);
 		}),
 });
 
@@ -370,20 +388,20 @@ export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
 		return false;
 	}
 	const targetIdx = index ?? state.selectedIndex;
-	const entry = state.items[targetIdx];
-	if (!entry) {
+	const ranked = state.items[targetIdx];
+	if (!ranked) {
 		return false;
 	}
 
 	const cfg = view.state.facet(suggestConfigFacet);
 	const settings = cfg.getSettings();
-	cfg.catalog.recordUsage(entry.id);
+	cfg.catalog.recordUsage(ranked.entry.id, state.trigger.mode, state.trigger.query);
 
 	applySnippetToView(
 		view,
 		state.trigger.replaceFrom,
 		state.trigger.replaceTo,
-		entry.insert,
+		ranked.entry.insert,
 		settings.enableTabStops,
 	);
 	view.dispatch({ effects: dismissSuggestEffect.of(-1) });
@@ -400,6 +418,17 @@ function moveSuggestSelection(view: EditorView, delta: number): boolean {
 	return true;
 }
 
+function setSuggestSelectionEdge(view: EditorView, toEnd: boolean): boolean {
+	const state = view.state.field(vscodeSuggestField, false);
+	if (!state || !state.open || state.items.length === 0) {
+		return false;
+	}
+	view.dispatch({
+		effects: selectIndexEffect.of(toEnd ? state.items.length - 1 : 0),
+	});
+	return true;
+}
+
 function unionRects(a: Rect, b: Rect): Rect {
 	return {
 		left: Math.min(a.left, b.left),
@@ -412,14 +441,17 @@ function unionRects(a: Rect, b: Rect): Rect {
 class VscodeSuggestViewPlugin implements PluginValue {
 	private rootEl: HTMLElement;
 	private listPanelEl: HTMLElement;
-	private headerEl: HTMLElement;
-	private headerTitleEl: HTMLElement;
-	private detailToggleBtn: HTMLButtonElement;
 	private listEl: HTMLElement;
-	private footerEl: HTMLElement;
+	private statusBarEl: HTMLElement;
+	private statusLeftEl: HTMLElement;
+	private statusRightBtn: HTMLButtonElement;
 	private detailPanelEl: HTMLElement;
+
 	private rowEls: HTMLElement[] = [];
-	private lastItemsRef: LatexEntry[] = [];
+	private measureCtx: CanvasRenderingContext2D | null = null;
+	private rowHeightPx = 23;
+	private measuredFontString = "";
+	private lastItemsRef: RankedLatexEntry[] = [];
 	private lastQuery = "";
 	private lastLocale: ResolvedLocale | null = null;
 	private lastSelectedIndex = -1;
@@ -441,21 +473,19 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		});
 
 		this.listPanelEl = this.rootEl.createDiv({ cls: "prismtex-suggest-list-panel" });
-		this.headerEl = this.listPanelEl.createDiv({ cls: "prismtex-suggest-header" });
-		this.headerTitleEl = this.headerEl.createSpan({ cls: "prismtex-suggest-header-title" });
-		this.detailToggleBtn = this.headerEl.createEl("button", {
-			cls: "prismtex-suggest-detail-toggle clickable-icon",
+		this.listEl = this.listPanelEl.createDiv({ cls: "prismtex-suggest-list" });
+		this.statusBarEl = this.listPanelEl.createDiv({ cls: "prismtex-suggest-status-bar" });
+		this.statusLeftEl = this.statusBarEl.createDiv({ cls: "prismtex-status-left" });
+		this.statusRightBtn = this.statusBarEl.createEl("button", {
+			cls: "prismtex-status-action",
 			attr: { type: "button" },
 		});
-		setIcon(this.detailToggleBtn, "panel-right");
-		this.detailToggleBtn.addEventListener("click", (evt) => {
+		this.statusRightBtn.addEventListener("click", (evt) => {
 			evt.preventDefault();
 			evt.stopPropagation();
 			this.view.dispatch({ effects: toggleDetailEffect.of(null) });
 		});
 
-		this.listEl = this.listPanelEl.createDiv({ cls: "prismtex-suggest-list" });
-		this.footerEl = this.listPanelEl.createDiv({ cls: "prismtex-suggest-footer" });
 		this.detailPanelEl = this.rootEl.createDiv({ cls: "prismtex-suggest-detail-panel" });
 
 		document.body.appendChild(this.rootEl);
@@ -494,6 +524,47 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		this.rootEl.remove();
 	}
 
+	private configureEditorTypography(): void {
+		const sampleEl = this.view.contentDOM.querySelector(".cm-line") ?? this.view.contentDOM;
+		const cs = getComputedStyle(sampleEl);
+		const fontSize = Number.parseFloat(cs.fontSize) || 14;
+		const rawLineHeight = Number.parseFloat(cs.lineHeight);
+		const lineHeight = Number.isFinite(rawLineHeight)
+			? Math.min(28, Math.max(21, Math.round(rawLineHeight)))
+			: Math.min(28, Math.max(21, Math.round(fontSize * 1.48)));
+
+		this.rowHeightPx = lineHeight;
+		this.measuredFontString = `${cs.fontWeight || "400"} ${Math.round(fontSize)}px ${cs.fontFamily}`;
+
+		this.rootEl.style.setProperty("--prismtex-editor-font", cs.fontFamily);
+		this.rootEl.style.setProperty("--prismtex-editor-size", `${Math.round(fontSize)}px`);
+		this.rootEl.style.setProperty("--prismtex-row-height", `${lineHeight}px`);
+	}
+
+	private measureContentWidth(items: RankedLatexEntry[], locale: ResolvedLocale): number {
+		if (!this.measureCtx) {
+			const canvas = document.createElement("canvas");
+			this.measureCtx = canvas.getContext("2d");
+		}
+		const ctx = this.measureCtx;
+		let maxTextWidth = 180;
+
+		if (ctx) {
+			ctx.font = this.measuredFontString || "14px monospace";
+			for (const { entry } of items) {
+				const desc = getEntryDescription(entry, locale);
+				const w = ctx.measureText(`${entry.label}   ${desc}`).width;
+				if (w > maxTextWidth) {
+					maxTextWidth = w;
+				}
+			}
+		}
+
+		// Icon + padding + readMore affordance + scrollbar room (mirrors VS Code suggestWidget.ts)
+		const chrome = this.rowHeightPx * 2 + 44;
+		return Math.min(430, Math.max(270, Math.ceil(maxTextWidth + chrome)));
+	}
+
 	private sync(): void {
 		const state = this.view.state.field(vscodeSuggestField, false);
 		const cfg = this.view.state.facet(suggestConfigFacet);
@@ -511,6 +582,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			return;
 		}
 
+		this.configureEditorTypography();
 		this.syncGhostVisibility(settings.enableGhostText);
 		this.lastOpen = true;
 		this.rootEl.removeClass("is-hidden");
@@ -526,8 +598,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			this.lastItemsRef = state.items;
 			this.lastQuery = query;
 			this.lastLocale = locale;
-			this.rebuildList(state.items, query, locale);
-			this.rebuildChrome(msg, detailOpen);
+			this.rebuildList(state.items, locale);
 			this.lastSelectedIndex = -1;
 		}
 
@@ -535,8 +606,9 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			this.updateSelectionHighlight(state.selectedIndex);
 			this.lastSelectedIndex = state.selectedIndex;
 			this.lastDetailOpen = detailOpen;
-			this.detailToggleBtn.toggleClass("is-active", detailOpen);
+			this.listPanelEl.toggleClass("docs-side", detailOpen);
 			this.detailPanelEl.toggleClass("is-hidden", !detailOpen);
+			this.updateStatusBar(msg, state.selectedIndex, state.items.length, detailOpen);
 			if (detailOpen) {
 				this.renderDetailPane();
 			}
@@ -549,43 +621,60 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		this.view.dom.toggleClass("prismtex-hide-ghost", !enabled);
 	}
 
-	private rebuildChrome(msg: ReturnType<typeof getMessages>, detailOpen: boolean): void {
-		this.headerTitleEl.setText(msg.suggestHeaderLabel);
-		this.detailToggleBtn.setAttribute("aria-label", msg.suggestToggleDetail);
-		this.detailToggleBtn.setAttribute("title", msg.suggestToggleDetail);
-		this.detailToggleBtn.toggleClass("is-active", detailOpen);
+	private updateStatusBar(
+		msg: ReturnType<typeof getMessages>,
+		selectedIndex: number,
+		total: number,
+		detailOpen: boolean,
+	): void {
+		this.statusLeftEl.empty();
+		const acceptHint = this.statusLeftEl.createSpan({
+			cls: "prismtex-status-hint",
+			text: `${msg.suggestFooterAccept} · ${selectedIndex + 1}/${total}`,
+		});
+		acceptHint.addEventListener("click", (evt) => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			acceptSuggestEntry(this.view);
+		});
 
-		this.footerEl.empty();
-		this.footerEl.createSpan({ text: msg.suggestFooterAccept });
-		this.footerEl.createSpan({ text: msg.suggestFooterNav });
-		this.footerEl.createSpan({ text: msg.suggestFooterClick });
-		this.footerEl.createSpan({ text: msg.suggestFooterDetail });
+		this.statusRightBtn.setText(detailOpen ? "Ctrl+I" : msg.suggestFooterDetail);
+		this.statusRightBtn.setAttribute("title", msg.suggestToggleDetail);
+		this.statusRightBtn.toggleClass("is-active", detailOpen);
 	}
 
-	private rebuildList(items: LatexEntry[], query: string, locale: ResolvedLocale): void {
+	private rebuildList(items: RankedLatexEntry[], locale: ResolvedLocale): void {
 		this.listEl.empty();
 		this.rowEls = [];
 
-		items.forEach((entry, idx) => {
+		items.forEach(({ entry, matchIndices }, idx) => {
 			const row = this.listEl.createDiv({ cls: "prismtex-suggest-row" });
+			const left = row.createDiv({ cls: "prismtex-suggest-row-left" });
 			const kind = getKindMeta(entry.category);
 
-			row.createSpan({
+			left.createSpan({
 				cls: `prismtex-kind-icon ${kind.cls}`,
 				text: kind.symbol,
 			});
 
-			const labelEl = row.createSpan({ cls: "prismtex-suggest-label" });
-			appendHighlightedLabel(labelEl, entry.label, query);
+			const labelEl = left.createSpan({ cls: "prismtex-suggest-label" });
+			appendMatchedLabel(labelEl, entry.label, matchIndices);
 
-			row.createSpan({
-				cls: "prismtex-suggest-inline-desc",
+			const right = row.createDiv({ cls: "prismtex-suggest-row-right" });
+			right.createSpan({
+				cls: "prismtex-suggest-details-label",
 				text: getEntryDescription(entry, locale),
 			});
 
-			row.createSpan({
-				cls: "prismtex-suggest-cat-pill",
-				text: translateCategory(entry.category, locale),
+			const readMoreBtn = right.createEl("button", {
+				cls: "prismtex-read-more clickable-icon",
+				attr: { type: "button", tabindex: "-1" },
+			});
+			setIcon(readMoreBtn, "chevron-right");
+			readMoreBtn.addEventListener("click", (evt) => {
+				evt.preventDefault();
+				evt.stopPropagation();
+				this.view.dispatch({ effects: toggleDetailEffect.of(null) });
 			});
 
 			row.addEventListener("mousemove", (evt) => {
@@ -612,7 +701,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 	private updateSelectionHighlight(selectedIndex: number): void {
 		this.rowEls.forEach((row, idx) => {
 			const isSelected = idx === selectedIndex;
-			row.toggleClass("is-selected", isSelected);
+			row.toggleClass("focused", isSelected);
 			if (isSelected) {
 				row.scrollIntoView({ block: "nearest" });
 			}
@@ -629,19 +718,33 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		if (!state || !state.open) {
 			return;
 		}
-		const entry = state.items[state.selectedIndex];
-		if (!entry) {
+		const ranked = state.items[state.selectedIndex];
+		if (!ranked) {
 			return;
 		}
+		const { entry } = ranked;
 
-		const topBar = this.detailPanelEl.createDiv({ cls: "prismtex-detail-topbar" });
-		topBar.createSpan({ cls: "prismtex-detail-cmd", text: entry.label });
-		topBar.createSpan({
-			cls: "prismtex-detail-category",
-			text: translateCategory(entry.category, locale),
+		// VS Code SuggestDetailsWidget anatomy: header (.type + close) + scrollable docs
+		const headerEl = this.detailPanelEl.createDiv({ cls: "prismtex-detail-header" });
+		headerEl.createSpan({
+			cls: "prismtex-detail-type",
+			text: formatSnippetDisplay(entry.insert),
 		});
 
-		const mathBox = this.detailPanelEl.createDiv({ cls: "prismtex-detail-math" });
+		const closeBtn = headerEl.createEl("button", {
+			cls: "prismtex-detail-close clickable-icon",
+			attr: { type: "button", "aria-label": "Close" },
+		});
+		setIcon(closeBtn, "x");
+		closeBtn.addEventListener("click", (evt) => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			this.view.dispatch({ effects: toggleDetailEffect.of(null) });
+		});
+
+		const docsEl = this.detailPanelEl.createDiv({ cls: "prismtex-detail-docs" });
+
+		const mathBox = docsEl.createDiv({ cls: "prismtex-detail-math" });
 		if (isMathJaxReady()) {
 			try {
 				mathBox.appendChild(renderCachedPreview(entry.preview, entry.mode === "env"));
@@ -652,44 +755,20 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			mathBox.setText(entry.preview);
 		}
 
-		this.detailPanelEl.createDiv({
+		const infoRow = docsEl.createDiv({ cls: "prismtex-detail-info-row" });
+		infoRow.createSpan({
 			cls: "prismtex-detail-desc",
 			text: getEntryDescription(entry, locale),
 		});
-
-		const snippetRow = this.detailPanelEl.createDiv({ cls: "prismtex-detail-meta" });
-		snippetRow.createSpan({
-			cls: "prismtex-detail-meta-label",
-			text: msg.suggestTemplateLabel,
-		});
-		snippetRow.createEl("code", {
-			cls: "prismtex-detail-snippet",
-			text: formatSnippetDisplay(entry.insert),
+		infoRow.createSpan({
+			cls: "prismtex-detail-category",
+			text: translateCategory(entry.category, locale),
 		});
 
 		if (entry.aliases && entry.aliases.length > 0) {
-			const aliasRow = this.detailPanelEl.createDiv({ cls: "prismtex-detail-meta" });
-			aliasRow.createSpan({
-				cls: "prismtex-detail-meta-label",
-				text: msg.suggestAliasesLabel,
-			});
-			aliasRow.createSpan({
-				cls: "prismtex-detail-aliases",
-				text: entry.aliases.join(", "),
-			});
+			const aliasLine = docsEl.createDiv({ cls: "prismtex-detail-aliases" });
+			aliasLine.setText(`${msg.suggestAliasesLabel}: ${entry.aliases.join(", ")}`);
 		}
-
-		const actionRow = this.detailPanelEl.createDiv({ cls: "prismtex-detail-actions" });
-		const insertBtn = actionRow.createEl("button", {
-			cls: "prismtex-detail-insert-btn",
-			text: msg.suggestInsertHint,
-			attr: { type: "button" },
-		});
-		insertBtn.addEventListener("click", (evt) => {
-			evt.preventDefault();
-			evt.stopPropagation();
-			acceptSuggestEntry(this.view);
-		});
 	}
 
 	private scheduleLayout(): void {
@@ -711,7 +790,6 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			return;
 		}
 
-		// Hide cleanly if the editor leaf is not currently visible (e.g., Reading View or background tab).
 		const scrollerRect = this.view.scrollDOM.getBoundingClientRect();
 		if (scrollerRect.width < 40 || scrollerRect.height < 40) {
 			this.rootEl.addClass("is-hidden");
@@ -725,7 +803,6 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			return;
 		}
 
-		// Hide if cursor scrolled outside visible scroll viewport.
 		if (
 			cursorCoords.bottom < scrollerRect.top ||
 			cursorCoords.top > scrollerRect.bottom
@@ -737,6 +814,9 @@ class VscodeSuggestViewPlugin implements PluginValue {
 
 		this.rootEl.removeClass("is-hidden");
 		const viewport = getEditorViewportRect(this.view, 10);
+		const cfg = this.view.state.facet(suggestConfigFacet);
+		const locale = cfg.getLocale();
+
 		const anchor: Rect = {
 			left: cursorCoords.left,
 			top: cursorCoords.top,
@@ -745,19 +825,24 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		};
 
 		const obstacles = collectMathObstacles(this.view);
-		const listWidth = Math.min(350, Math.max(240, viewport.right - viewport.left));
-		const rowCount = Math.min(state.items.length, 9);
-		const desiredListHeight = Math.min(300, Math.max(124, 52 + rowCount * 28));
+		const contentWidth = this.measureContentWidth(state.items, locale);
+		const listWidth = Math.min(contentWidth, Math.max(240, viewport.right - viewport.left));
+		const visibleRows = Math.min(state.items.length, 11);
+		const statusHeight = 22;
+		const desiredListHeight = Math.min(
+			statusHeight + 12 * this.rowHeightPx + 4,
+			statusHeight + visibleRows * this.rowHeightPx + 6,
+		);
 
 		const listPlacement = placeFloatingRect({
 			anchor,
 			desiredWidth: listWidth,
 			desiredHeight: desiredListHeight,
-			minHeight: 136,
+			minHeight: Math.min(desiredListHeight, statusHeight + 4 * this.rowHeightPx + 6),
 			viewport,
 			obstacles,
 			preferredSide: "below",
-			gap: 6,
+			gap: 4,
 			obstaclePadding: 6,
 		});
 
@@ -770,22 +855,28 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			left: listPlacement.left,
 			top: listPlacement.top,
 			right: listPlacement.left + listPlacement.width,
-			bottom: listPlacement.top + Math.min(listPlacement.height, this.listPanelEl.offsetHeight || listPlacement.height),
+			bottom:
+				listPlacement.top +
+				Math.min(listPlacement.height, this.listPanelEl.offsetHeight || listPlacement.height),
 		};
 
 		const detailVisible = !this.detailPanelEl.hasClass("is-hidden");
 		let combinedRect = listRect;
 
 		if (detailVisible) {
-			const detailDesiredW = 248;
-			const detailMeasuredH = Math.max(176, Math.min(280, this.detailPanelEl.scrollHeight || 200));
+			const detailDesiredW = 280;
+			const detailMeasuredH = Math.max(
+				136,
+				Math.min(260, this.detailPanelEl.scrollHeight || 168),
+			);
+			const preferAlignAtTop = listPlacement.side !== "above";
 			const detailPlacement = placeDetailPanel(
 				listRect,
 				detailDesiredW,
 				detailMeasuredH,
 				viewport,
 				obstacles,
-				6,
+				preferAlignAtTop,
 			);
 			this.detailPanelEl.style.left = `${detailPlacement.left}px`;
 			this.detailPanelEl.style.top = `${detailPlacement.top}px`;
@@ -796,7 +887,12 @@ class VscodeSuggestViewPlugin implements PluginValue {
 				left: detailPlacement.left,
 				top: detailPlacement.top,
 				right: detailPlacement.left + detailPlacement.width,
-				bottom: detailPlacement.top + Math.min(detailPlacement.height, this.detailPanelEl.offsetHeight || detailPlacement.height),
+				bottom:
+					detailPlacement.top +
+					Math.min(
+						detailPlacement.height,
+						this.detailPanelEl.offsetHeight || detailPlacement.height,
+					),
 			};
 			combinedRect = unionRects(listRect, detailRect);
 		}
@@ -806,6 +902,10 @@ class VscodeSuggestViewPlugin implements PluginValue {
 }
 
 export function triggerSuggestOnView(view: EditorView): boolean {
+	if (isVscodeSuggestOpen(view.state)) {
+		view.dispatch({ effects: toggleDetailEffect.of(null) });
+		return true;
+	}
 	view.dispatch({ effects: manualTriggerSuggestEffect.of(null) });
 	return true;
 }
@@ -827,11 +927,19 @@ export function createVscodeSuggestExtension(config: SuggestEnvConfig): Extensio
 				},
 				{
 					key: "PageDown",
-					run: (view) => moveSuggestSelection(view, 6),
+					run: (view) => moveSuggestSelection(view, 8),
 				},
 				{
 					key: "PageUp",
-					run: (view) => moveSuggestSelection(view, -6),
+					run: (view) => moveSuggestSelection(view, -8),
+				},
+				{
+					key: "Home",
+					run: (view) => setSuggestSelectionEdge(view, false),
+				},
+				{
+					key: "End",
+					run: (view) => setSuggestSelectionEdge(view, true),
 				},
 				{
 					key: "Tab",

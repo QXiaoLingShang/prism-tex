@@ -43,3 +43,24 @@ test("boosts frequently used commands on shared prefix", () => {
 	const after = catalog.search("command", "v", 5);
 	assert.equal(after[0]?.id, "varphi");
 });
+
+test("returns character-level fuzzy match indices and remembers prefix selection", () => {
+	const catalog = new LatexCatalog();
+	const fuzzy = catalog.searchWithMatches("command", "ve", 10);
+	const vecItem = fuzzy.find((r) => r.entry.id === "vec");
+	assert.ok(vecItem);
+	assert.deepEqual(vecItem.matchIndices, [1, 2]);
+
+	// '\varphi' -> 'v' at 1, 'p' at 4 -> indices [1, 4]
+	const vp = catalog.searchWithMatches("command", "vp", 10).find((r) => r.entry.id === "varphi");
+	assert.ok(vp);
+	assert.deepEqual(vp.matchIndices, [1, 4]);
+
+	const list = catalog.searchWithMatches("command", "s", 15);
+	const sqrtIdx = list.findIndex((r) => r.entry.id === "sqrt");
+	assert.ok(sqrtIdx > 0);
+	catalog.recordUsage("sqrt", "command", "s");
+	const listAfter = catalog.searchWithMatches("command", "s", 15);
+	const preselected = catalog.pickPreselectedIndex(listAfter, "command", "s");
+	assert.equal(listAfter[preselected]?.entry.id, "sqrt");
+});

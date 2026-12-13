@@ -256,8 +256,9 @@ export function placeFloatingRect(options: PlaceFloatingOptions): FloatingPlacem
 }
 
 /**
- * Places the VS Code-style detail/preview side pane flush beside `listRect`,
- * preferring the right side and automatically flipping left when near the viewport edge.
+ * Places the VS Code-style detail/preview pane flush against `listRect` (-1px shared border),
+ * following VS Code's `SuggestDetailsOverlay`: East -> West -> South/North,
+ * top-aligned when the list is below the cursor and bottom-aligned when the list is above.
  */
 export function placeDetailPanel(
 	listRect: Rect,
@@ -265,45 +266,82 @@ export function placeDetailPanel(
 	desiredHeight: number,
 	viewport: Rect,
 	obstacles: Rect[],
-	gap = 6,
+	preferAlignAtTop = true,
 ): FloatingPlacement {
-	const width = Math.min(desiredWidth, Math.max(160, rectWidth(viewport) - 16));
-	const height = Math.min(desiredHeight, Math.max(120, rectHeight(viewport)));
-	const top = clamp(listRect.top, viewport.top, viewport.bottom - height);
+	const width = Math.min(desiredWidth, Math.max(160, rectWidth(viewport) - 12));
+	const height = Math.min(desiredHeight, Math.max(100, rectHeight(viewport)));
+	const borderOverlap = 1;
 
-	const rightRect: Rect = {
-		left: listRect.right + gap,
-		top,
-		right: listRect.right + gap + width,
-		bottom: top + height,
+	const alignedTop = preferAlignAtTop
+		? clamp(listRect.top, viewport.top, viewport.bottom - height)
+		: clamp(listRect.bottom - height, viewport.top, viewport.bottom - height);
+
+	const eastRect: Rect = {
+		left: listRect.right - borderOverlap,
+		top: alignedTop,
+		right: listRect.right - borderOverlap + width,
+		bottom: alignedTop + height,
 	};
-	const leftRect: Rect = {
-		left: listRect.left - gap - width,
-		top,
-		right: listRect.left - gap,
-		bottom: top + height,
+	const westRect: Rect = {
+		left: listRect.left + borderOverlap - width,
+		top: alignedTop,
+		right: listRect.left + borderOverlap,
+		bottom: alignedTop + height,
 	};
 
-	const scorePanel = (rect: Rect, isRight: boolean): number => {
-		const clipped = clippedArea(rect, viewport);
+	const listWidth = Math.max(width, rectWidth(listRect));
+	const southTop = listRect.bottom - borderOverlap;
+	const southRect: Rect = {
+		left: clamp(listRect.left, viewport.left, viewport.right - listWidth),
+		top: southTop,
+		right: clamp(listRect.left, viewport.left, viewport.right - listWidth) + listWidth,
+		bottom: southTop + height,
+	};
+	const northTop = listRect.top + borderOverlap - height;
+	const northRect: Rect = {
+		left: clamp(listRect.left, viewport.left, viewport.right - listWidth),
+		top: northTop,
+		right: clamp(listRect.left, viewport.left, viewport.right - listWidth) + listWidth,
+		bottom: northTop + height,
+	};
+
+	const candidates: Array<{ rect: Rect; side: PlacedSide; orderPenalty: number }> = [
+		{ rect: eastRect, side: "right", orderPenalty: 0 },
+		{ rect: westRect, side: "left", orderPenalty: 12 },
+		preferAlignAtTop
+			? { rect: southRect, side: "below", orderPenalty: 35 }
+			: { rect: northRect, side: "above", orderPenalty: 35 },
+		preferAlignAtTop
+			? { rect: northRect, side: "above", orderPenalty: 55 }
+			: { rect: southRect, side: "below", orderPenalty: 55 },
+	];
+
+	let best = candidates[0]!;
+	let bestScore = Number.POSITIVE_INFINITY;
+
+	for (const cand of candidates) {
+		const clipped = clippedArea(cand.rect, viewport);
 		let obsHit = 0;
 		for (const obs of obstacles) {
-			obsHit += rectOverlapArea(rect, obs);
+			obsHit += rectOverlapArea(cand.rect, obs);
 		}
-		return clipped * 1000 + obsHit * 500 + (isRight ? 0 : 15);
-	};
+		const score = clipped * 1000 + obsHit * 800 + cand.orderPenalty;
+		if (score < bestScore) {
+			bestScore = score;
+			best = cand;
+		}
+	}
 
-	const useRight = scorePanel(rightRect, true) <= scorePanel(leftRect, false);
-	const chosen = useRight ? rightRect : leftRect;
-	const clampedLeft = clamp(chosen.left, viewport.left, viewport.right - width);
+	const clampedLeft = clamp(best.rect.left, viewport.left, viewport.right - rectWidth(best.rect));
+	const clampedTop = clamp(best.rect.top, viewport.top, viewport.bottom - rectHeight(best.rect));
 
 	return {
 		left: Math.round(clampedLeft),
-		top: Math.round(chosen.top),
-		width: Math.round(width),
-		height: Math.round(height),
-		maxHeight: Math.round(height),
-		side: useRight ? "right" : "left",
+		top: Math.round(clampedTop),
+		width: Math.round(rectWidth(best.rect)),
+		height: Math.round(rectHeight(best.rect)),
+		maxHeight: Math.round(rectHeight(best.rect)),
+		side: best.side,
 	};
 }
 

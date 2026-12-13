@@ -77,14 +77,19 @@ test("preview card dodges both block-math obstacle and IntelliSense popup", () =
 	assert.equal(rectOverlapArea(placedRect, suggestBelow), 0);
 });
 
-test("detail panel attaches right by default and flips left near right viewport edge", () => {
+test("detail panel attaches flush right (-1px border) and flips left near right viewport edge", () => {
 	const leftList: Rect = { left: 120, top: 200, right: 460, bottom: 440 };
-	const rightSide = placeDetailPanel(leftList, 240, 200, VIEWPORT, [], 6);
+	const rightSide = placeDetailPanel(leftList, 240, 200, VIEWPORT, [], true);
 	assert.equal(rightSide.side, "right");
-	assert.equal(rightSide.left, 466);
+	assert.equal(rightSide.left, 459);
+	assert.equal(rightSide.top, 200);
+
+	const bottomAligned = placeDetailPanel(leftList, 240, 200, VIEWPORT, [], false);
+	assert.equal(bottomAligned.side, "right");
+	assert.equal(bottomAligned.top + bottomAligned.height, 440);
 
 	const edgeList: Rect = { left: 720, top: 200, right: 980, bottom: 440 };
-	const flipped = placeDetailPanel(edgeList, 240, 200, VIEWPORT, [], 6);
+	const flipped = placeDetailPanel(edgeList, 240, 200, VIEWPORT, [], true);
 	assert.equal(flipped.side, "left");
-	assert.ok(flipped.left + flipped.width <= edgeList.left);
+	assert.equal(flipped.left + flipped.width, edgeList.left + 1);
 });

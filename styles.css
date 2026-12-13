@@ -11,14 +11,13 @@
 	z-index: calc(var(--layer-popover, 30) + 12);
 	background-color: var(--background-primary);
 	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-m, 8px);
-	box-shadow: var(--shadow-s, 0 8px 24px rgba(0, 0, 0, 0.22));
-	padding: 8px 12px;
+	border-radius: 4px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+	padding: 6px 10px;
 	max-width: min(520px, 85vw);
 	min-width: 160px;
 	color: var(--text-normal);
 	pointer-events: auto;
-	backdrop-filter: blur(8px);
 }
 
 .prismtex-preview-card.is-error {
@@ -29,11 +28,11 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 10px;
-	margin-bottom: 6px;
-	padding-bottom: 4px;
+	gap: 8px;
+	margin-bottom: 4px;
+	padding-bottom: 3px;
 	border-bottom: 1px solid var(--background-modifier-border);
-	font-size: var(--font-ui-smaller, 11px);
+	font-size: 11px;
 	color: var(--text-muted);
 }
 
@@ -46,11 +45,11 @@
 .prismtex-preview-brand {
 	font-weight: 700;
 	font-size: 10px;
-	padding: 1px 6px;
-	border-radius: 999px;
+	padding: 0 5px;
+	border-radius: 3px;
 	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.16);
 	color: var(--text-accent);
-	letter-spacing: 0.03em;
+	letter-spacing: 0.02em;
 }
 
 .prismtex-preview-title {
@@ -58,8 +57,8 @@
 }
 
 .prismtex-preview-status {
-	padding: 1px 6px;
-	border-radius: 999px;
+	padding: 0 5px;
+	border-radius: 3px;
 	background-color: var(--background-secondary);
 	color: var(--text-muted);
 	font-size: 10px;
@@ -75,8 +74,8 @@
 
 .prismtex-preview-copy {
 	padding: 2px;
-	width: 20px;
-	height: 20px;
+	width: 18px;
+	height: 18px;
 	opacity: 0.72;
 }
 
@@ -88,8 +87,8 @@
 	overflow-x: auto;
 	overflow-y: hidden;
 	padding: 2px 0;
-	font-size: 1.06em;
-	line-height: 1.45;
+	font-size: 1.05em;
+	line-height: 1.4;
 }
 
 .prismtex-preview-body mjx-container {
@@ -102,22 +101,25 @@
 	color: var(--text-muted);
 }
 
-/* VS Code-style IntelliSense root & two-pane floating panels */
+/* VS Code SuggestWidget + SuggestDetailsWidget faithful styling */
 .prismtex-suggest-root {
 	position: fixed;
 	inset: 0;
 	pointer-events: none;
 	z-index: calc(var(--layer-popover, 30) + 18);
+	--prismtex-editor-font: var(--font-monospace);
+	--prismtex-editor-size: 13px;
+	--prismtex-row-height: 23px;
 }
 
 .prismtex-suggest-list-panel,
 .prismtex-suggest-detail-panel {
 	position: fixed;
 	pointer-events: auto;
-	background-color: var(--background-primary);
+	background-color: var(--background-secondary, var(--background-primary));
 	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-m, 6px);
-	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.26);
+	border-radius: 4px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
 	color: var(--text-normal);
 	overflow: hidden;
 }
@@ -127,73 +129,64 @@
 	flex-direction: column;
 }
 
-.prismtex-suggest-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 4px 8px;
-	background-color: var(--background-secondary);
-	border-bottom: 1px solid var(--background-modifier-border);
-	font-size: 11px;
-	color: var(--text-muted);
-	flex-shrink: 0;
-}
-
-.prismtex-suggest-header-title {
-	font-weight: 600;
-	letter-spacing: 0.02em;
-}
-
-.prismtex-suggest-detail-toggle {
-	width: 20px;
-	height: 20px;
-	padding: 2px;
-	border-radius: 4px;
-	opacity: 0.72;
-}
-
-.prismtex-suggest-detail-toggle:hover,
-.prismtex-suggest-detail-toggle.is-active {
-	opacity: 1;
-	color: var(--text-accent);
-	background-color: var(--background-modifier-hover);
-}
-
 .prismtex-suggest-list {
 	overflow-y: auto;
 	overflow-x: hidden;
 	flex: 1 1 auto;
-	padding: 3px;
+	padding: 0;
 }
 
 .prismtex-suggest-row {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	height: 28px;
-	padding: 0 8px;
-	border-radius: 4px;
+	justify-content: space-between;
+	box-sizing: border-box;
+	height: var(--prismtex-row-height);
+	padding: 0 8px 0 4px;
+	white-space: nowrap;
 	cursor: pointer;
 	user-select: none;
-	font-size: 13px;
+	font-family: var(--prismtex-editor-font);
+	font-size: var(--prismtex-editor-size);
+	line-height: var(--prismtex-row-height);
 }
 
-.prismtex-suggest-row:hover {
+.prismtex-suggest-row:hover:not(.focused) {
 	background-color: var(--background-modifier-hover);
 }
 
-.prismtex-suggest-row.is-selected {
-	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.22);
-	outline: 1px solid hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.45);
+.prismtex-suggest-row.focused {
+	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.24);
+	outline: 1px solid hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.65);
+	outline-offset: -1px;
+}
+
+.prismtex-suggest-row-left {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	flex: 1 1 auto;
+	overflow: hidden;
+}
+
+.prismtex-suggest-row-right {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 4;
+	max-width: 58%;
+	margin-left: 12px;
+	overflow: hidden;
 }
 
 .prismtex-kind-icon {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 18px;
-	height: 18px;
-	border-radius: 4px;
+	width: 16px;
+	height: 16px;
+	border-radius: 2px;
 	font-size: 11px;
 	font-weight: 700;
 	flex-shrink: 0;
@@ -201,57 +194,45 @@
 }
 
 .prismtex-kind-icon.is-struct {
-	background-color: rgba(86, 156, 214, 0.18);
 	color: #4ea1e8;
 }
 
 .prismtex-kind-icon.is-greek {
-	background-color: rgba(197, 134, 192, 0.18);
 	color: #c586c0;
 }
 
 .prismtex-kind-icon.is-operator {
-	background-color: rgba(220, 220, 170, 0.18);
-	color: #c9a93b;
+	color: #d7ba7d;
 }
 
 .prismtex-kind-icon.is-relation {
-	background-color: rgba(78, 201, 176, 0.18);
-	color: #3ab39c;
+	color: #4ec9b0;
 }
 
 .prismtex-kind-icon.is-function {
-	background-color: rgba(206, 145, 120, 0.2);
-	color: #d18564;
+	color: #dcdcaa;
 }
 
 .prismtex-kind-icon.is-accent {
-	background-color: rgba(156, 220, 254, 0.18);
-	color: #5bb0db;
+	color: #9cdcfe;
 }
 
 .prismtex-kind-icon.is-arrow {
-	background-color: rgba(181, 206, 168, 0.2);
-	color: #77ab59;
+	color: #b5cea8;
 }
 
 .prismtex-kind-icon.is-env {
-	background-color: rgba(255, 184, 108, 0.2);
-	color: #e69538;
+	color: #ce9178;
 }
 
 .prismtex-kind-icon.is-custom {
-	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.22);
 	color: var(--text-accent);
 }
 
 .prismtex-suggest-label {
-	font-family: var(--font-monospace);
-	font-size: 12.5px;
-	font-weight: 600;
 	color: var(--text-normal);
-	white-space: nowrap;
-	flex-shrink: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .prismtex-suggest-match {
@@ -259,138 +240,178 @@
 	font-weight: 700;
 }
 
-.prismtex-suggest-inline-desc {
-	font-size: 11.5px;
+.prismtex-suggest-details-label {
+	font-family: var(--font-interface);
+	font-size: 85%;
 	color: var(--text-muted);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	flex: 1 1 auto;
-	min-width: 0;
 }
 
-.prismtex-suggest-cat-pill {
-	font-size: 10px;
-	padding: 1px 5px;
-	border-radius: 3px;
-	background-color: var(--background-secondary);
-	color: var(--text-faint);
+.prismtex-suggest-row.focused .prismtex-suggest-details-label {
+	color: var(--text-normal);
+	opacity: 0.85;
+}
+
+.prismtex-read-more {
+	display: none;
+	width: 16px;
+	height: 16px;
+	padding: 0;
 	flex-shrink: 0;
+	opacity: 0.78;
 }
 
-.prismtex-suggest-footer {
+.prismtex-suggest-list-panel:not(.docs-side) .prismtex-suggest-row.focused .prismtex-read-more {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Compact VS Code status bar */
+.prismtex-suggest-status-bar {
+	box-sizing: border-box;
 	display: flex;
+	flex-flow: row nowrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px;
-	padding: 4px 8px;
-	background-color: var(--background-secondary);
+	height: 22px;
+	padding: 0 8px;
+	font-size: 11px;
+	color: var(--text-muted);
 	border-top: 1px solid var(--background-modifier-border);
-	font-size: 10px;
-	color: var(--text-faint);
+	background-color: var(--background-primary-alt, var(--background-secondary));
 	flex-shrink: 0;
-	white-space: nowrap;
 	overflow: hidden;
 }
 
-/* VS Code right-side live MathJax preview & detail pane */
+.prismtex-status-left {
+	display: flex;
+	align-items: center;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.prismtex-status-hint {
+	cursor: pointer;
+}
+
+.prismtex-status-hint:hover {
+	color: var(--text-normal);
+}
+
+.prismtex-status-action {
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	padding: 0 4px;
+	height: 18px;
+	line-height: 18px;
+	font-size: 11px;
+	color: var(--text-muted);
+	cursor: pointer;
+	border-radius: 3px;
+}
+
+.prismtex-status-action:hover,
+.prismtex-status-action.is-active {
+	color: var(--text-accent);
+	background-color: var(--background-modifier-hover);
+}
+
+/* VS Code SuggestDetailsWidget flush attached panel */
 .prismtex-suggest-detail-panel {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	padding: 10px 12px;
-	overflow-y: auto;
+	user-select: text;
+	cursor: default;
+	font-size: var(--prismtex-editor-size);
 }
 
-.prismtex-detail-topbar {
+.prismtex-detail-header {
+	position: relative;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
+	padding: 4px 26px 4px 8px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background-color: var(--background-primary-alt, var(--background-secondary));
 }
 
-.prismtex-detail-cmd {
-	font-family: var(--font-monospace);
-	font-size: 12.5px;
-	font-weight: 700;
-	color: var(--text-normal);
-	word-break: break-all;
+.prismtex-detail-type {
+	font-family: var(--prismtex-editor-font);
+	font-size: 12px;
+	color: var(--text-muted);
+	white-space: pre-wrap;
+	word-break: break-word;
+	flex: 1 1 auto;
 }
 
-.prismtex-detail-category {
-	font-size: 10px;
-	padding: 1px 6px;
-	border-radius: 999px;
-	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.14);
-	color: var(--text-accent);
-	flex-shrink: 0;
+.prismtex-detail-close {
+	position: absolute;
+	top: 3px;
+	right: 4px;
+	width: 18px;
+	height: 18px;
+	padding: 2px;
+	opacity: 0.72;
+}
+
+.prismtex-detail-close:hover {
+	opacity: 1;
+}
+
+.prismtex-detail-docs {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 8px;
+	overflow-y: auto;
 }
 
 .prismtex-detail-math {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 54px;
-	padding: 10px 8px;
-	border-radius: var(--radius-s, 6px);
-	background-color: var(--background-secondary);
+	min-height: 48px;
+	padding: 8px 6px;
+	border-radius: 3px;
+	background-color: var(--background-primary);
 	border: 1px solid var(--background-modifier-border);
 	overflow-x: auto;
 	overflow-y: hidden;
-	font-size: 1.18em;
+	font-size: 1.16em;
 }
 
 .prismtex-detail-math mjx-container {
 	margin: 0 !important;
 }
 
-.prismtex-detail-desc {
-	font-size: 12.5px;
-	color: var(--text-normal);
-	line-height: 1.4;
-}
-
-.prismtex-detail-meta {
+.prismtex-detail-info-row {
 	display: flex;
-	flex-direction: column;
-	gap: 3px;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
 }
 
-.prismtex-detail-meta-label {
-	font-size: 10.5px;
-	color: var(--text-faint);
-	text-transform: uppercase;
-	letter-spacing: 0.03em;
+.prismtex-detail-desc {
+	font-size: 12px;
+	color: var(--text-normal);
+	line-height: 1.35;
 }
 
-.prismtex-detail-snippet {
-	display: block;
-	padding: 4px 6px;
-	border-radius: 4px;
-	background-color: var(--background-secondary);
-	font-family: var(--font-monospace);
-	font-size: 11px;
-	color: var(--text-muted);
-	white-space: pre-wrap;
-	word-break: break-word;
+.prismtex-detail-category {
+	font-size: 10px;
+	padding: 1px 5px;
+	border-radius: 3px;
+	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.14);
+	color: var(--text-accent);
+	flex-shrink: 0;
 }
 
 .prismtex-detail-aliases {
 	font-size: 11px;
 	color: var(--text-muted);
-}
-
-.prismtex-detail-actions {
-	display: flex;
-	justify-content: flex-end;
-	margin-top: 2px;
-}
-
-.prismtex-detail-insert-btn {
-	font-size: 11px;
-	padding: 3px 10px;
-	border-radius: 4px;
-	cursor: pointer;
 }
 
 /* Inline VS Code-style ghost text */
