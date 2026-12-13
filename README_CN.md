@@ -4,12 +4,12 @@
 </h1>
 
 <p align="center">
-  <strong>PrismTeX 是你的数学写作搭档，让公式跟上思维的速度。</strong><br />
-  为 Obsidian 提供 LaTeX 智能补全与实时预览。
+  <strong>一款适用于 Obsidian 的 VS Code 风格 LaTeX 智能补全插件。</strong><br />
+  支持 MathJax 实时预览和 <kbd>Tab</kbd> 占位符跳转。
 </p>
 
 <p align="center">
-  <a href="https://github.com/QXiaoLingShang/prism-tex/releases/latest"><img src="https://img.shields.io/github/v/release/QXiaoLingShang/prism-tex?color=6545C8" alt="GitHub Release" /></a>
+  <a href="https://github.com/QXiaoLingShang/prism-tex/releases/latest"><img src="https://img.shields.io/github/v/release/QXiaoLingShang/prism-tex?sort=semver&amp;color=6545C8" alt="GitHub Release" /></a>
   <a href="https://github.com/QXiaoLingShang/prism-tex/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/QXiaoLingShang/prism-tex/ci.yml?branch=main&amp;label=CI" alt="CI" /></a>
   <a href="https://obsidian.md/"><img src="https://img.shields.io/badge/Obsidian-1.0.0%2B-7955D9?logo=obsidian&amp;logoColor=white" alt="Obsidian 1.0.0+" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-167D72" alt="MIT License" /></a>

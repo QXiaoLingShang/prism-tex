@@ -4,12 +4,12 @@
 </h1>
 
 <p align="center">
-  <strong>PrismTeX is your companion for writing math at the speed of thought.</strong><br />
-  It brings intelligent LaTeX completion and live previews to Obsidian.
+  <strong>A VS Code-style LaTeX autocomplete plugin for Obsidian.</strong><br />
+  Live MathJax previews and <kbd>Tab</kbd> navigation through snippet placeholders.
 </p>
 
 <p align="center">
-  <a href="https://github.com/QXiaoLingShang/prism-tex/releases/latest"><img src="https://img.shields.io/github/v/release/QXiaoLingShang/prism-tex?color=6545C8" alt="GitHub Release" /></a>
+  <a href="https://github.com/QXiaoLingShang/prism-tex/releases/latest"><img src="https://img.shields.io/github/v/release/QXiaoLingShang/prism-tex?sort=semver&amp;color=6545C8" alt="GitHub Release" /></a>
   <a href="https://github.com/QXiaoLingShang/prism-tex/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/QXiaoLingShang/prism-tex/ci.yml?branch=main&amp;label=CI" alt="CI" /></a>
   <a href="https://obsidian.md/"><img src="https://img.shields.io/badge/Obsidian-1.0.0%2B-7955D9?logo=obsidian&amp;logoColor=white" alt="Obsidian 1.0.0+" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-167D72" alt="MIT License" /></a>
