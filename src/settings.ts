@@ -1,12 +1,19 @@
+export type LanguageSetting = "auto" | "zh-CN" | "zh-TW" | "en" | "ja";
+export type ResolvedLocale = "zh-CN" | "zh-TW" | "en" | "ja";
+
 export type PreviewPosition = "above" | "below";
 
 export interface LatexEnhancerSettings {
+	language: LanguageSetting;
 	enableInlinePreview: boolean;
 	previewUnclosedMath: boolean;
 	previewBlockMath: boolean;
+	suppressDuplicateBlockPreview: boolean;
 	previewPosition: PreviewPosition;
 	enableAutocomplete: boolean;
 	triggerOnBackslashOnly: boolean;
+	showDetailPanel: boolean;
+	enableGhostText: boolean;
 	tabToAccept: boolean;
 	enableTabStops: boolean;
 	maxSuggestions: number;
@@ -14,22 +21,26 @@ export interface LatexEnhancerSettings {
 }
 
 export const DEFAULT_SETTINGS: LatexEnhancerSettings = {
+	language: "auto",
 	enableInlinePreview: true,
 	previewUnclosedMath: true,
 	previewBlockMath: false,
+	suppressDuplicateBlockPreview: true,
 	previewPosition: "above",
 	enableAutocomplete: true,
 	triggerOnBackslashOnly: true,
+	showDetailPanel: true,
+	enableGhostText: true,
 	tabToAccept: true,
 	enableTabStops: true,
-	maxSuggestions: 25,
+	maxSuggestions: 30,
 	customCommands: [
-		"# 每行一条自定义片段，格式: \\触发名 = 插入模板 | 说明 (可选)",
-		"# 使用 $1, $2 作为 Tab 跳转占位符，$0 为最终光标位置",
-		"\\R = \\mathbb{R}$0 | 实数集",
-		"\\N = \\mathbb{N}$0 | 自然数集",
-		"\\Z = \\mathbb{Z}$0 | 整数集",
-		"\\E = \\mathbb{E}[$1]$0 | 数学期望",
-		"\\pd = \\frac{\\partial $1}{\\partial $2}$0 | 偏导数",
+		"# Custom snippets (one per line): \\trigger = template | description",
+		"# Use $1, $2 for Tab stops and $0 for final cursor position",
+		"\\R = \\mathbb{R}$0 | Real numbers",
+		"\\N = \\mathbb{N}$0 | Natural numbers",
+		"\\Z = \\mathbb{Z}$0 | Integers",
+		"\\E = \\mathbb{E}[$1]$0 | Expectation",
+		"\\pd = \\frac{\\partial $1}{\\partial $2}$0 | Partial derivative",
 	].join("\n"),
 };

@@ -1,68 +1,116 @@
-import { MarkdownView, Notice, Plugin } from "obsidian";
+import { MarkdownView, Notice, Plugin, getLanguage, moment } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { LatexCatalog } from "./data/latexCatalog";
 import {
 	createInlineMathPreviewExtension,
 	refreshPreviewEffect,
 } from "./editor/inlineMathPreview";
-import { LatexSuggest } from "./editor/latexSuggest";
 import { createTabStopExtension } from "./editor/tabStops";
+import {
+	createVscodeSuggestExtension,
+	isVscodeSuggestOpen,
+	refreshSuggestEffect,
+	triggerSuggestOnView,
+} from "./editor/vscodeSuggest";
+import { getMessages, resolveLocale } from "./i18n";
 import { clearPreviewCache, ensureMathJaxReady } from "./math/mathRenderer";
-import { DEFAULT_SETTINGS, type LatexEnhancerSettings } from "./settings";
+import {
+	DEFAULT_SETTINGS,
+	type LatexEnhancerSettings,
+	type ResolvedLocale,
+} from "./settings";
 import { LatexEnhancerSettingTab } from "./settingsTab";
 
-export default class LatexEnhancerPlugin extends Plugin {
+function getEditorView(view: MarkdownView): EditorView | undefined {
+	// @ts-expect-error -- Obsidian exposes CodeMirror 6 EditorView on `editor.cm`.
+	const cm: unknown = view.editor.cm;
+	if (cm && typeof cm === "object" && "dispatch" in cm && "state" in cm) {
+		return cm as EditorView;
+	}
+	return undefined;
+}
+
+export default class PrismTexPlugin extends Plugin {
 	settings: LatexEnhancerSettings = { ...DEFAULT_SETTINGS };
 	catalog!: LatexCatalog;
-	private suggest!: LatexSuggest;
+
+	getResolvedLocale(): ResolvedLocale {
+		const obsidianLang =
+			typeof getLanguage === "function"
+				? getLanguage()
+				: moment.locale();
+		return resolveLocale(this.settings.language, obsidianLang);
+	}
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
 
 		this.catalog = new LatexCatalog(this.settings.customCommands);
-		this.suggest = new LatexSuggest(this.app, () => this.settings, this.catalog);
+		const msg = getMessages(this.getResolvedLocale());
 
-		this.registerEditorSuggest(this.suggest);
 		this.registerEditorExtension([
-			createInlineMathPreviewExtension(() => this.settings),
+			createInlineMathPreviewExtension({
+				getSettings: () => this.settings,
+				getLocale: () => this.getResolvedLocale(),
+			}),
+			createVscodeSuggestExtension({
+				getSettings: () => this.settings,
+				getLocale: () => this.getResolvedLocale(),
+				catalog: this.catalog,
+			}),
 			createTabStopExtension(
 				() => this.settings,
-				() => this.suggest.isOpen(),
+				(view) => isVscodeSuggestOpen(view.state),
 			),
 		]);
 
 		this.addCommand({
 			id: "toggle-inline-math-preview",
-			name: "切换行内公式实时预览",
+			name: msg.commandTogglePreview,
 			callback: async () => {
 				this.settings.enableInlinePreview = !this.settings.enableInlinePreview;
 				await this.saveSettings();
 				this.refreshActiveEditors();
+				const cur = getMessages(this.getResolvedLocale());
 				new Notice(
 					this.settings.enableInlinePreview
-						? "已开启行内公式实时预览"
-						: "已关闭行内公式实时预览",
+						? cur.noticePreviewOn
+						: cur.noticePreviewOff,
 				);
 			},
 		});
 
 		this.addCommand({
 			id: "toggle-latex-autocomplete",
-			name: "切换 LaTeX 自动补全",
+			name: msg.commandToggleAutocomplete,
 			callback: async () => {
 				this.settings.enableAutocomplete = !this.settings.enableAutocomplete;
 				await this.saveSettings();
+				this.refreshActiveEditors();
+				const cur = getMessages(this.getResolvedLocale());
 				new Notice(
 					this.settings.enableAutocomplete
-						? "已开启 LaTeX 自动补全"
-						: "已关闭 LaTeX 自动补全",
+						? cur.noticeAutocompleteOn
+						: cur.noticeAutocompleteOff,
 				);
+			},
+		});
+
+		this.addCommand({
+			id: "trigger-latex-intellisense",
+			name: msg.commandTriggerSuggest,
+			editorCallback: (_editor, view) => {
+				if (view instanceof MarkdownView) {
+					const cm = getEditorView(view);
+					if (cm) {
+						triggerSuggestOnView(cm);
+					}
+				}
 			},
 		});
 
 		this.addSettingTab(new LatexEnhancerSettingTab(this.app, this));
 
-		// Preload MathJax lazily once workspace layout is ready so first popup renders instantly.
 		this.app.workspace.onLayoutReady(() => {
 			void ensureMathJaxReady();
 		});
@@ -84,10 +132,14 @@ export default class LatexEnhancerPlugin extends Plugin {
 	refreshActiveEditors(): void {
 		this.app.workspace.iterateAllLeaves((leaf) => {
 			if (leaf.view instanceof MarkdownView) {
-				// @ts-expect-error -- Obsidian exposes CodeMirror 6 EditorView on `editor.cm`.
-				const cm = leaf.view.editor.cm as EditorView | undefined;
-				if (cm && typeof cm.dispatch === "function") {
-					cm.dispatch({ effects: [refreshPreviewEffect.of(null)] });
+				const cm = getEditorView(leaf.view);
+				if (cm) {
+					cm.dispatch({
+						effects: [
+							refreshPreviewEffect.of(null),
+							refreshSuggestEffect.of(null),
+						],
+					});
 				}
 			}
 		});

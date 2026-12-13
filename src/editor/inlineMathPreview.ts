@@ -6,160 +6,51 @@ import {
 	type Extension,
 	type Transaction,
 } from "@codemirror/state";
-import { showTooltip, type EditorView, type Tooltip, type TooltipView, type ViewUpdate } from "@codemirror/view";
+import {
+	ViewPlugin,
+	type EditorView,
+	type PluginValue,
+	type ViewUpdate,
+} from "@codemirror/view";
 import { Notice, renderMath, setIcon } from "obsidian";
+import { getMessages } from "../i18n";
 import { detectMathContext, type MathContext } from "../math/mathContext";
 import {
 	ensureMathJaxReady,
 	hasMathRenderError,
 	scheduleFinishRenderMath,
 } from "../math/mathRenderer";
-import type { LatexEnhancerSettings } from "../settings";
+import type { LatexEnhancerSettings, ResolvedLocale } from "../settings";
+import {
+	collectMathObstacles,
+	getEditorViewportRect,
+	isNativeBlockMathPreviewVisible,
+	measureRangeRect,
+	placeFloatingRect,
+} from "./floatingLayout";
+import {
+	getPlacedSuggestRect,
+	registerPreviewRefreshListener,
+} from "./floatingRegistry";
 
 export const refreshPreviewEffect = StateEffect.define<null>();
 
-const previewSettingsGetterFacet = Facet.define<
-	() => LatexEnhancerSettings,
-	() => LatexEnhancerSettings
->({
+export interface PreviewEnvConfig {
+	getSettings: () => LatexEnhancerSettings;
+	getLocale: () => ResolvedLocale;
+}
+
+const previewConfigFacet = Facet.define<PreviewEnvConfig, PreviewEnvConfig>({
 	combine: (values) => values[values.length - 1]!,
 });
 
-interface PreviewState {
-	mathCtx: MathContext;
-	above: boolean;
-	tooltip: Tooltip;
-}
-
-class MathPreviewTooltipView implements TooltipView {
-	dom: HTMLElement;
-	private statusEl: HTMLElement;
-	private bodyEl: HTMLElement;
-	private currentLatex = "";
-	private currentDisplay = false;
-	private currentClosed = true;
-	private destroyed = false;
-
-	constructor(view: EditorView) {
-		this.dom = document.createElement("div");
-		this.dom.className = "latex-enhancer-preview-card";
-		this.dom.addEventListener("mousedown", (evt) => {
-			// Keep cursor focus inside the Markdown editor when interacting with the card.
-			evt.preventDefault();
-		});
-
-		const headerEl = this.dom.createDiv({ cls: "latex-enhancer-preview-header" });
-		const titleGroup = headerEl.createDiv({ cls: "latex-enhancer-preview-title-group" });
-		titleGroup.createSpan({ cls: "latex-enhancer-preview-title", text: "公式实时预览" });
-		this.statusEl = titleGroup.createSpan({ cls: "latex-enhancer-preview-status" });
-
-		const copyBtn = headerEl.createEl("button", {
-			cls: "latex-enhancer-preview-copy clickable-icon",
-			attr: { type: "button", "aria-label": "复制 LaTeX 源码", title: "复制 LaTeX 源码" },
-		});
-		setIcon(copyBtn, "copy");
-		copyBtn.addEventListener("click", (evt) => {
-			evt.preventDefault();
-			evt.stopPropagation();
-			if (this.currentLatex) {
-				void navigator.clipboard.writeText(this.currentLatex).then(() => {
-					new Notice("已复制 LaTeX 公式源码");
-				});
-			}
-		});
-
-		this.bodyEl = this.dom.createDiv({ cls: "latex-enhancer-preview-body" });
-		this.syncFromState(view.state);
-	}
-
-	update(viewUpdate: ViewUpdate): void {
-		this.syncFromState(viewUpdate.state);
-	}
-
-	destroy(): void {
-		this.destroyed = true;
-	}
-
-	private syncFromState(state: EditorState): void {
-		const preview = state.field(inlinePreviewStateField, false);
-		if (!preview) {
-			return;
-		}
-		const { mathCtx } = preview;
-		const latex = mathCtx.content.trim();
-		const isDisplay = mathCtx.type === "display";
-
-		if (
-			latex === this.currentLatex &&
-			isDisplay === this.currentDisplay &&
-			mathCtx.closed === this.currentClosed
-		) {
-			return;
-		}
-
-		this.currentLatex = latex;
-		this.currentDisplay = isDisplay;
-		this.currentClosed = mathCtx.closed;
-
-		void this.renderContent(latex, isDisplay, mathCtx.closed);
-	}
-
-	private async renderContent(latex: string, isDisplay: boolean, closed: boolean): Promise<void> {
-		await ensureMathJaxReady();
-		if (
-			this.destroyed ||
-			latex !== this.currentLatex ||
-			isDisplay !== this.currentDisplay ||
-			closed !== this.currentClosed
-		) {
-			return;
-		}
-
-		this.bodyEl.empty();
-		this.dom.removeClass("is-error");
-		this.statusEl.empty();
-
-		if (!closed) {
-			this.statusEl.setText("输入中");
-			this.statusEl.addClass("is-unclosed");
-		} else {
-			this.statusEl.removeClass("is-unclosed");
-		}
-
-		try {
-			const rendered = renderMath(latex, isDisplay);
-			scheduleFinishRenderMath();
-			this.bodyEl.appendChild(rendered);
-
-			if (hasMathRenderError(rendered)) {
-				this.dom.addClass("is-error");
-				this.statusEl.setText("语法待完善");
-			}
-		} catch {
-			this.dom.addClass("is-error");
-			this.statusEl.setText("渲染失败");
-			this.bodyEl.createSpan({
-				cls: "latex-enhancer-preview-error-text",
-				text: latex,
-			});
-		}
-	}
-}
-
-function computePreviewState(
-	state: EditorState,
-	prev: PreviewState | null,
-): PreviewState | null {
-	const settings = state.facet(previewSettingsGetterFacet)();
+function computeActiveMathContext(state: EditorState): MathContext | null {
+	const settings = state.facet(previewConfigFacet).getSettings();
 	if (!settings.enableInlinePreview) {
 		return null;
 	}
 
-	const sel = state.selection.main;
-	if (!sel.empty) {
-		// Still preview if selection stays within a single math expression? Prefer cursor head.
-	}
-	const head = sel.head;
+	const head = state.selection.main.head;
 	const mathCtx = detectMathContext(state.doc.toString(), head);
 	if (!mathCtx) {
 		return null;
@@ -173,57 +64,274 @@ function computePreviewState(
 	if (mathCtx.content.trim().length === 0) {
 		return null;
 	}
-
-	const above = settings.previewPosition === "above";
-
-	// Reuse the Tooltip object identity while inside the same formula so CM6 updates in-place without flicker.
-	if (
-		prev &&
-		prev.mathCtx.from === mathCtx.from &&
-		prev.mathCtx.type === mathCtx.type &&
-		prev.above === above
-	) {
-		return {
-			mathCtx,
-			above,
-			tooltip: prev.tooltip,
-		};
-	}
-
-	const tooltip: Tooltip = {
-		pos: mathCtx.from,
-		end: mathCtx.to,
-		above,
-		strictSide: false,
-		create: (view) => new MathPreviewTooltipView(view),
-	};
-
-	return {
-		mathCtx,
-		above,
-		tooltip,
-	};
+	return mathCtx;
 }
 
-export const inlinePreviewStateField = StateField.define<PreviewState | null>({
+export const inlinePreviewStateField = StateField.define<MathContext | null>({
 	create(state) {
-		return computePreviewState(state, null);
+		return computeActiveMathContext(state);
 	},
 	update(prev, tr: Transaction) {
 		const forceRefresh = tr.effects.some((e) => e.is(refreshPreviewEffect));
 		if (!forceRefresh && !tr.docChanged && !tr.selection) {
 			return prev;
 		}
-		return computePreviewState(tr.state, forceRefresh ? null : prev);
+		return computeActiveMathContext(tr.state);
 	},
-	provide: (field) => showTooltip.from(field, (value) => value?.tooltip ?? null),
 });
 
-export function createInlineMathPreviewExtension(
-	getSettings: () => LatexEnhancerSettings,
-): Extension {
+class InlinePreviewOverlayPlugin implements PluginValue {
+	private cardEl: HTMLElement;
+	private titleEl: HTMLElement;
+	private statusEl: HTMLElement;
+	private copyBtn: HTMLButtonElement;
+	private bodyEl: HTMLElement;
+
+	private currentLatex = "";
+	private currentDisplay = false;
+	private currentClosed = true;
+	private currentLocale: ResolvedLocale | null = null;
+	private isVisible = false;
+	private rafId: number | null = null;
+	private destroyed = false;
+
+	private onViewportChange = (): void => {
+		this.scheduleLayout();
+	};
+
+	constructor(private readonly view: EditorView) {
+		this.cardEl = document.createElement("div");
+		this.cardEl.className = "prismtex-preview-card is-hidden";
+		this.cardEl.addEventListener("mousedown", (evt) => {
+			evt.preventDefault();
+		});
+
+		const headerEl = this.cardEl.createDiv({ cls: "prismtex-preview-header" });
+		const titleGroup = headerEl.createDiv({ cls: "prismtex-preview-title-group" });
+		titleGroup.createSpan({ cls: "prismtex-preview-brand", text: "PrismTeX" });
+		this.titleEl = titleGroup.createSpan({ cls: "prismtex-preview-title" });
+		this.statusEl = titleGroup.createSpan({ cls: "prismtex-preview-status" });
+
+		this.copyBtn = headerEl.createEl("button", {
+			cls: "prismtex-preview-copy clickable-icon",
+			attr: { type: "button" },
+		});
+		setIcon(this.copyBtn, "copy");
+		this.copyBtn.addEventListener("click", (evt) => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			if (this.currentLatex) {
+				const msg = getMessages(this.view.state.facet(previewConfigFacet).getLocale());
+				void navigator.clipboard.writeText(this.currentLatex).then(() => {
+					new Notice(msg.noticeCopied);
+				});
+			}
+		});
+
+		this.bodyEl = this.cardEl.createDiv({ cls: "prismtex-preview-body" });
+		document.body.appendChild(this.cardEl);
+
+		this.view.scrollDOM.addEventListener("scroll", this.onViewportChange, { passive: true });
+		window.addEventListener("resize", this.onViewportChange, { passive: true });
+		registerPreviewRefreshListener(this.view, () => {
+			this.scheduleLayout();
+		});
+
+		this.sync();
+	}
+
+	update(update: ViewUpdate): void {
+		if (
+			update.docChanged ||
+			update.selectionSet ||
+			update.viewportChanged ||
+			update.transactions.some((tr) => tr.effects.length > 0)
+		) {
+			this.sync();
+		}
+	}
+
+	destroy(): void {
+		this.destroyed = true;
+		if (this.rafId !== null) {
+			cancelAnimationFrame(this.rafId);
+		}
+		this.view.scrollDOM.removeEventListener("scroll", this.onViewportChange);
+		window.removeEventListener("resize", this.onViewportChange);
+		registerPreviewRefreshListener(this.view, null);
+		this.cardEl.remove();
+	}
+
+	private sync(): void {
+		const mathCtx = this.view.state.field(inlinePreviewStateField, false);
+		const cfg = this.view.state.facet(previewConfigFacet);
+		const locale = cfg.getLocale();
+
+		if (!mathCtx || !this.view.dom.isConnected) {
+			this.hide();
+			return;
+		}
+
+		const latex = mathCtx.content.trim();
+		const isDisplay = mathCtx.type === "display";
+
+		if (
+			latex !== this.currentLatex ||
+			isDisplay !== this.currentDisplay ||
+			mathCtx.closed !== this.currentClosed ||
+			locale !== this.currentLocale
+		) {
+			this.currentLatex = latex;
+			this.currentDisplay = isDisplay;
+			this.currentClosed = mathCtx.closed;
+			this.currentLocale = locale;
+			void this.renderContent(latex, isDisplay, mathCtx.closed, locale);
+		}
+
+		this.isVisible = true;
+		this.scheduleLayout();
+	}
+
+	private hide(): void {
+		this.isVisible = false;
+		this.cardEl.addClass("is-hidden");
+	}
+
+	private async renderContent(
+		latex: string,
+		isDisplay: boolean,
+		closed: boolean,
+		locale: ResolvedLocale,
+	): Promise<void> {
+		const msg = getMessages(locale);
+		this.titleEl.setText(msg.previewTitle);
+		this.copyBtn.setAttribute("aria-label", msg.previewCopyTitle);
+		this.copyBtn.setAttribute("title", msg.previewCopyTitle);
+
+		await ensureMathJaxReady();
+		if (
+			this.destroyed ||
+			latex !== this.currentLatex ||
+			isDisplay !== this.currentDisplay ||
+			closed !== this.currentClosed ||
+			locale !== this.currentLocale
+		) {
+			return;
+		}
+
+		this.bodyEl.empty();
+		this.cardEl.removeClass("is-error");
+		this.statusEl.empty();
+
+		if (!closed) {
+			this.statusEl.setText(msg.previewTyping);
+			this.statusEl.addClass("is-unclosed");
+		} else {
+			this.statusEl.removeClass("is-unclosed");
+		}
+
+		try {
+			const rendered = renderMath(latex, isDisplay);
+			scheduleFinishRenderMath();
+			this.bodyEl.appendChild(rendered);
+
+			if (hasMathRenderError(rendered)) {
+				this.cardEl.addClass("is-error");
+				this.statusEl.setText(msg.previewSyntaxPending);
+			}
+		} catch {
+			this.cardEl.addClass("is-error");
+			this.statusEl.setText(msg.previewRenderError);
+			this.bodyEl.createSpan({
+				cls: "prismtex-preview-error-text",
+				text: latex,
+			});
+		}
+
+		this.scheduleLayout();
+	}
+
+	private scheduleLayout(): void {
+		if (this.rafId !== null) {
+			return;
+		}
+		this.rafId = requestAnimationFrame(() => {
+			this.rafId = null;
+			this.applyLayout();
+		});
+	}
+
+	private applyLayout(): void {
+		if (this.destroyed || !this.isVisible) {
+			return;
+		}
+		const mathCtx = this.view.state.field(inlinePreviewStateField, false);
+		if (!mathCtx) {
+			this.hide();
+			return;
+		}
+
+		const scrollerRect = this.view.scrollDOM.getBoundingClientRect();
+		if (scrollerRect.width < 40 || scrollerRect.height < 40) {
+			this.cardEl.addClass("is-hidden");
+			return;
+		}
+
+		const rangeRect = measureRangeRect(this.view, mathCtx.from, mathCtx.to);
+		if (!rangeRect) {
+			return;
+		}
+
+		if (rangeRect.bottom < scrollerRect.top || rangeRect.top > scrollerRect.bottom) {
+			this.cardEl.addClass("is-hidden");
+			return;
+		}
+
+		const settings = this.view.state.facet(previewConfigFacet).getSettings();
+		if (
+			mathCtx.type === "display" &&
+			mathCtx.closed &&
+			settings.suppressDuplicateBlockPreview &&
+			isNativeBlockMathPreviewVisible(this.view, rangeRect)
+		) {
+			this.cardEl.addClass("is-hidden");
+			return;
+		}
+
+		this.cardEl.removeClass("is-hidden");
+
+		const viewport = getEditorViewportRect(this.view, 10);
+		const suggestRect = getPlacedSuggestRect(this.view);
+		const obstacles = collectMathObstacles(
+			this.view,
+			suggestRect ? [suggestRect] : [],
+		);
+
+		const measuredWidth = Math.max(200, Math.min(520, this.cardEl.offsetWidth || 300));
+		const measuredHeight = Math.max(64, Math.min(260, this.cardEl.offsetHeight || 88));
+
+		const placement = placeFloatingRect({
+			anchor: rangeRect,
+			desiredWidth: measuredWidth,
+			desiredHeight: measuredHeight,
+			minHeight: 60,
+			viewport,
+			obstacles,
+			preferredSide: settings.previewPosition,
+			gap: 8,
+			obstaclePadding: 8,
+		});
+
+		this.cardEl.style.left = `${placement.left}px`;
+		this.cardEl.style.top = `${placement.top}px`;
+		this.cardEl.style.maxHeight = `${Math.max(80, viewport.bottom - viewport.top)}px`;
+	}
+}
+
+export function createInlineMathPreviewExtension(config: PreviewEnvConfig): Extension {
 	return [
-		previewSettingsGetterFacet.of(getSettings),
+		previewConfigFacet.of(config),
 		inlinePreviewStateField,
+		ViewPlugin.fromClass(InlinePreviewOverlayPlugin),
 	];
 }

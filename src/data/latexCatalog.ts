@@ -1,6 +1,7 @@
 import type { CompletionMode } from "../math/mathContext";
 import { BUILTIN_STRUCTURE_ENTRIES } from "./builtinStructures";
 import { BUILTIN_SYMBOL_ENTRIES } from "./builtinSymbols";
+import { getAllEntryDescriptions } from "./entryTranslations";
 import type { LatexEntry, LatexSearchResult } from "./types";
 
 export type { LatexCategory, LatexEntry, LatexSearchResult } from "./types";
@@ -138,7 +139,7 @@ export class LatexCatalog {
 				matchScore = 180 - name.indexOf(q) * 2;
 			} else if (entry.aliases?.some((a) => a.toLowerCase().startsWith(q))) {
 				matchScore = 150;
-			} else if (entry.description.toLowerCase().includes(q)) {
+			} else if (getAllEntryDescriptions(entry).some((d) => d.toLowerCase().includes(q))) {
 				matchScore = 130;
 			} else {
 				const fuzzy = fuzzySubsequenceScore(q, name);

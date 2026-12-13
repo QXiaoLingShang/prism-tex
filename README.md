@@ -1,41 +1,31 @@
-# LaTeX Input Enhancer
+# PrismTeX
 
-一个面向 Obsidian 的 LaTeX 公式输入增强插件，聚焦三个核心体验痛点：
+> VS Code-style LaTeX IntelliSense, flicker-free inline math live preview, anti-occlusion layout around block math, multi-language UI, and Tab placeholder navigation for Obsidian.
 
-1. **行内公式实时预览**：光标位于 `$...$`（以及可选的 `$$...$$`）内部时，在公式上方/下方弹出无闪烁的 MathJax 实时渲染卡片；支持刚输入 `$` 尚未闭合时的实时预览、错误语法提示以及一键复制源码。
-2. **公式内自动补全与 Tab 导航**：在数学环境内输入 `\\`（反斜杠）或 `\begin{`（可选支持无反斜杠联想）弹出高优先级命令与环境列表，支持前缀/模糊/中英文别名匹配、使用频次加权以及自定义片段。
-3. **带实时效果预览与鼠标选中的候选框**：每个候选项右侧直接展示 MathJax 渲染后的视觉效果，支持鼠标悬停与点击直接插入、`Tab` / `Enter` 确认，并在插入带参数模板（如 `\frac{}{}`、`\begin{cases}...\end{cases}`）后通过 `Tab` / `Shift+Tab` 在占位符间跳转。
+- **Author**: 小铃殇 ([QXiaoLingShang](https://github.com/QXiaoLingShang))
+- **Plugin ID**: `latex-enhancer`
 
-## 开发与构建
+## 核心特性
+
+1. **多语言自适应 (`auto` / 简体中文 / 繁體中文 / English / 日本語)**
+   - 默认自动跟随 Obsidian 界面语言（也可在设置中手动指定），支持中/英/日双语词条描述检索。
+2. **VS Code 风格双栏智能补全 (IntelliSense + Ghost Text)**
+   - **紧凑指令列表 + 类型徽标**（`⌘` 结构、`α` 希腊字母、`∑` 运算符、`≈` 关系、`ƒ` 函数、`{}` 环境、`★` 自定义）。
+   - **侧边大窗实时 MathJax 预览面板**：跟随高亮项与鼠标悬停实时渲染最终数学效果，支持展开模板结构与别名查看、`Ctrl+I` 折叠/展开。
+   - **行内幽灵提示 (Ghost Text)**：光标后以浅色提示首选项补全后缀，按 `Tab` 直接采纳。
+   - **完整鼠标与键盘交互**：鼠标悬停预览、点击直接插入，`↑↓ / PageUp / PageDown / Tab / Enter / Esc / Ctrl+Space`。
+3. **块级公式防遮挡几何引擎**
+   - 实时采集编辑器内 `.cm-embed-block.cm-math`、`.math-block` 等块级公式原生预览区域与相邻弹窗边界，自动翻转或侧向避让。
+   - 在 Live Preview 下编辑闭合 `$$...$$` 时可自动抑制重复预览卡片，彻底避免与 Obsidian 原生块级公式预览重叠。
+4. **行内公式实时悬浮预览 & Tab 占位符跳转**
+   - 支持已闭合与未闭合（刚输入 `$` 尚未闭合）公式的实时渲染、语法提示与一键复制源码。
+   - 插入 `\frac{}{}`、`\begin{cases}...\end{cases}` 等模板后支持 `Tab` / `Shift+Tab` 在占位符间跳转。
+
+## 开发与验证
 
 ```bash
 pnpm install
 pnpm test
 pnpm run build
 pnpm run lint
-```
-
-## 目录结构
-
-```text
-src/
-  main.ts                  # 插件生命周期、命令注册与设置加载
-  settings.ts              # 配置项类型与默认值
-  settingsTab.ts           # Obsidian 设置面板
-  data/
-    types.ts               # 词条数据结构
-    builtinStructures.ts   # 结构模板与 LaTeX 环境词库
-    builtinSymbols.ts      # 希腊字母、运算符、箭头等符号词库
-    latexCatalog.ts        # 搜索排序、频次记忆与自定义片段解析
-  math/
-    mathContext.ts         # 行内/块级/未闭合数学上下文与补全触发器识别
-    mathRenderer.ts        # Obsidian MathJax 懒加载与候选预览 DOM 缓存
-    snippetParser.ts       # $1/$2/${1:default}/$0 占位符解析器
-  editor/
-    inlineMathPreview.ts   # CM6 StateField + Tooltip 行内公式实时预览浮窗
-    latexSuggest.ts        # EditorSuggest 弹窗（右侧 MathJax 预览 + Tab/鼠标选中）
-    tabStops.ts            # CM6 占位符跳转与视觉高亮装饰器
-tests/
-  run.mjs                  # esbuild + node:test 测试运行器
-  *.test.ts                # 单元测试
 ```

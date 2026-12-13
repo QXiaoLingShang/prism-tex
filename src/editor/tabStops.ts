@@ -45,7 +45,10 @@ export const tabStopSettingsGetterFacet = Facet.define<
 	combine: (values) => values[values.length - 1]!,
 });
 
-export const suggestOpenCheckFacet = Facet.define<() => boolean, () => boolean>({
+export const suggestOpenCheckFacet = Facet.define<
+	(view: EditorView) => boolean,
+	(view: EditorView) => boolean
+>({
 	combine: (values) => values[values.length - 1] ?? (() => false),
 });
 
@@ -122,7 +125,7 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 
 export function jumpToNextTabStop(view: EditorView): boolean {
 	const isSuggestOpen = view.state.facet(suggestOpenCheckFacet);
-	if (isSuggestOpen()) {
+	if (isSuggestOpen(view)) {
 		return false;
 	}
 
@@ -165,7 +168,7 @@ export function jumpToNextTabStop(view: EditorView): boolean {
 
 export function jumpToPrevTabStop(view: EditorView): boolean {
 	const isSuggestOpen = view.state.facet(suggestOpenCheckFacet);
-	if (isSuggestOpen()) {
+	if (isSuggestOpen(view)) {
 		return false;
 	}
 
@@ -246,7 +249,7 @@ export function applySnippetToView(
 
 export function createTabStopExtension(
 	getSettings: () => LatexEnhancerSettings,
-	isSuggestOpen: () => boolean,
+	isSuggestOpen: (view: EditorView) => boolean,
 ): Extension {
 	return [
 		tabStopsField,
