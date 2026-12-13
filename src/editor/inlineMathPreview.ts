@@ -94,14 +94,16 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 	private isVisible = false;
 	private rafId: number | null = null;
 	private destroyed = false;
+	private ownerWin: Window;
 
 	private onViewportChange = (): void => {
 		this.scheduleLayout();
 	};
 
 	constructor(private readonly view: EditorView) {
-		this.cardEl = document.createElement("div");
-		this.cardEl.className = "prismtex-preview-card is-hidden";
+		const ownerDoc = this.view.dom.ownerDocument;
+		this.ownerWin = ownerDoc.defaultView ?? window;
+		this.cardEl = ownerDoc.body.createDiv({ cls: "prismtex-preview-card is-hidden" });
 		this.cardEl.addEventListener("mousedown", (evt) => {
 			evt.preventDefault();
 		});
@@ -129,10 +131,9 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		});
 
 		this.bodyEl = this.cardEl.createDiv({ cls: "prismtex-preview-body" });
-		document.body.appendChild(this.cardEl);
 
 		this.view.scrollDOM.addEventListener("scroll", this.onViewportChange, { passive: true });
-		window.addEventListener("resize", this.onViewportChange, { passive: true });
+		this.ownerWin.addEventListener("resize", this.onViewportChange, { passive: true });
 		registerPreviewRefreshListener(this.view, () => {
 			this.scheduleLayout();
 		});
@@ -154,10 +155,10 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 	destroy(): void {
 		this.destroyed = true;
 		if (this.rafId !== null) {
-			cancelAnimationFrame(this.rafId);
+			window.cancelAnimationFrame(this.rafId);
 		}
 		this.view.scrollDOM.removeEventListener("scroll", this.onViewportChange);
-		window.removeEventListener("resize", this.onViewportChange);
+		this.ownerWin.removeEventListener("resize", this.onViewportChange);
 		registerPreviewRefreshListener(this.view, null);
 		this.cardEl.remove();
 	}
@@ -255,7 +256,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		if (this.rafId !== null) {
 			return;
 		}
-		this.rafId = requestAnimationFrame(() => {
+		this.rafId = window.requestAnimationFrame(() => {
 			this.rafId = null;
 			this.applyLayout();
 		});

@@ -1,10 +1,3 @@
-/* Shared visibility helper */
-.prismtex-preview-card.is-hidden,
-.prismtex-suggest-root.is-hidden,
-.prismtex-suggest-detail-panel.is-hidden {
-	display: none !important;
-}
-
 /* Floating inline math live preview card */
 .prismtex-preview-card {
 	position: fixed;
@@ -91,8 +84,9 @@
 	line-height: 1.4;
 }
 
-.prismtex-preview-body mjx-container {
-	margin: 0 !important;
+.prismtex-preview-body .MathJax,
+.prismtex-preview-body .MathJax[display="true"] {
+	margin: 0;
 }
 
 .prismtex-preview-error-text {
@@ -383,8 +377,9 @@
 	font-size: 1.16em;
 }
 
-.prismtex-detail-math mjx-container {
-	margin: 0 !important;
+.prismtex-detail-math .MathJax,
+.prismtex-detail-math .MathJax[display="true"] {
+	margin: 0;
 }
 
 .prismtex-detail-info-row {
@@ -446,9 +441,17 @@
 }
 
 /* Settings custom command textarea */
-.prismtex-custom-textarea {
+.prismtex-custom-textarea,
+.prismtex-custom-group textarea {
 	width: 100%;
 	min-width: 320px;
 	font-family: var(--font-monospace);
 	font-size: var(--font-ui-small, 12px);
+}
+
+/* Shared visibility helper (placed after component display rules to avoid !important) */
+.prismtex-preview-card.is-hidden,
+.prismtex-suggest-root.is-hidden,
+.prismtex-suggest-root .prismtex-suggest-detail-panel.is-hidden {
+	display: none;
 }

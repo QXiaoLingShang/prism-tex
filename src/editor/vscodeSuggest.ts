@@ -80,11 +80,11 @@ class GhostTextWidget extends WidgetType {
 	}
 
 	toDOM(): HTMLElement {
-		const span = document.createElement("span");
-		span.className = "prismtex-ghost-text";
-		span.textContent = this.suffix;
-		span.setAttribute("aria-hidden", "true");
-		return span;
+		return createSpan({
+			cls: "prismtex-ghost-text",
+			text: this.suffix,
+			attr: { "aria-hidden": "true" },
+		});
 	}
 }
 
@@ -460,14 +460,16 @@ class VscodeSuggestViewPlugin implements PluginValue {
 	private lastPointer = { x: -1, y: -1 };
 	private rafId: number | null = null;
 	private destroyed = false;
+	private ownerWin: Window;
 
 	private onViewportChange = (): void => {
 		this.scheduleLayout();
 	};
 
 	constructor(private readonly view: EditorView) {
-		this.rootEl = document.createElement("div");
-		this.rootEl.className = "prismtex-suggest-root is-hidden";
+		const ownerDoc = this.view.dom.ownerDocument;
+		this.ownerWin = ownerDoc.defaultView ?? window;
+		this.rootEl = ownerDoc.body.createDiv({ cls: "prismtex-suggest-root is-hidden" });
 		this.rootEl.addEventListener("mousedown", (evt) => {
 			evt.preventDefault();
 		});
@@ -488,9 +490,8 @@ class VscodeSuggestViewPlugin implements PluginValue {
 
 		this.detailPanelEl = this.rootEl.createDiv({ cls: "prismtex-suggest-detail-panel" });
 
-		document.body.appendChild(this.rootEl);
 		this.view.scrollDOM.addEventListener("scroll", this.onViewportChange, { passive: true });
-		window.addEventListener("resize", this.onViewportChange, { passive: true });
+		this.ownerWin.addEventListener("resize", this.onViewportChange, { passive: true });
 
 		void ensureMathJaxReady().then(() => {
 			if (!this.destroyed && this.lastOpen) {
@@ -516,10 +517,10 @@ class VscodeSuggestViewPlugin implements PluginValue {
 	destroy(): void {
 		this.destroyed = true;
 		if (this.rafId !== null) {
-			cancelAnimationFrame(this.rafId);
+			window.cancelAnimationFrame(this.rafId);
 		}
 		this.view.scrollDOM.removeEventListener("scroll", this.onViewportChange);
-		window.removeEventListener("resize", this.onViewportChange);
+		this.ownerWin.removeEventListener("resize", this.onViewportChange);
 		setPlacedSuggestRect(this.view, null);
 		this.rootEl.remove();
 	}
@@ -543,7 +544,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 
 	private measureContentWidth(items: RankedLatexEntry[], locale: ResolvedLocale): number {
 		if (!this.measureCtx) {
-			const canvas = document.createElement("canvas");
+			const canvas = createEl("canvas");
 			this.measureCtx = canvas.getContext("2d");
 		}
 		const ctx = this.measureCtx;
@@ -775,7 +776,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		if (this.rafId !== null) {
 			return;
 		}
-		this.rafId = requestAnimationFrame(() => {
+		this.rafId = window.requestAnimationFrame(() => {
 			this.rafId = null;
 			this.applyLayout();
 		});

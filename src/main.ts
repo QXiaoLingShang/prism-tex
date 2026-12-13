@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, Plugin, getLanguage, moment } from "obsidian";
+import { MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { LatexCatalog } from "./data/latexCatalog";
 import {
@@ -35,10 +35,9 @@ export default class PrismTexPlugin extends Plugin {
 	catalog!: LatexCatalog;
 
 	getResolvedLocale(): ResolvedLocale {
-		const obsidianLang =
-			typeof getLanguage === "function"
-				? getLanguage()
-				: moment.locale();
+		const obsidianLang = requireApiVersion("1.8.7")
+			? getLanguage()
+			: moment.locale();
 		return resolveLocale(this.settings.language, obsidianLang);
 	}
 

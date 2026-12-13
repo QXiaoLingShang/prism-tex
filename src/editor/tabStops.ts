@@ -27,10 +27,10 @@ export interface TabStopSession {
 
 class TabStopDotWidget extends WidgetType {
 	toDOM(): HTMLElement {
-		const span = document.createElement("span");
-		span.className = "prismtex-tabstop-dot";
-		span.setAttribute("aria-hidden", "true");
-		return span;
+		return createSpan({
+			cls: "prismtex-tabstop-dot",
+			attr: { "aria-hidden": "true" },
+		});
 	}
 }
 

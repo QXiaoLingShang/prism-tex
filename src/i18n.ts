@@ -87,10 +87,10 @@ export interface Messages extends UiMessages {
 }
 
 const DEFAULT_BUNDLES: Record<ResolvedLocale, LocaleBundle> = {
-	en: enLocale as unknown as LocaleBundle,
-	"zh-CN": zhCnLocale as unknown as LocaleBundle,
-	"zh-TW": zhTwLocale as unknown as LocaleBundle,
-	ja: jaLocale as unknown as LocaleBundle,
+	en: enLocale,
+	"zh-CN": zhCnLocale,
+	"zh-TW": zhTwLocale,
+	ja: jaLocale,
 };
 
 function cloneBundle(bundle: LocaleBundle): LocaleBundle {

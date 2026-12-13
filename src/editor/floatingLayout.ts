@@ -399,8 +399,9 @@ export function measureRangeRect(view: EditorView, from: number, to: number): Re
 
 export function getEditorViewportRect(view: EditorView, margin = 8): Rect {
 	const scrollerRect = view.scrollDOM.getBoundingClientRect();
-	const winW = window.innerWidth;
-	const winH = window.innerHeight;
+	const ownerWin = view.dom.ownerDocument.defaultView ?? window;
+	const winW = ownerWin.innerWidth;
+	const winH = ownerWin.innerHeight;
 
 	const left = Math.max(margin, scrollerRect.left + margin);
 	const top = Math.max(margin, scrollerRect.top + margin);

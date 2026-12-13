@@ -1,7 +1,70 @@
-import { PluginSettingTab, Setting, type App } from "obsidian";
+import {
+	PluginSettingTab,
+	Setting,
+	requireApiVersion,
+	type App,
+	type SettingDefinitionControl,
+	type SettingDefinitionGroup,
+	type SettingDefinitionItem,
+} from "obsidian";
 import { getMessages } from "./i18n";
 import type PrismTexPlugin from "./main";
-import type { LanguageSetting, PreviewPosition } from "./settings";
+import type { LanguageSetting, PreviewPosition, PrismTexSettings } from "./settings";
+
+type SettingKey = keyof PrismTexSettings;
+
+type BooleanSettingKey =
+	| "enableInlinePreview"
+	| "previewUnclosedMath"
+	| "previewBlockMath"
+	| "suppressDuplicateBlockPreview"
+	| "enableAutocomplete"
+	| "triggerOnBackslashOnly"
+	| "showDetailPanel"
+	| "enableGhostText"
+	| "tabToAccept"
+	| "enableTabStops";
+
+const BOOLEAN_KEYS = new Set<BooleanSettingKey>([
+	"enableInlinePreview",
+	"previewUnclosedMath",
+	"previewBlockMath",
+	"suppressDuplicateBlockPreview",
+	"enableAutocomplete",
+	"triggerOnBackslashOnly",
+	"showDetailPanel",
+	"enableGhostText",
+	"tabToAccept",
+	"enableTabStops",
+]);
+
+function isBooleanSettingKey(key: string): key is BooleanSettingKey {
+	return BOOLEAN_KEYS.has(key as BooleanSettingKey);
+}
+
+function isLanguageSetting(value: unknown): value is LanguageSetting {
+	return (
+		value === "auto" ||
+		value === "zh-CN" ||
+		value === "zh-TW" ||
+		value === "en" ||
+		value === "ja"
+	);
+}
+
+function isPreviewPosition(value: unknown): value is PreviewPosition {
+	return value === "above" || value === "below";
+}
+
+function isSettingKey(key: string): key is SettingKey {
+	return (
+		key === "language" ||
+		key === "previewPosition" ||
+		key === "maxSuggestions" ||
+		key === "customCommands" ||
+		isBooleanSettingKey(key)
+	);
+}
 
 export class PrismTexSettingTab extends PluginSettingTab {
 	plugin: PrismTexPlugin;
@@ -11,216 +74,259 @@ export class PrismTexSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
+	getSettingDefinitions(): SettingDefinitionItem<SettingKey>[] {
+		return this.buildSettingGroups();
+	}
+
+	getControlValue(key: string): unknown {
+		if (isSettingKey(key)) {
+			return this.plugin.settings[key];
+		}
+		return undefined;
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		let languageChanged = false;
+		let affectsEditors = true;
+
+		if (key === "language" && isLanguageSetting(value)) {
+			this.plugin.settings.language = value;
+			languageChanged = true;
+		} else if (key === "previewPosition" && isPreviewPosition(value)) {
+			this.plugin.settings.previewPosition = value;
+		} else if (key === "maxSuggestions" && typeof value === "number") {
+			this.plugin.settings.maxSuggestions = value;
+		} else if (key === "customCommands" && typeof value === "string") {
+			this.plugin.settings.customCommands = value;
+			this.plugin.catalog.reload(value);
+		} else if (isBooleanSettingKey(key) && typeof value === "boolean") {
+			this.plugin.settings[key] = value;
+			affectsEditors = key !== "tabToAccept" && key !== "enableTabStops";
+		} else {
+			return;
+		}
+
+		await this.plugin.saveSettings();
+		if (affectsEditors) {
+			this.plugin.refreshActiveEditors();
+		}
+		if (languageChanged) {
+			if (requireApiVersion("1.13.0")) {
+				this.update();
+			} else {
+				this.renderSettings();
+			}
+		}
+	}
+
 	display(): void {
 		this.renderSettings();
+	}
+
+	private buildSettingGroups(): SettingDefinitionGroup<SettingKey>[] {
+		const s = getMessages(this.plugin.getResolvedLocale()).settings;
+
+		return [
+			{
+				type: "group",
+				id: "general",
+				heading: s.headingGeneral,
+				items: [
+					{
+						name: s.languageName,
+						desc: s.languageDesc,
+						control: {
+							type: "dropdown",
+							key: "language",
+							options: {
+								auto: s.languageAuto,
+								"zh-CN": s.languageZhCn,
+								"zh-TW": s.languageZhTw,
+								en: s.languageEn,
+								ja: s.languageJa,
+							},
+						},
+					},
+				],
+			},
+			{
+				type: "group",
+				id: "preview",
+				heading: s.headingPreview,
+				items: [
+					{
+						name: s.enableInlinePreviewName,
+						desc: s.enableInlinePreviewDesc,
+						control: { type: "toggle", key: "enableInlinePreview" },
+					},
+					{
+						name: s.previewUnclosedName,
+						desc: s.previewUnclosedDesc,
+						control: { type: "toggle", key: "previewUnclosedMath" },
+					},
+					{
+						name: s.previewBlockName,
+						desc: s.previewBlockDesc,
+						control: { type: "toggle", key: "previewBlockMath" },
+					},
+					{
+						name: s.suppressDuplicateBlockName,
+						desc: s.suppressDuplicateBlockDesc,
+						control: { type: "toggle", key: "suppressDuplicateBlockPreview" },
+					},
+					{
+						name: s.previewPositionName,
+						desc: s.previewPositionDesc,
+						control: {
+							type: "dropdown",
+							key: "previewPosition",
+							options: {
+								above: s.previewPositionAbove,
+								below: s.previewPositionBelow,
+							},
+						},
+					},
+				],
+			},
+			{
+				type: "group",
+				id: "autocomplete",
+				heading: s.headingAutocomplete,
+				items: [
+					{
+						name: s.enableAutocompleteName,
+						desc: s.enableAutocompleteDesc,
+						control: { type: "toggle", key: "enableAutocomplete" },
+					},
+					{
+						name: s.triggerBackslashName,
+						desc: s.triggerBackslashDesc,
+						control: { type: "toggle", key: "triggerOnBackslashOnly" },
+					},
+					{
+						name: s.showDetailPanelName,
+						desc: s.showDetailPanelDesc,
+						control: { type: "toggle", key: "showDetailPanel" },
+					},
+					{
+						name: s.enableGhostTextName,
+						desc: s.enableGhostTextDesc,
+						control: { type: "toggle", key: "enableGhostText" },
+					},
+					{
+						name: s.tabToAcceptName,
+						desc: s.tabToAcceptDesc,
+						control: { type: "toggle", key: "tabToAccept" },
+					},
+					{
+						name: s.enableTabStopsName,
+						desc: s.enableTabStopsDesc,
+						control: { type: "toggle", key: "enableTabStops" },
+					},
+					{
+						name: s.maxSuggestionsName,
+						desc: s.maxSuggestionsDesc,
+						control: {
+							type: "slider",
+							key: "maxSuggestions",
+							min: 5,
+							max: 50,
+							step: 5,
+						},
+					},
+				],
+			},
+			{
+				type: "group",
+				id: "custom",
+				heading: s.headingCustom,
+				cls: "prismtex-custom-group",
+				items: [
+					{
+						name: s.customCommandsName,
+						desc: s.customCommandsDesc,
+						control: {
+							type: "textarea",
+							key: "customCommands",
+							rows: 8,
+						},
+					},
+				],
+			},
+		];
 	}
 
 	private renderSettings(): void {
 		const { containerEl } = this;
 		containerEl.empty();
 
-		const msg = getMessages(this.plugin.getResolvedLocale());
-		const s = msg.settings;
+		for (const group of this.buildSettingGroups()) {
+			if (group.heading) {
+				new Setting(containerEl).setName(group.heading).setHeading();
+			}
+			for (const item of group.items ?? []) {
+				if ("control" in item && item.control) {
+					this.renderImperativeControl(containerEl, item);
+				}
+			}
+		}
+	}
 
-		new Setting(containerEl).setName(s.headingGeneral).setHeading();
+	private renderImperativeControl(
+		containerEl: HTMLElement,
+		item: SettingDefinitionControl<SettingKey>,
+	): void {
+		const setting = new Setting(containerEl).setName(item.name);
+		if (item.desc) {
+			setting.setDesc(item.desc);
+		}
 
-		new Setting(containerEl)
-			.setName(s.languageName)
-			.setDesc(s.languageDesc)
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOption("auto", s.languageAuto)
-					.addOption("zh-CN", s.languageZhCn)
-					.addOption("zh-TW", s.languageZhTw)
-					.addOption("en", s.languageEn)
-					.addOption("ja", s.languageJa)
-					.setValue(this.plugin.settings.language)
-					.onChange(async (value) => {
-						this.plugin.settings.language = value as LanguageSetting;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-						this.renderSettings();
-					}),
-			);
-
-		new Setting(containerEl).setName(s.headingPreview).setHeading();
-
-		new Setting(containerEl)
-			.setName(s.enableInlinePreviewName)
-			.setDesc(s.enableInlinePreviewDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.enableInlinePreview)
-					.onChange(async (value) => {
-						this.plugin.settings.enableInlinePreview = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.previewUnclosedName)
-			.setDesc(s.previewUnclosedDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.previewUnclosedMath)
-					.onChange(async (value) => {
-						this.plugin.settings.previewUnclosedMath = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.previewBlockName)
-			.setDesc(s.previewBlockDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.previewBlockMath)
-					.onChange(async (value) => {
-						this.plugin.settings.previewBlockMath = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.suppressDuplicateBlockName)
-			.setDesc(s.suppressDuplicateBlockDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.suppressDuplicateBlockPreview)
-					.onChange(async (value) => {
-						this.plugin.settings.suppressDuplicateBlockPreview = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.previewPositionName)
-			.setDesc(s.previewPositionDesc)
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOption("above", s.previewPositionAbove)
-					.addOption("below", s.previewPositionBelow)
-					.setValue(this.plugin.settings.previewPosition)
-					.onChange(async (value) => {
-						this.plugin.settings.previewPosition = value as PreviewPosition;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl).setName(s.headingAutocomplete).setHeading();
-
-		new Setting(containerEl)
-			.setName(s.enableAutocompleteName)
-			.setDesc(s.enableAutocompleteDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.enableAutocomplete)
-					.onChange(async (value) => {
-						this.plugin.settings.enableAutocomplete = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.triggerBackslashName)
-			.setDesc(s.triggerBackslashDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.triggerOnBackslashOnly)
-					.onChange(async (value) => {
-						this.plugin.settings.triggerOnBackslashOnly = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.showDetailPanelName)
-			.setDesc(s.showDetailPanelDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.showDetailPanel)
-					.onChange(async (value) => {
-						this.plugin.settings.showDetailPanel = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.enableGhostTextName)
-			.setDesc(s.enableGhostTextDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.enableGhostText)
-					.onChange(async (value) => {
-						this.plugin.settings.enableGhostText = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.tabToAcceptName)
-			.setDesc(s.tabToAcceptDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.tabToAccept)
-					.onChange(async (value) => {
-						this.plugin.settings.tabToAccept = value;
-						await this.plugin.saveSettings();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.enableTabStopsName)
-			.setDesc(s.enableTabStopsDesc)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.enableTabStops)
-					.onChange(async (value) => {
-						this.plugin.settings.enableTabStops = value;
-						await this.plugin.saveSettings();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.maxSuggestionsName)
-			.setDesc(s.maxSuggestionsDesc)
-			.addSlider((slider) =>
-				slider
-					.setLimits(5, 50, 5)
-					.setValue(this.plugin.settings.maxSuggestions)
-					.onChange(async (value) => {
-						this.plugin.settings.maxSuggestions = value;
-						await this.plugin.saveSettings();
-						this.plugin.refreshActiveEditors();
-					}),
-			);
-
-		new Setting(containerEl).setName(s.headingCustom).setHeading();
-
-		const customSetting = new Setting(containerEl)
-			.setName(s.customCommandsName)
-			.setDesc(s.customCommandsDesc);
-
-		customSetting.addTextArea((textArea) => {
-			textArea
-				.setValue(this.plugin.settings.customCommands)
-				.onChange(async (value) => {
-					this.plugin.settings.customCommands = value;
-					this.plugin.catalog.reload(value);
-					await this.plugin.saveSettings();
-					this.plugin.refreshActiveEditors();
+		const { control } = item;
+		switch (control.type) {
+			case "dropdown":
+				setting.addDropdown((dropdown) => {
+					for (const [optKey, optLabel] of Object.entries(control.options)) {
+						dropdown.addOption(optKey, optLabel);
+					}
+					const current = this.getControlValue(control.key);
+					dropdown
+						.setValue(typeof current === "string" ? current : "")
+						.onChange(async (value) => {
+							await this.setControlValue(control.key, value);
+						});
 				});
-			textArea.inputEl.rows = 8;
-			textArea.inputEl.addClass("prismtex-custom-textarea");
-		});
+				break;
+			case "toggle":
+				setting.addToggle((toggle) =>
+					toggle
+						.setValue(Boolean(this.getControlValue(control.key)))
+						.onChange(async (value) => {
+							await this.setControlValue(control.key, value);
+						}),
+				);
+				break;
+			case "slider":
+				setting.addSlider((slider) =>
+					slider
+						.setLimits(control.min, control.max, control.step)
+						.setValue(Number(this.getControlValue(control.key)))
+						.onChange(async (value) => {
+							await this.setControlValue(control.key, value);
+						}),
+				);
+				break;
+			case "textarea":
+				setting.addTextArea((textArea) => {
+					const current = this.getControlValue(control.key);
+					textArea
+						.setValue(typeof current === "string" ? current : "")
+						.onChange(async (value) => {
+							await this.setControlValue(control.key, value);
+						});
+					textArea.inputEl.rows = control.rows ?? 8;
+					textArea.inputEl.addClass("prismtex-custom-textarea");
+				});
+				break;
+		}
 	}
 }

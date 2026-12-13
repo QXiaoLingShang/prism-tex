@@ -14,11 +14,9 @@ export default tseslint.config(
 					allowDefaultProject: [
 						"eslint.config.mjs",
 						"eslint.config.mts",
-						"manifest.json",
 					],
 				},
 				tsconfigRootDir: import.meta.dirname,
-				extraFileExtensions: [".json"],
 			},
 		},
 	},
