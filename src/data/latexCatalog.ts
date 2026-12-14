@@ -76,6 +76,21 @@ const shortcuts = new Map(Object.entries({
 	oo: "infty", "@a": "alpha", "@b": "beta", "@g": "gamma", "@t": "theta", "@p": "pi",
 }));
 
+export function shortcutFor(entry: LatexEntry): string | undefined {
+	if (entry.category === "环境") {
+		const name = entry.id.replace(/^(?:begin|env)-/, "");
+		if (gridName(name)) {
+			if (name === "aligned") return "align3";
+			if (name === "cases") return "cases3";
+			return name.replace(/matrix$/, "mat") + "2x3";
+		}
+	}
+	for (const [key, id] of shortcuts) {
+		if (id === entry.id) return key;
+	}
+	return undefined;
+}
+
 function getMatchName(entry: LatexEntry): string {
 	if (entry.mode === "env") {
 		return entry.label;
@@ -199,6 +214,10 @@ export class LatexCatalog {
 
 	quickEntry(query: string): LatexEntry | undefined {
 		const entry = this.search("bare", query, 1)[0];
+		if (entry?.category === "环境") {
+			// Never expand an arbitrary partial environment such as "begin".
+			return gridName(query) || entry.label === "\\" + query ? entry : undefined;
+		}
 		return entry && (getMatchName(entry) === query || shortcuts.get(query) === entry.id)
 			? entry : undefined;
 	}

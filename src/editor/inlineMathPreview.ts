@@ -13,6 +13,7 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { Notice, renderMath, setIcon } from "obsidian";
+import { vscodeSuggestField } from "./vscodeSuggest";
 import { getMessages } from "../i18n";
 import { detectMathContext, type MathContext } from "../math/mathContext";
 import {
@@ -174,6 +175,17 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		const locale = cfg.getLocale();
 
 		if (!mathCtx || !this.view.dom.isConnected) {
+			this.hide();
+			return;
+		}
+
+		// The detail pane already previews a standalone command. Keep the
+		// live card for surrounding math and restore it when completion closes.
+		const suggest = this.view.state.field(vscodeSuggestField, false);
+		const trigger = suggest?.trigger;
+		if (suggest?.open && trigger && (suggest.detailOverride ?? cfg.getSettings().showDetailPanel) &&
+			!this.view.state.sliceDoc(mathCtx.contentFrom, trigger.replaceFrom).trim() &&
+			!this.view.state.sliceDoc(trigger.replaceTo, mathCtx.contentTo).trim()) {
 			this.hide();
 			return;
 		}

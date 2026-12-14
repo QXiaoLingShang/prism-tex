@@ -120,10 +120,10 @@
 	box-sizing: border-box;
 	position: fixed;
 	pointer-events: auto;
-	background-color: var(--background-secondary, var(--background-primary));
+	background-color: var(--background-primary);
 	border: 1px solid var(--background-modifier-border);
-	border-radius: 4px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+	border-radius: 8px;
+	box-shadow: var(--shadow-s);
 	color: var(--text-normal);
 	overflow: hidden;
 }
@@ -137,7 +137,7 @@
 	overflow-y: auto;
 	overflow-x: hidden;
 	flex: 1 1 auto;
-	padding: 0;
+	padding: 4px;
 }
 
 .prismtex-suggest-row {
@@ -146,11 +146,12 @@
 	justify-content: space-between;
 	box-sizing: border-box;
 	height: var(--prismtex-row-height);
-	padding: 0 8px 0 4px;
+	border-radius: 4px;
+	padding: 0 7px;
 	white-space: nowrap;
 	cursor: pointer;
 	user-select: none;
-	font-family: var(--prismtex-editor-font);
+	font-family: var(--font-monospace);
 	font-size: var(--prismtex-editor-size);
 	line-height: var(--prismtex-row-height);
 }
@@ -160,9 +161,7 @@
 }
 
 .prismtex-suggest-row.focused {
-	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.24);
-	outline: 1px solid hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.65);
-	outline-offset: -1px;
+	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.14);
 }
 
 .prismtex-suggest-row-left {
@@ -195,42 +194,13 @@
 	font-weight: 700;
 	flex-shrink: 0;
 	font-family: var(--font-monospace);
+	color: var(--text-muted);
+	background: var(--background-modifier-hover);
 }
 
-.prismtex-kind-icon.is-struct {
-	color: #4ea1e8;
-}
-
-.prismtex-kind-icon.is-greek {
-	color: #c586c0;
-}
-
-.prismtex-kind-icon.is-operator {
-	color: #d7ba7d;
-}
-
-.prismtex-kind-icon.is-relation {
-	color: #4ec9b0;
-}
-
-.prismtex-kind-icon.is-function {
-	color: #dcdcaa;
-}
-
-.prismtex-kind-icon.is-accent {
-	color: #9cdcfe;
-}
-
-.prismtex-kind-icon.is-arrow {
-	color: #b5cea8;
-}
-
-.prismtex-kind-icon.is-env {
-	color: #ce9178;
-}
-
-.prismtex-kind-icon.is-custom {
+.prismtex-suggest-row.focused .prismtex-kind-icon {
 	color: var(--text-accent);
+	background: var(--background-primary);
 }
 
 .prismtex-suggest-label {
@@ -246,7 +216,7 @@
 
 .prismtex-suggest-details-label {
 	font-family: var(--font-interface);
-	font-size: 85%;
+	font-size: 0.8em;
 	color: var(--text-muted);
 	white-space: nowrap;
 	overflow: hidden;
@@ -280,8 +250,8 @@
 	flex-flow: row nowrap;
 	align-items: center;
 	justify-content: space-between;
-	height: 22px;
-	padding: 0 8px;
+	height: 24px;
+	padding: 0 10px;
 	font-size: 11px;
 	color: var(--text-muted);
 	border-top: 1px solid var(--background-modifier-border);
@@ -305,7 +275,7 @@
 	color: var(--text-normal);
 }
 
-.prismtex-status-action {
+button.prismtex-status-action {
 	border: none;
 	background: transparent;
 	box-shadow: none;
@@ -337,24 +307,25 @@
 	position: relative;
 	display: flex;
 	align-items: center;
-	padding: 4px 26px 4px 8px;
+	padding: 7px 26px 7px 10px;
 	border-bottom: 1px solid var(--background-modifier-border);
 	background-color: var(--background-primary-alt, var(--background-secondary));
 }
 
 .prismtex-detail-type {
-	font-family: var(--prismtex-editor-font);
+	font-family: var(--font-monospace);
 	font-size: 12px;
 	color: var(--text-muted);
-	white-space: pre-wrap;
-	word-break: break-word;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	flex: 1 1 auto;
 }
 
 .prismtex-detail-close {
 	position: absolute;
-	top: 3px;
-	right: 4px;
+	top: 6px;
+	right: 5px;
 	width: 18px;
 	height: 18px;
 	padding: 2px;
@@ -375,21 +346,29 @@
 
 .prismtex-detail-math {
 	display: flex;
+	flex: none;
 	align-items: center;
-	justify-content: center;
-	min-height: 48px;
+	min-height: 56px;
 	padding: 8px 6px;
-	border-radius: 3px;
-	background-color: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
-	overflow-x: auto;
-	overflow-y: hidden;
-	font-size: 1.16em;
+	font-size: 1.24em;
 }
 
+.prismtex-detail-docs.is-grid .prismtex-detail-math {
+	font-size: 0.97em;
+	padding: 3px;
+}
+
+.prismtex-detail-math > *,
 .prismtex-detail-math .MathJax,
 .prismtex-detail-math .MathJax[display="true"] {
-	margin: 0;
+	margin: auto;
+}
+
+.prismtex-quick-hint {
+	font: 12px var(--font-monospace);
+	color: var(--text-muted);
+	margin: 0 8px;
+	white-space: nowrap;
 }
 
 .prismtex-detail-info-row {
@@ -422,8 +401,7 @@
 /* Inline VS Code-style ghost text */
 .prismtex-ghost-text {
 	color: var(--text-faint);
-	opacity: 0.6;
-	font-style: italic;
+	opacity: 0.9;
 	pointer-events: none;
 	user-select: none;
 }
@@ -441,13 +419,28 @@
 
 .prismtex-tabstop-dot {
 	display: inline-block;
-	width: 5px;
-	height: 5px;
-	border-radius: 50%;
-	background-color: var(--text-accent);
-	opacity: 0.55;
+	position: relative;
+	box-sizing: border-box;
+	width: 0.52em;
+	height: 0.62em;
+	border: 1px solid var(--text-accent);
+	border-radius: 2px;
+	background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.12);
+	opacity: 0.75;
 	vertical-align: middle;
 	margin: 0 1px;
+	cursor: pointer;
+}
+
+.prismtex-tabstop-dot::after {
+	content: "";
+	position: absolute;
+	inset: -0.3em -0.12em;
+}
+
+.prismtex-tabstop-dot:hover {
+	opacity: 1;
+	background: var(--text-accent);
 }
 
 /* Settings custom command textarea */

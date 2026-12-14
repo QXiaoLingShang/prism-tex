@@ -17,7 +17,7 @@ test("shortcuts and full commands use the existing templates in math", () => {
 	for (const [query, id] of Object.entries({
 		ff: "frac", fr: "frac", sq: "sqrt", df: "dfrac", bb: "mathbb", oo: "infty",
 		"@t": "theta", alpha: "alpha", sum: "sum", sin: "sin", Gamma: "Gamma",
-		bmat2x3: "grid-bmat2x3",
+		bmat2x3: "grid-bmat2x3", bmat: "begin-bmatrix", cases: "begin-cases",
 	})) {
 		assert.equal(expand("$x+" + query + "|$"), id, query);
 		assert.equal(catalog.search("command", query)[0]?.id, id);
@@ -31,7 +31,7 @@ test("Tab never expands a partial name, literal text, escaped command or code", 
 	for (const input of [
 		"ff|", "indented ff|", "$xalpha|$", "$2ff|$", "$ff|t$", "$\\ff|$", "$\\alpha|$",
 		"$\\text{test {ff|}}$", "$\\operatorname{sin|}$", "$\\begin{matrix|}$", "$% ff|$",
-		"$\\end{cases|}$", "$a@a|$", "$fra|$", "$sqrr|$", "$bmat0|$", "$bmat2x|$",
+		"$\\end{cases|}$", "$a@a|$", "$begin|$", "$fra|$", "$sqrr|$", "$bmat0|$", "$bmat2x|$",
 		"\u0060$ff|$\u0060", "~~~\n$ff|$\n~~~",
 	]) {
 		assert.ok(!expand(input), input);

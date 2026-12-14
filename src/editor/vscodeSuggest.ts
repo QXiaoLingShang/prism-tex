@@ -19,7 +19,7 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { setIcon } from "obsidian";
-import type { LatexCatalog, LatexEntry, RankedLatexEntry } from "../data/latexCatalog";
+import { shortcutFor, type LatexCatalog, type LatexEntry, type RankedLatexEntry } from "../data/latexCatalog";
 import type { LatexCategory } from "../data/types";
 import { getEntryDescription, getMessages, translateCategory } from "../i18n";
 import {
@@ -35,7 +35,6 @@ import {
 	renderCachedPreview,
 } from "../math/mathRenderer";
 import { insertionTemplate } from "../math/environments";
-import { parseSnippetTemplate } from "../math/snippetParser";
 import type { PrismTexSettings, ResolvedLocale } from "../settings";
 import {
 	getNativeBlockPreview,
@@ -355,14 +354,11 @@ function buildGhostDecoration(
 	entry: LatexEntry,
 	trigger: CompletionTriggerMatch,
 ): DecorationSet {
-	const parsed = parseSnippetTemplate(entry.insert);
-	const rawPreview = parsed.text;
-	const typedQuery =
-		trigger.mode === "env"
-			? `\\begin{${trigger.query}`
-			: trigger.mode === "command"
-				? `\\${trigger.query}`
-				: trigger.query;
+	if (entry.insert.includes("\n") || trigger.mode === "env") {
+		return Decoration.none;
+	}
+	const rawPreview = formatSnippetDisplay(entry.insert);
+	const typedQuery = trigger.mode === "command" ? "\\" + trigger.query : trigger.query;
 
 	if (!typedQuery || !rawPreview.toLowerCase().startsWith(typedQuery.toLowerCase())) {
 		return Decoration.none;
@@ -569,8 +565,8 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		const fontSize = Number.parseFloat(cs.fontSize) || 14;
 		const rawLineHeight = Number.parseFloat(cs.lineHeight);
 		const lineHeight = Number.isFinite(rawLineHeight)
-			? Math.min(28, Math.max(21, Math.round(rawLineHeight)))
-			: Math.min(28, Math.max(21, Math.round(fontSize * 1.48)));
+			? Math.min(32, Math.max(27, Math.round(rawLineHeight)))
+			: Math.min(32, Math.max(27, Math.round(fontSize * 1.48)));
 
 		this.rowHeightPx = lineHeight;
 		this.measuredFontString = `${cs.fontWeight || "400"} ${Math.round(fontSize)}px ${cs.fontFamily}`;
@@ -667,9 +663,11 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		detailOpen: boolean,
 	): void {
 		this.statusLeftEl.empty();
+		const hint = this.view.state.facet(suggestConfigFacet).getSettings().tabToAccept
+			? msg.suggestFooterAccept : msg.suggestFooterAccept.replace("Tab / ", "");
 		const acceptHint = this.statusLeftEl.createSpan({
 			cls: "prismtex-status-hint",
-			text: `${msg.suggestFooterAccept} · ${selectedIndex + 1}/${total}`,
+			text: `${hint} · ${selectedIndex + 1}/${total}`,
 		});
 		acceptHint.addEventListener("click", (evt) => {
 			evt.preventDefault();
@@ -767,8 +765,13 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		const headerEl = this.detailPanelEl.createDiv({ cls: "prismtex-detail-header" });
 		headerEl.createSpan({
 			cls: "prismtex-detail-type",
-			text: formatSnippetDisplay(entry.insert),
+			text: formatSnippetDisplay(entry.insert.split("\n", 1)[0] ?? ""),
 		});
+
+		const shortcut = cfg.getSettings().enableQuickInput && shortcutFor(entry);
+		if (shortcut) {
+			headerEl.createSpan({ cls: "prismtex-quick-hint", text: shortcut + " + Tab" });
+		}
 
 		const closeBtn = headerEl.createEl("button", {
 			cls: "prismtex-detail-close clickable-icon",
@@ -783,6 +786,8 @@ class VscodeSuggestViewPlugin implements PluginValue {
 
 		const docsEl = this.detailPanelEl.createDiv({ cls: "prismtex-detail-docs" });
 
+		const sized = entry.id.startsWith("grid-");
+		docsEl.toggleClass("is-grid", sized);
 		const mathBox = docsEl.createDiv({ cls: "prismtex-detail-math" });
 		if (isMathJaxReady()) {
 			try {
@@ -792,6 +797,10 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			}
 		} else {
 			mathBox.setText(entry.preview);
+		}
+
+		if (sized) {
+			return;
 		}
 
 		const infoRow = docsEl.createDiv({ cls: "prismtex-detail-info-row" });
@@ -878,7 +887,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			}
 		}
 		const visibleRows = Math.min(state.items.length, 11);
-		const listChrome = 28; // Status bar, borders and spacing
+		const listChrome = 34; // Status bar, borders and spacing
 		const listOptions = {
 			anchor,
 			desiredWidth: this.measureContentWidth(state.items, locale),
@@ -920,9 +929,11 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		if (detailVisible) {
 			this.detailPanelEl.removeClass("is-hidden");
 			const detailDesiredW = 280;
+			this.detailPanelEl.style.width = detailDesiredW + "px";
+			this.detailPanelEl.style.maxHeight = "";
 			const detailMeasuredH = Math.max(
-				136,
-				Math.min(260, this.detailPanelEl.scrollHeight || 168),
+				96,
+				Math.min(290, Math.ceil(this.detailPanelEl.getBoundingClientRect().height) || 168),
 			);
 			const preferAlignAtTop = listPlacement.side !== "above";
 			const detailPlacement = placeDetailPanel(
