@@ -19,6 +19,7 @@ export interface TabStopRange {
 }
 
 export interface TabStopSession {
+	parent: TabStopSession | null;
 	stops: TabStopRange[];
 	activeIndex: number;
 	boundsFrom: number;
@@ -52,6 +53,31 @@ export const suggestOpenCheckFacet = Facet.define<
 	combine: (values) => values[values.length - 1] ?? (() => false),
 });
 
+// Snippet offsets in this effect already refer to the document after insertion.
+const pushTabStopsEffect = StateEffect.define<TabStopSession>();
+
+function mapSession(session: TabStopSession | null, tr: Transaction): TabStopSession | null {
+	if (!session) {
+		return null;
+	}
+	const parent = mapSession(session.parent, tr);
+	const boundsFrom = tr.changes.mapPos(session.boundsFrom, -1);
+	const boundsTo = tr.changes.mapPos(session.boundsTo, 1);
+	const selection = tr.newSelection.main;
+	if (boundsFrom === boundsTo || selection.from < boundsFrom || selection.to > boundsTo) {
+		return parent;
+	}
+	if (!tr.docChanged) {
+		return session;
+	}
+	const stops = session.stops.map((stop) => {
+		const from = tr.changes.mapPos(stop.from, 1);
+		const to = Math.max(from, tr.changes.mapPos(stop.to, -1));
+		return { ...stop, from, to };
+	});
+	return { ...session, stops, boundsFrom, boundsTo, parent };
+}
+
 export const tabStopsField = StateField.define<TabStopSession | null>({
 	create: () => null,
 	update(session, tr: Transaction): TabStopSession | null {
@@ -59,39 +85,11 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 			if (effect.is(setTabStopsEffect)) {
 				return effect.value;
 			}
+			if (effect.is(pushTabStopsEffect)) {
+				return { ...effect.value, parent: mapSession(session, tr) };
+			}
 		}
-
-		if (!session) {
-			return null;
-		}
-
-		let nextSession: TabStopSession = session;
-		if (tr.docChanged) {
-			const mappedStops = session.stops.map((stop) => {
-				const mappedFrom = tr.changes.mapPos(stop.from, 1);
-				const mappedTo = tr.changes.mapPos(stop.to, -1);
-				return {
-					tabIndex: stop.tabIndex,
-					from: mappedFrom,
-					to: Math.max(mappedFrom, mappedTo),
-				};
-			});
-			const boundsFrom = tr.changes.mapPos(session.boundsFrom, -1);
-			const boundsTo = tr.changes.mapPos(session.boundsTo, 1);
-			nextSession = {
-				stops: mappedStops,
-				activeIndex: session.activeIndex,
-				boundsFrom,
-				boundsTo,
-			};
-		}
-
-		const head = tr.newSelection.main.head;
-		if (head < nextSession.boundsFrom || head > nextSession.boundsTo) {
-			return null;
-		}
-
-		return nextSession;
+		return mapSession(session, tr);
 	},
 	provide: (field) =>
 		EditorView.decorations.from(field, (session): DecorationSet => {
@@ -99,11 +97,11 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 				return Decoration.none;
 			}
 			const builder = new RangeSetBuilder<Decoration>();
-			const pendingStops = session.stops
-				.slice(session.activeIndex + 1)
-				.filter((s) => s.tabIndex !== 0)
-				.sort((a, b) => a.from - b.from);
-
+			const pendingStops: TabStopRange[] = [];
+			for (let frame: TabStopSession | null = session; frame; frame = frame.parent) {
+				pendingStops.push(...frame.stops.slice(frame.activeIndex + 1).filter((s) => s.tabIndex !== 0));
+			}
+			pendingStops.sort((a, b) => a.from - b.from || b.to - a.to);
 			for (const stop of pendingStops) {
 				if (stop.from < stop.to) {
 					builder.add(
@@ -134,17 +132,18 @@ export function jumpToNextTabStop(view: EditorView): boolean {
 		return false;
 	}
 
-	const session = view.state.field(tabStopsField, false);
+	let session = view.state.field(tabStopsField, false);
 	if (!session) {
 		return false;
 	}
-
-	const nextIndex = session.activeIndex + 1;
-	if (nextIndex >= session.stops.length) {
+	while (session && session.activeIndex + 1 >= session.stops.length) {
+		session = session.parent;
+	}
+	if (!session) {
 		view.dispatch({ effects: setTabStopsEffect.of(null) });
 		return false;
 	}
-
+	const nextIndex = session.activeIndex + 1;
 	const target = session.stops[nextIndex];
 	if (!target) {
 		return false;
@@ -155,7 +154,7 @@ export function jumpToNextTabStop(view: EditorView): boolean {
 		selection: EditorSelection.range(target.from, target.to),
 		effects: setTabStopsEffect.of(
 			isFinal
-				? null
+				? session.parent
 				: {
 					...session,
 					activeIndex: nextIndex,
@@ -232,6 +231,7 @@ export function applySnippetToView(
 	const hasMoreStops = enableTabStops && absStops.length > 1;
 	const session: TabStopSession | null = hasMoreStops
 		? {
+			parent: null,
 			stops: absStops,
 			activeIndex: 0,
 			boundsFrom: replaceFrom,
@@ -242,7 +242,7 @@ export function applySnippetToView(
 	view.dispatch({
 		changes: { from: replaceFrom, to: replaceTo, insert: parsed.text },
 		selection: EditorSelection.range(anchor, head),
-		effects: setTabStopsEffect.of(session),
+		effects: session ? pushTabStopsEffect.of(session) : undefined,
 		scrollIntoView: true,
 	});
 }
