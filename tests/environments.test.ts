@@ -57,3 +57,37 @@ test("invalid and oversized queries cannot expand or hijack normal commands", ()
 	assert.ok(large.preview.includes("\\ddots"));
 	assert.ok(!large.insert.includes("\\ddots"));
 });
+
+test("matrix suggestions include rectangular sizes without replacing the default", () => {
+	const catalog = new LatexCatalog();
+	for (const mode of ["command", "env"] as const) {
+		const entries = catalog.search(mode, "bmat");
+		assert.ok(entries[0]?.insert.startsWith("\\begin{bmatrix}"));
+		assert.equal(entries[1]?.id, "grid-bmat2x3");
+		assert.equal(entries[2]?.id, "grid-bmat3x3");
+		assert.ok(entries.some(entry => entry.id === "grid-bmat3x4"));
+	}
+	assert.equal(catalog.search("command", "mat")[0]?.id, "grid-mat2x2");
+	assert.equal(catalog.search("command", "Bmat")[0]?.id, "grid-Bmat2x2");
+	assert.equal(catalog.search("command", "cases")[1]?.id, "grid-cases3");
+	assert.equal(catalog.search("command", "bmat3x7").length, 1);
+	assert.equal(catalog.search("command", "eye", 2).length, 2);
+});
+
+test("a pending column count offers valid sizes and preserves the closing brace", () => {
+	for (const query of ["bmat3x", "pmat4X", "array2*", "mat1024x"]) {
+		const doc = "$\\begin{" + query + "}$";
+		const head = doc.indexOf("}");
+		const match = matchCompletionTrigger(doc, head, detectMathContext(doc, head)!, true)!;
+		assert.equal(match.query, query);
+		assert.equal(match.replaceTo, head + 1);
+		const entries = new LatexCatalog().search(match.mode, match.query);
+		assert.equal(entries.length, query === "mat1024x" ? 1 : 5);
+		assert.equal(entries[0]?.label, query + "1");
+	}
+	for (const input of ["\\cases3x", "\\eye3x", "\\mat0x", "\\mat1025x", "\\\\mat3x"]) {
+		const doc = "$" + input + "$";
+		const head = doc.length - 1;
+		assert.equal(matchCompletionTrigger(doc, head, detectMathContext(doc, head)!, true), null);
+	}
+});

@@ -98,6 +98,31 @@ export function gridCompletion(query: string, mode: "env" | "command"): LatexEnt
 	};
 }
 
+export function gridName(query: string): GridName | undefined {
+	return Object.prototype.hasOwnProperty.call(names, query) ? names[query as keyof typeof names] : undefined;
+}
+
+/** Keep suggestions open while the user is typing the column count. */
+export function isGridPrefix(query: string): boolean {
+	return /[xX*]$/.test(query) && parseGridQuery(query + "1") !== null;
+}
+
+export function gridSuggestions(query: string, mode: "env" | "command"): LatexEntry[] {
+	const name = gridName(query);
+	let suffixes: string[];
+	if (isGridPrefix(query)) {
+		suffixes = ["1", "2", "3", "4", "5"];
+	} else if (name) {
+		suffixes = query === "eye" ? ["2", "3", "4"]
+			: isPairEnvironment(name) ? ["3", "4"]
+			: ["2x2", "2x3", "3x3", "3x4"];
+	} else {
+		return [];
+	}
+	return suffixes.map(suffix => gridCompletion(query + suffix, mode))
+		.filter((entry): entry is LatexEntry => entry !== null);
+}
+
 // Inline math cannot span Markdown lines.
 export function insertionTemplate(entry: LatexEntry, inline: boolean): string {
 	return inline && entry.category === "环境"

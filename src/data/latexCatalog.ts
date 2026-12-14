@@ -1,4 +1,4 @@
-import { gridCompletion } from "../math/environments";
+import { gridCompletion, gridName, gridSuggestions } from "../math/environments";
 import { getAllEntryDescriptions } from "../i18n";
 import type { CompletionMode } from "../math/mathContext";
 import { BUILTIN_STRUCTURE_ENTRIES } from "./builtinStructures";
@@ -264,6 +264,27 @@ export class LatexCatalog {
 					entry,
 					score: matchScore + basePriority * 0.25,
 					matchIndices,
+				});
+			}
+		}
+
+		const examples = gridSuggestions(rawQuery, targetMode);
+		if (examples.length) {
+			// Keep the familiar default template ahead of alternate sizes.
+			const name = gridName(rawQuery);
+			const base = results.find(({ entry }) => entry.id ===
+				(targetMode === "env" ? "env-" : "begin-") + name);
+			if (base && name && rawQuery !== "eye") {
+				base.score = 490;
+				if (rawQuery !== "array" && examples[0]?.label.endsWith("2x2")) {
+					examples.shift();
+				}
+			}
+			for (const [i, entry] of examples.entries()) {
+				results.push({
+					entry,
+					score: 470 - i,
+					matchIndices: contiguousIndices(targetMode === "env" ? 0 : 1, rawQuery.length),
 				});
 			}
 		}

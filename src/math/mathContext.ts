@@ -1,4 +1,4 @@
-import { parseGridQuery } from "./environments";
+import { isGridPrefix, parseGridQuery } from "./environments";
 
 export type MathType = "inline" | "display";
 
@@ -350,8 +350,8 @@ export function matchCompletionTrigger(
 	const beforeCursor = doc.slice(sliceStart, cursorOffset);
 
 	// Match sized environments before the general command and bare-word rules.
-	const grid = /\\(begin\{)?([a-zA-Z]+\d+(?:[xX*]\d+)?)$/.exec(beforeCursor);
-	if (grid?.[2] && !isEscaped(beforeCursor, grid.index) && parseGridQuery(grid[2])) {
+	const grid = /\\(begin\{)?([a-zA-Z]+\d+(?:[xX*]\d*)?)$/.exec(beforeCursor);
+	if (grid?.[2] && !isEscaped(beforeCursor, grid.index) && (parseGridQuery(grid[2]) || isGridPrefix(grid[2]))) {
 		const env = Boolean(grid[1]);
 		return {
 			mode: env ? "env" : "command",
@@ -363,7 +363,7 @@ export function matchCompletionTrigger(
 
 	// 1. Environment trigger: \begin{envPrefix
 	const envMatch = /\\begin\{([a-zA-Z*]*)$/.exec(beforeCursor);
-	if (envMatch && envMatch[1] !== undefined) {
+	if (envMatch && envMatch[1] !== undefined && !isEscaped(beforeCursor, envMatch.index)) {
 		const fullMatchStart = cursorOffset - envMatch[0].length;
 		const replaceTo = doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset;
 		return {
