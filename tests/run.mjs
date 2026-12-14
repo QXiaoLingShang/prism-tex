@@ -14,6 +14,7 @@ try {
 	await build({
 		entryPoints: testFiles,
 		bundle: true,
+		alias: { obsidian: "./tests/obsidian.ts" },
 		platform: "node",
 		format: "esm",
 		outdir: outDir,

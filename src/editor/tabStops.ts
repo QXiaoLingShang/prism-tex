@@ -11,6 +11,7 @@ import {
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
 import type { PrismTexSettings } from "../settings";
 import { activeGrid, addColumn, addRow, cellPosition, type ActiveGrid } from "../math/gridEditing";
+import { endEditingEffect } from "./editing";
 import { parseSnippetTemplate } from "../math/snippetParser";
 
 export interface TabStopRange {
@@ -150,7 +151,8 @@ export function pendingTabStops(session: TabStopSession | null, head: number): T
 export const tabStopsField = StateField.define<TabStopSession | null>({
 	create: () => null,
 	update(session, tr: Transaction): TabStopSession | null {
-		if (tr.isUserEvent("undo") || tr.isUserEvent("redo") || tr.newSelection.ranges.length > 1) {
+		if (tr.effects.some(e => e.is(endEditingEffect)) ||
+			tr.isUserEvent("undo") || tr.isUserEvent("redo") || tr.newSelection.ranges.length > 1) {
 			return null;
 		}
 		for (const effect of tr.effects) {
@@ -161,9 +163,17 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 				return { ...effect.value, parent: mapSession(session, tr) };
 			}
 		}
-		if (tr.isUserEvent("select.pointer") && !tr.docChanged) {
-			const selection = tr.newSelection.main;
-			return selection.empty ? sessionAtStop(session, selection.head) : null;
+		if (tr.selection && !tr.docChanged && !tr.selection.main.empty) {
+			return null;
+		}
+		if (session && tr.isUserEvent("select") && !tr.docChanged) {
+			const { head } = tr.newSelection.main;
+			const slot = session.stops[session.activeIndex];
+			if (!tr.isUserEvent("select.pointer") && slot &&
+				head >= (slot.start ?? slot.from) && head <= slot.to) {
+				return session;
+			}
+			return sessionAtStop(session, head);
 		}
 		return mapSession(session, tr);
 	},

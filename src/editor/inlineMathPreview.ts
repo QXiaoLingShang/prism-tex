@@ -13,7 +13,9 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { Notice, renderMath, setIcon } from "obsidian";
-import { vscodeSuggestField } from "./vscodeSuggest";
+import { editedAtCaret, endEditingEffect, movedSelection } from "./editing";
+import { setTabStopsEffect } from "./tabStops";
+import { dismissSuggestEffect, vscodeSuggestField } from "./vscodeSuggest";
 import { getMessages } from "../i18n";
 import { detectMathContext, type MathContext } from "../math/mathContext";
 import {
@@ -47,7 +49,7 @@ const previewConfigFacet = Facet.define<PreviewEnvConfig, PreviewEnvConfig>({
 
 function computeActiveMathContext(state: EditorState): MathContext | null {
 	const settings = state.facet(previewConfigFacet).getSettings();
-	if (!settings.enableInlinePreview) {
+	if (!settings.enableInlinePreview || !state.selection.main.empty || state.selection.ranges.length !== 1) {
 		return null;
 	}
 
@@ -69,15 +71,26 @@ function computeActiveMathContext(state: EditorState): MathContext | null {
 }
 
 export const inlinePreviewStateField = StateField.define<MathContext | null>({
-	create(state) {
-		return computeActiveMathContext(state);
-	},
+	create: () => null,
 	update(prev, tr: Transaction) {
-		const forceRefresh = tr.effects.some((e) => e.is(refreshPreviewEffect));
-		if (!forceRefresh && !tr.docChanged && !tr.selection) {
-			return prev;
+		if (tr.effects.some(e => e.is(endEditingEffect) || (e.is(dismissSuggestEffect) && e.value >= 0))) {
+			return null;
 		}
-		return computeActiveMathContext(tr.state);
+		if (tr.docChanged) {
+			return editedAtCaret(tr) ? computeActiveMathContext(tr.state) : null;
+		}
+		const jump = tr.effects.find(e => e.is(setTabStopsEffect));
+		if (jump) {
+			// Keep an active preview through Tab navigation, including nested snippets.
+			return jump.value && prev ? computeActiveMathContext(tr.state) : null;
+		}
+		if (movedSelection(tr)) {
+			return null;
+		}
+		if (prev && tr.effects.some(e => e.is(refreshPreviewEffect))) {
+			return computeActiveMathContext(tr.state);
+		}
+		return prev;
 	},
 });
 
