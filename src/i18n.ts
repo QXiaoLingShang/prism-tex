@@ -6,51 +6,7 @@ import zhTwLocale from "../locales/zh-TW.json";
 import type { LatexCategory, LatexEntry } from "./data/types";
 import type { LanguageSetting, ResolvedLocale } from "./settings";
 
-export interface SettingsMessages {
-	headingGeneral: string;
-	languageName: string;
-	languageDesc: string;
-	languageAuto: string;
-	languageZhCn: string;
-	languageZhTw: string;
-	languageEn: string;
-	languageJa: string;
-	headingPreview: string;
-	enableInlinePreviewName: string;
-	enableInlinePreviewDesc: string;
-	avoidMathBlocksName: string;
-	avoidMathBlocksDesc: string;
-	previewUnclosedName: string;
-	previewUnclosedDesc: string;
-	previewBlockName: string;
-	previewBlockDesc: string;
-	suppressDuplicateBlockName: string;
-	suppressDuplicateBlockDesc: string;
-	previewPositionName: string;
-	previewPositionDesc: string;
-	previewPositionAbove: string;
-	previewPositionBelow: string;
-	headingAutocomplete: string;
-	enableAutocompleteName: string;
-	enableAutocompleteDesc: string;
-	triggerBackslashName: string;
-	triggerBackslashDesc: string;
-	showDetailPanelName: string;
-	showDetailPanelDesc: string;
-	enableGhostTextName: string;
-	enableGhostTextDesc: string;
-	enableQuickInputName: string;
-	enableQuickInputDesc: string;
-	tabToAcceptName: string;
-	tabToAcceptDesc: string;
-	enableTabStopsName: string;
-	enableTabStopsDesc: string;
-	maxSuggestionsName: string;
-	maxSuggestionsDesc: string;
-	headingCustom: string;
-	customCommandsName: string;
-	customCommandsDesc: string;
-}
+export type SettingsMessages = typeof enLocale.ui.settings;
 
 export interface UiMessages {
 	pluginDisplayName: string;

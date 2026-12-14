@@ -464,3 +464,17 @@ button.prismtex-status-action {
 .prismtex-suggest-root .prismtex-suggest-detail-panel.is-hidden {
 	display: none;
 }
+
+.prismtex-matrix-key .setting-item-control button {
+	min-width: 7em;
+	font-family: var(--font-monospace);
+}
+
+.prismtex-matrix-key button.is-recording {
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+}
+
+.prismtex-matrix-key .setting-item-description {
+	color: var(--text-muted);
+}

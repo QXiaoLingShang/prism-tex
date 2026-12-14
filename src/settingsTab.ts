@@ -9,41 +9,25 @@ import {
 } from "obsidian";
 import { getMessages } from "./i18n";
 import type PrismTexPlugin from "./main";
-import type { LanguageSetting, PreviewPosition, PrismTexSettings } from "./settings";
+import { MATRIX_DEFAULTS, MATRIX_KEYS, bindingConflict, displayChord, matrixChord, type MatrixKey } from "./matrixShortcuts";
+import { DEFAULT_SETTINGS, type LanguageSetting, type PreviewPosition, type PrismTexSettings } from "./settings";
 
 type SettingKey = keyof PrismTexSettings;
 
-type BooleanSettingKey =
-	| "avoidMathBlocks"
-	| "enableInlinePreview"
-	| "previewUnclosedMath"
-	| "previewBlockMath"
-	| "suppressDuplicateBlockPreview"
-	| "enableAutocomplete"
-	| "triggerOnBackslashOnly"
-	| "showDetailPanel"
-	| "enableGhostText"
-	| "enableQuickInput"
-	| "tabToAccept"
-	| "enableTabStops";
+type BooleanSettingKey = {
+	[K in SettingKey]: PrismTexSettings[K] extends boolean ? K : never
+}[SettingKey];
 
-const BOOLEAN_KEYS = new Set<BooleanSettingKey>([
-	"avoidMathBlocks",
-	"enableInlinePreview",
-	"previewUnclosedMath",
-	"previewBlockMath",
-	"suppressDuplicateBlockPreview",
-	"enableAutocomplete",
-	"triggerOnBackslashOnly",
-	"showDetailPanel",
-	"enableGhostText",
-	"enableQuickInput",
-	"tabToAccept",
-	"enableTabStops",
-]);
+type SettingsGroup = Omit<SettingDefinitionGroup<SettingKey>, "items"> & {
+	items: (SettingDefinitionControl<SettingKey> | {
+		name: string;
+		visible: () => boolean;
+		render: (setting: Setting) => void;
+	})[];
+};
 
 function isBooleanSettingKey(key: string): key is BooleanSettingKey {
-	return BOOLEAN_KEYS.has(key as BooleanSettingKey);
+	return isSettingKey(key) && typeof DEFAULT_SETTINGS[key] === "boolean";
 }
 
 function isLanguageSetting(value: unknown): value is LanguageSetting {
@@ -61,13 +45,7 @@ function isPreviewPosition(value: unknown): value is PreviewPosition {
 }
 
 function isSettingKey(key: string): key is SettingKey {
-	return (
-		key === "language" ||
-		key === "previewPosition" ||
-		key === "maxSuggestions" ||
-		key === "customCommands" ||
-		isBooleanSettingKey(key)
-	);
+	return Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key);
 }
 
 export class PrismTexSettingTab extends PluginSettingTab {
@@ -105,7 +83,8 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			this.plugin.catalog.reload(value);
 		} else if (isBooleanSettingKey(key) && typeof value === "boolean") {
 			this.plugin.settings[key] = value;
-			affectsEditors = key !== "tabToAccept" && key !== "enableTabStops";
+			if (key === "enableMatrixShortcuts") this.plugin.bindMatrixKeys();
+			affectsEditors = key !== "enableMatrixShortcuts";
 		} else {
 			return;
 		}
@@ -126,6 +105,10 @@ export class PrismTexSettingTab extends PluginSettingTab {
 				this.renderSettings();
 			}
 		}
+		if (key === "enableMatrixShortcuts" || key === "enableTabStops") {
+			if (requireApiVersion("1.13.0")) this.refreshDomState();
+			else this.renderSettings();
+		}
 		await this.plugin.saveSettings();
 	}
 
@@ -133,7 +116,7 @@ export class PrismTexSettingTab extends PluginSettingTab {
 		this.renderSettings();
 	}
 
-	private buildSettingGroups(): SettingDefinitionGroup<SettingKey>[] {
+	private buildSettingGroups(): SettingsGroup[] {
 		const s = getMessages(this.plugin.getResolvedLocale()).settings;
 
 		return [
@@ -234,14 +217,8 @@ export class PrismTexSettingTab extends PluginSettingTab {
 						control: { type: "toggle", key: "tabToAccept" },
 					},
 					{
-						name: s.enableQuickInputName,
-						desc: s.enableQuickInputDesc,
-						control: { type: "toggle", key: "enableQuickInput" },
-					},
-					{
-						name: s.enableTabStopsName,
-						desc: s.enableTabStopsDesc,
-						control: { type: "toggle", key: "enableTabStops" },
+						name: s.enterToAcceptName,
+						control: { type: "toggle", key: "enterToAccept" },
 					},
 					{
 						name: s.maxSuggestionsName,
@@ -254,6 +231,46 @@ export class PrismTexSettingTab extends PluginSettingTab {
 							step: 5,
 						},
 					},
+				],
+			},
+			{
+				type: "group",
+				id: "input",
+				heading: s.headingInput,
+				items: [
+					{
+						name: s.enableQuickInputName,
+						desc: s.enableQuickInputDesc,
+						control: { type: "toggle", key: "enableQuickInput" },
+					},
+					{
+						name: s.enableTabStopsName,
+						desc: s.enableTabStopsDesc,
+						control: { type: "toggle", key: "enableTabStops" },
+					},
+					{
+						name: s.showTabStopsName,
+						desc: s.showTabStopsDesc,
+						control: { type: "toggle", key: "showTabStops" },
+						visible: () => this.plugin.settings.enableTabStops,
+					},
+				],
+			},
+			{
+				type: "group",
+				id: "matrix",
+				heading: s.headingMatrix,
+				items: [
+					{
+						name: s.enableMatrixShortcutsName,
+						desc: s.enableMatrixShortcutsDesc,
+						control: { type: "toggle", key: "enableMatrixShortcuts" },
+					},
+					...MATRIX_KEYS.map(key => ({
+						name: s[key],
+						visible: () => this.plugin.settings.enableMatrixShortcuts,
+						render: (setting: Setting) => this.renderMatrixKey(setting, key),
+					})),
 				],
 			},
 			{
@@ -276,6 +293,58 @@ export class PrismTexSettingTab extends PluginSettingTab {
 		];
 	}
 
+	private renderMatrixKey(setting: Setting, key: MatrixKey): void {
+		const s = getMessages(this.plugin.getResolvedLocale()).settings;
+		const settings = this.plugin.settings;
+		setting.settingEl.addClass("prismtex-matrix-key");
+		const label = () => displayChord(settings[key]) || s.keyUnset;
+		setting.addButton(button => {
+			const el = button.buttonEl;
+			let recording = false;
+			const stop = () => {
+				recording = false;
+				button.setButtonText(label());
+				el.removeClass("is-recording");
+				setting.setDesc("");
+			};
+			const assign = (value: string) => {
+				stop();
+				const conflict = bindingConflict(settings, key, value);
+				if (conflict) {
+					setting.setDesc(s.keyConflict.replace("{action}", s[conflict]));
+					return;
+				}
+				settings[key] = value;
+				button.setButtonText(label());
+				this.plugin.bindMatrixKeys();
+				void this.plugin.saveSettings();
+			};
+			button.setButtonText(label()).onClick(() => {
+				if (recording) {
+					stop();
+					return;
+				}
+				recording = true;
+				el.focus();
+				button.setButtonText(s.keyRecord);
+				el.addClass("is-recording");
+				setting.setDesc(s.keyInvalid);
+			});
+			el.addEventListener("blur", stop);
+			el.addEventListener("keydown", event => {
+				if (!recording) return;
+				event.preventDefault();
+				event.stopPropagation();
+				if (event.key === "Escape") return stop();
+				if (event.isComposing || event.repeat || event.getModifierState("AltGraph")) return;
+				const chord = matrixChord(event);
+				if (chord) assign(chord);
+			});
+			setting.addExtraButton(b => b.setIcon("x").setTooltip(s.keyClear).onClick(() => assign("")));
+			setting.addExtraButton(b => b.setIcon("rotate-ccw").setTooltip(s.keyReset).onClick(() => assign(MATRIX_DEFAULTS[key])));
+		});
+	}
+
 	private renderSettings(): void {
 		const { containerEl } = this;
 		containerEl.empty();
@@ -285,8 +354,11 @@ export class PrismTexSettingTab extends PluginSettingTab {
 				new Setting(containerEl).setName(group.heading).setHeading();
 			}
 			for (const item of group.items ?? []) {
+				if (typeof item.visible === "function" && !item.visible()) continue;
 				if ("control" in item && item.control) {
 					this.renderImperativeControl(containerEl, item);
+				} else if (item.render) {
+					item.render(new Setting(containerEl).setName(item.name));
 				}
 			}
 		}
