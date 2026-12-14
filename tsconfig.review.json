@@ -1,0 +1,11 @@
+{
+	// ESLint only. Exercise JSON imports without the project's fallback declarations.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"types": ["obsidian"],
+		"resolveJsonModule": false,
+		"noEmit": true
+	},
+	"include": ["src/**/*.ts"],
+	"exclude": ["src/**/*.d.ts"]
+}

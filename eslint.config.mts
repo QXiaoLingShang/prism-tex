@@ -33,6 +33,7 @@ export default tseslint.config(
 		"locales",
 		"esbuild.config.mjs",
 		"eslint.config.mjs",
+		"eslint.review.config.mjs",
 		"eslint.config.mts",
 		"version-bump.mjs",
 		"versions.json",
