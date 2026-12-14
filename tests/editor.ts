@@ -4,12 +4,12 @@ import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { applySnippetToView, createTabStopExtension } from "../src/editor/tabStops.ts";
 
 // Use CodeMirror's real state, effects and position mapping without a DOM.
-export function editor(doc = "", head = doc.length, suggesting = false) {
+export function editor(doc = "", head = doc.length, suggesting = false, settings = DEFAULT_SETTINGS) {
 	const view = {
 		state: EditorState.create({
 			doc,
 			selection: { anchor: head },
-			extensions: createTabStopExtension(() => DEFAULT_SETTINGS, () => suggesting),
+			extensions: createTabStopExtension(() => settings, () => suggesting),
 		}),
 		dispatch(spec: TransactionSpec) {
 			this.state = this.state.update(spec).state;

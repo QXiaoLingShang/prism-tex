@@ -647,8 +647,9 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		detailOpen: boolean,
 	): void {
 		this.statusLeftEl.empty();
-		const hint = this.view.state.facet(suggestConfigFacet).getSettings().tabToAccept
-			? msg.suggestFooterAccept : msg.suggestFooterAccept.replace("Tab / ", "");
+		const { tabToAccept, enterToAccept } = this.view.state.facet(suggestConfigFacet).getSettings();
+		const keys = [tabToAccept && "Tab", enterToAccept && "Enter"].filter(Boolean).join(" / ");
+		const hint = keys ? msg.suggestFooterAccept.replace("Tab / Enter", keys) : msg.suggestFooterClick;
 		const acceptHint = this.statusLeftEl.createSpan({
 			cls: "prismtex-status-hint",
 			text: `${hint} · ${selectedIndex + 1}/${total}`,
@@ -1011,7 +1012,7 @@ export function createVscodeSuggestExtension(config: SuggestEnvConfig): Extensio
 				},
 				{
 					key: "Enter",
-					run: (view) => acceptSuggestEntry(view),
+					run: (view) => !view.composing && config.getSettings().enterToAccept && acceptSuggestEntry(view),
 				},
 				{
 					key: "Escape",

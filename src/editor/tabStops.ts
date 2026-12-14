@@ -9,6 +9,7 @@ import {
 	type Transaction,
 } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
+import { matrixAction, matrixChord } from "../matrixShortcuts";
 import type { PrismTexSettings } from "../settings";
 import { activeGrid, addColumn, addRow, cellPosition, type ActiveGrid } from "../math/gridEditing";
 import { endEditingEffect } from "./editing";
@@ -180,7 +181,7 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 	provide: (field) =>
 		EditorView.decorations.compute([field, "selection"], (state): DecorationSet => {
 			const session = state.field(field);
-			if (!session) {
+			if (!session || !state.facet(tabStopSettingsGetterFacet)().showTabStops) {
 				return Decoration.none;
 			}
 			const builder = new RangeSetBuilder<Decoration>();
@@ -336,7 +337,9 @@ type GridAction = "next" | "prev" | "row" | "column" | "exit";
 export function gridKey(view: EditorView, action: GridAction): boolean {
 	const { state } = view;
 	const selection = state.selection.main;
-	if (view.composing || !state.facet(tabStopSettingsGetterFacet)().enableTabStops ||
+	const settings = state.facet(tabStopSettingsGetterFacet)();
+	const navigation = action === "next" || action === "prev";
+	if (view.composing || !(navigation ? settings.enableTabStops : settings.enableMatrixShortcuts) ||
 		!selection.empty || state.selection.ranges.length !== 1 ||
 		(action !== "exit" && state.facet(suggestOpenCheckFacet)(view))) {
 		return false;
@@ -382,7 +385,7 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		const outer = mapSession(parent, { changes, newSelection, docChanged: true });
 		view.dispatch({
 			changes, selection: newSelection,
-			effects: setTabStopsEffect.of(gridSession(updated, after, edit.row, edit.col, outer)),
+			effects: setTabStopsEffect.of(settings.enableTabStops ? gridSession(updated, after, edit.row, edit.col, outer) : null),
 			userEvent: "input",
 			scrollIntoView: true,
 		});
@@ -445,9 +448,16 @@ export function createTabStopExtension(
 			keymap.of([
 				{ key: "Tab", run: (view) => gridKey(view, "next") || jumpToNextTabStop(view) },
 				{ key: "Shift-Tab", run: (view) => gridKey(view, "prev") || jumpToPrevTabStop(view) },
-				{ key: "Enter", run: (view) => gridKey(view, "row") },
-				{ key: "Alt-ArrowRight", run: (view) => gridKey(view, "column") },
-				{ key: "Ctrl-Enter", run: (view) => gridKey(view, "exit") },
+				{
+					any: (view, event) => {
+						if (event.isComposing || event.getModifierState?.("AltGraph")) return false;
+						const chord = matrixChord(event);
+						if (!chord || (chord === "Enter" && isSuggestOpen(view))) return false;
+						const action = matrixAction(getSettings(), chord);
+						if (!action) return false;
+						return gridKey(view, action);
+					},
+				},
 				{ key: "Escape", run: clearTabStops },
 			]),
 		),

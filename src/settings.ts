@@ -1,9 +1,14 @@
+import { MATRIX_DEFAULTS, MATRIX_KEYS, validBinding, type MatrixBindings } from "./matrixShortcuts";
+
 export type LanguageSetting = "auto" | "zh-CN" | "zh-TW" | "en" | "ja";
 export type ResolvedLocale = "zh-CN" | "zh-TW" | "en" | "ja";
 
 export type PreviewPosition = "above" | "below";
 
-export interface PrismTexSettings {
+export interface PrismTexSettings extends MatrixBindings {
+	enableMatrixShortcuts: boolean;
+	showTabStops: boolean;
+	enterToAccept: boolean;
 	language: LanguageSetting;
 	avoidMathBlocks: boolean;
 	enableInlinePreview: boolean;
@@ -23,6 +28,10 @@ export interface PrismTexSettings {
 }
 
 export const DEFAULT_SETTINGS: PrismTexSettings = {
+	...MATRIX_DEFAULTS,
+	enableMatrixShortcuts: true,
+	showTabStops: true,
+	enterToAccept: true,
 	language: "auto",
 	avoidMathBlocks: false,
 	enableInlinePreview: true,
@@ -48,3 +57,18 @@ export const DEFAULT_SETTINGS: PrismTexSettings = {
 		"\\pd = \\frac{\\partial $1}{\\partial $2}$0 | Partial derivative",
 	].join("\n"),
 };
+export function readSettings(saved: Partial<PrismTexSettings> | null): PrismTexSettings {
+	const settings = { ...DEFAULT_SETTINGS, ...saved };
+	// Older versions gated all matrix operations on tab stops.
+	settings.enableMatrixShortcuts = saved?.enableMatrixShortcuts ?? settings.enableTabStops;
+	const used = new Set<string>();
+	for (const key of MATRIX_KEYS) {
+		const binding = settings[key];
+		if (!validBinding(binding) || used.has(binding)) {
+			settings[key] = "";
+		} else if (binding) {
+			used.add(binding);
+		}
+	}
+	return settings;
+}

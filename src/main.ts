@@ -1,5 +1,6 @@
-import { MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
+import { type Modifier, MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
+import { MATRIX_ACTIONS, MATRIX_KEYS } from "./matrixShortcuts";
 import { LatexCatalog } from "./data/latexCatalog";
 import {
 	createInlineMathPreviewExtension,
@@ -16,6 +17,7 @@ import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n"
 import { clearPreviewCache, ensureMathJaxReady } from "./math/mathRenderer";
 import {
 	DEFAULT_SETTINGS,
+	readSettings,
 	type PrismTexSettings,
 	type ResolvedLocale,
 } from "./settings";
@@ -33,6 +35,7 @@ function getEditorView(view: MarkdownView): EditorView | undefined {
 export default class PrismTexPlugin extends Plugin {
 	settings: PrismTexSettings = { ...DEFAULT_SETTINGS };
 	catalog!: LatexCatalog;
+	bindMatrixKeys!: () => void;
 
 	getResolvedLocale(): ResolvedLocale {
 		const obsidianLang = requireApiVersion("1.8.7")
@@ -66,28 +69,33 @@ export default class PrismTexPlugin extends Plugin {
 			),
 		]);
 
-		// Obsidian handles Ctrl+Enter before CodeMirror. Intercept only inside a grid.
-		let removeExitBinding: (() => void) | undefined;
-		const bindExit = () => {
-			removeExitBinding?.();
-			removeExitBinding = undefined;
+		// Modified shortcuts such as Ctrl+Enter can reach Obsidian before CodeMirror.
+		const unbind: (() => void)[] = [];
+		const clearBindings = () => unbind.splice(0).forEach(remove => remove());
+		this.bindMatrixKeys = () => {
+			clearBindings();
 			const view = this.app.workspace.getActiveViewOfType(MarkdownView);
 			const scope = requireApiVersion("1.5.7") ? view?.scope : null;
-			if (!view || !scope) {
-				return;
+			if (!view || !scope || !this.settings.enableMatrixShortcuts) return;
+			for (const name of MATRIX_KEYS) {
+				const chord = this.settings[name];
+				const parts = chord.split("+");
+				const key = parts.pop();
+				if (!key || !parts.length) continue;
+				const handler = scope.register(parts as Modifier[], key, (event) => {
+					const cm = getEditorView(view);
+					if (cm && !event.isComposing && !event.getModifierState("AltGraph") &&
+						event.composedPath().includes(cm.contentDOM) && gridKey(cm, MATRIX_ACTIONS[name])) {
+						return false;
+					}
+					return undefined;
+				});
+				unbind.push(() => scope.unregister(handler));
 			}
-			const handler = scope.register(["Ctrl"], "Enter", (event) => {
-				const cm = getEditorView(view);
-				if (cm && !event.isComposing && event.composedPath().includes(cm.contentDOM) && gridKey(cm, "exit")) {
-					return false;
-				}
-				return undefined;
-			});
-			removeExitBinding = () => scope.unregister(handler);
 		};
-		this.registerEvent(this.app.workspace.on("active-leaf-change", bindExit));
-		this.register(() => removeExitBinding?.());
-		this.app.workspace.onLayoutReady(bindExit);
+		this.registerEvent(this.app.workspace.on("active-leaf-change", this.bindMatrixKeys));
+		this.register(clearBindings);
+		this.app.workspace.onLayoutReady(this.bindMatrixKeys);
 
 		this.addCommand({
 			id: "toggle-inline-math-preview",
@@ -147,7 +155,7 @@ export default class PrismTexPlugin extends Plugin {
 
 	async loadSettings(): Promise<void> {
 		const loaded = (await this.loadData()) as Partial<PrismTexSettings> | null;
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded ?? {});
+		this.settings = readSettings(loaded);
 	}
 
 	async saveSettings(): Promise<void> {
