@@ -1,6 +1,6 @@
 import type { ChangeSpec } from "@codemirror/state";
 import { columnSeparator, isGridName, isPairEnvironment, MAX_CELLS, type GridName } from "./environments";
-import { detectMathContext } from "./mathContext";
+import { detectMathContext, isEscaped } from "./mathContext";
 
 interface Cell {
 	from: number;
@@ -31,7 +31,16 @@ function finishCell(frame: Frame, end: number): void {
 	frame.rows[frame.rows.length - 1]!.push({ from: frame.cellStart, to: end });
 }
 
-function locate(frame: Frame, doc: string, head: number, end: number, inline: boolean): ActiveGrid | null {
+/** Keep horizontal padding and a trailing comment with the preceding row. */
+function rowBreakEnd(doc: string, afterSeparator: number): number {
+	const tail = /[ \t]*(?:%[^\n]*)?(?=\n)/y;
+	tail.lastIndex = afterSeparator;
+	return tail.test(doc) ? tail.lastIndex : afterSeparator;
+}
+
+function locate(
+	frame: Frame, doc: string, head: number, end: number, inline: boolean, forRowInsertion: boolean,
+): ActiveGrid | null {
 	const { from, rows } = frame;
 	const name = frame.name === "align" || frame.name === "align*" ? "aligned" : frame.name;
 	if (!isGridName(name)) {
@@ -47,6 +56,13 @@ function locate(frame: Frame, doc: string, head: number, end: number, inline: bo
 		frame.preamble = { from: first.from - 1 - spec[1]!.length, to: first.from - 1 };
 	}
 	for (const [row, cells] of rows.entries()) {
+		// For Enter only, the separator (including \\[length]) and its
+		// trailing spaces and comments belong to the row above, up to the physical newline.
+		const next = rows[row + 1]?.[0];
+		const last = cells[cells.length - 1]!;
+		if (forRowInsertion && next && head >= last.to && head <= next.from) {
+			return { name, from, to: end, rows, row, col: cells.length - 1, inline, preamble: frame.preamble };
+		}
 		const col = cells.findIndex((cell) => cell.from <= head && head <= cell.to);
 		if (col !== -1) {
 			return { name, from, to: end, rows, row, col, inline, preamble: frame.preamble };
@@ -56,7 +72,7 @@ function locate(frame: Frame, doc: string, head: number, end: number, inline: bo
 }
 
 /** Read only top-level separators in the innermost environment around the caret. */
-export function activeGrid(doc: string, head: number): ActiveGrid | null {
+export function activeGrid(doc: string, head: number, forRowInsertion = false): ActiveGrid | null {
 	if (!doc.includes("\\begin{")) {
 		return null;
 	}
@@ -87,7 +103,7 @@ export function activeGrid(doc: string, head: number): ActiveGrid | null {
 			stack.pop();
 			if (frame.from <= head && head < token.lastIndex) {
 				finishCell(frame, match.index);
-				return locate(frame, doc, head, token.lastIndex, math.type === "inline");
+				return locate(frame, doc, head, token.lastIndex, math.type === "inline", forRowInsertion);
 			}
 		} else if (frame) {
 			if (match[0] === "{") {
@@ -99,7 +115,8 @@ export function activeGrid(doc: string, head: number): ActiveGrid | null {
 				if (match[0] !== "&") {
 					frame.rows.push([]);
 				}
-				frame.cellStart = token.lastIndex;
+				frame.cellStart = forRowInsertion && match[0] !== "&"
+					? rowBreakEnd(doc, token.lastIndex) : token.lastIndex;
 			}
 		}
 	}
@@ -142,11 +159,33 @@ export function addRow(doc: string, grid: ActiveGrid): GridEdit | null {
 	if (rows.reduce((total, cells) => total + cells.length, width) > MAX_CELLS) {
 		return null;
 	}
-	const from = cellPosition(doc, grid, row, rows[row]!.length - 1);
 	const first = cellPosition(doc, grid, row, 0);
 	const line = doc.slice(doc.lastIndexOf("\n", first - 1) + 1, first);
 	const indent = grid.inline ? " " : "\n" + (/^[ \t]*/.exec(line)![0] || "\t");
-	const insert = " \\\\" + indent + columnSeparator(name).repeat(width - 1);
+	const blank = indent + columnSeparator(name).repeat(width - 1);
+	const next = rows[row + 1];
+	if (next) {
+		// Insert after the complete break so an existing [length] or comment
+		// stays on its original row. A final \\ already opens an empty row.
+		const from = next[0]!.from;
+		const rest = doc.slice(from, next[0]!.to);
+		const trailing = row + 2 === rows.length && next.length === 1 &&
+			!rest.trim() && !/\n[ \t]*\n/.test(rest) && (!grid.inline || width > 1);
+		const insert = trailing ? blank : blank + " \\\\";
+		return { changes: { from, insert }, row: row + 1, col: 0 };
+	}
+	const from = cellPosition(doc, grid, row, rows[row]!.length - 1);
+	// A break after an unescaped % would become part of the comment.
+	const last = rows[row]![rows[row]!.length - 1]!;
+	const lineStart = Math.max(last.from, doc.lastIndexOf("\n", from - 1) + 1);
+	for (let i = lineStart; i < from; i++) {
+		if (doc[i] === "%" && !isEscaped(doc, i)) {
+			const beforeComment = lineStart + doc.slice(lineStart, i).trimEnd().length;
+			const changes = [{ from: beforeComment, insert: " \\\\" }, { from, insert: blank }];
+			return { changes, row: row + 1, col: 0 };
+		}
+	}
+	const insert = " \\\\" + blank;
 	return { changes: { from, insert }, row: row + 1, col: 0 };
 }
 

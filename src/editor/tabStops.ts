@@ -342,7 +342,7 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		return false;
 	}
 	const doc = state.doc.toString();
-	const grid = activeGrid(doc, selection.head);
+	const grid = activeGrid(doc, selection.head, action === "row");
 	if (!grid) {
 		return false;
 	}
@@ -373,7 +373,7 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		}
 		const changes = state.changes(edit.changes);
 		const updated = changes.apply(state.doc).toString();
-		const after = activeGrid(updated, changes.mapPos(selection.head, -1));
+		const after = activeGrid(updated, changes.mapPos(selection.head, -1), action === "row");
 		if (!after || !after.rows[edit.row]?.[edit.col]) {
 			return false;
 		}

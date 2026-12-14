@@ -158,3 +158,72 @@ test("moving back skips dots in populated cells including nested expressions", (
 	const pending = pendingTabStops(e.view.state.field(tabStopsField), e.view.state.selection.main.head);
 	assert.deepEqual(pending.map(s => s.tabIndex), [3, 4]);
 });
+
+function insertAt(marked: string): string {
+	const e = editor(marked.replace("|", ""), marked.indexOf("|"));
+	assert.ok(gridKey(e.view, "row"), marked);
+	return e.text();
+}
+
+test("Enter on either side of a row break or between its slashes opens the same row", () => {
+	const first = "$$\n\\begin{bmatrix}\n\ta & b";
+	const tail = "\n\tc & d \\\\\n\te & f\n\\end{bmatrix}\n$$";
+	const expected = first + " \\\\\n\t| &  \\\\" + tail;
+	for (const end of ["| \\\\", " |\\\\", " \\|\\", " \\\\|"]) {
+		assert.equal(insertAt(first + end + tail), expected);
+	}
+});
+
+test("Enter after the middle row keeps the next row intact and Tab fills the inserted cells", () => {
+	const prefix = "$$\n\\begin{pmatrix}\n  a & b & c \\\\\n  d & e & f \\\\";
+	const suffix = "\n  g & h & i\n\\end{pmatrix}\n$$";
+	const e = editor(prefix + suffix, prefix.length);
+	assert.ok(gridKey(e.view, "row"));
+	assert.equal(e.text(), prefix + "\n  | &  &  \\\\" + suffix);
+	for (const value of ["1", "2", "3"]) {
+		e.type(value);
+		assert.ok(gridKey(e.view, "next"));
+	}
+	assert.equal(e.text(), prefix + "\n  1 & 2 & 3 \\\\\n  g| & h & i\n\\end{pmatrix}\n$$");
+});
+
+test("spacing, trailing spaces and row comments remain attached to the original row", () => {
+	const prefix = "$$\\begin{matrix}\n\ta & b ";
+	const suffix = "\n\tc & d\n\\end{matrix}$$";
+	for (const end of ["\\\\|[3pt]", "\\\\[3pt]|   ", "\\\\[3pt]   |", "\\\\| % note", "\\\\ % note|"]) {
+		assert.equal(insertAt(prefix + end + suffix), prefix + end.replace("|", "") + "\n\t| &  \\\\" + suffix);
+	}
+});
+
+test("a caret after the physical newline belongs to the following row", () => {
+	const prefix = "$$\\begin{matrix}\n\ta & b \\\\\n  ";
+	const suffix = "\n\\end{matrix}$$";
+	assert.equal(insertAt(prefix + "|c & d" + suffix), prefix + "c & d \\\\\n  | & " + suffix);
+});
+
+test("row insertion preserves inline formatting and uses the current row width", () => {
+	assert.equal(insertAt("$\\begin{matrix}a & b \\\\| c\\end{matrix}$"),
+		"$\\begin{matrix}a & b \\\\ | &  \\\\ c\\end{matrix}$");
+});
+
+test("Enter on a trailing row break reuses it without a phantom empty row", () => {
+	assert.equal(insertAt("$$\\begin{matrix}\n\ta & b \\\\|\n\\end{matrix}$$"),
+		"$$\\begin{matrix}\n\ta & b \\\\\n\t| & \n\\end{matrix}$$");
+});
+
+test("the new row break goes before the final comment, including after an escaped percent", () => {
+	const doc = "$$\\begin{bmatrix}\n\t10\\% & 20\\% % total|\n\\end{bmatrix}$$";
+	assert.equal(insertAt(doc), "$$\\begin{bmatrix}\n\t10\\% & 20\\% \\\\ % total\n\t| & \n\\end{bmatrix}$$");
+});
+
+test("repeated Enter opens consecutive rows, preserving the original neighbours", () => {
+	const a = "$$\\begin{matrix}\n\ta & b \\\\";
+	const b = "\n\tc & d\n\\end{matrix}$$";
+	const e = editor(a + b, a.length);
+	assert.ok(gridKey(e.view, "row"));
+	assert.ok(gridKey(e.view, "row"));
+	e.type("x");
+	assert.ok(gridKey(e.view, "next"));
+	e.type("y");
+	assert.equal(e.text(), a + "\n\t &  \\\\\n\tx & y| \\\\" + b);
+});
