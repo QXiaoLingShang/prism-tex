@@ -60,7 +60,7 @@
 			"tabToAcceptName": "支持 Tab 键确认补全",
 			"tabToAcceptDesc": "补全弹窗打开时，按 Tab（或 Enter / 鼠标点击）插入当前高亮项。",
 			"enableTabStopsName": "支持占位符 Tab 跳转",
-			"enableTabStopsDesc": "插入带参数模板后，按 Tab / Shift+Tab 在参数间快速跳转。",
+			"enableTabStopsDesc": "用 Tab 和 Shift+Tab 跳转占位符和单元格。矩阵内按 Enter 增行、Alt+→ 增列、Ctrl+Enter 退出。",
 			"maxSuggestionsName": "最大候选数量",
 			"maxSuggestionsDesc": "补全列表最多显示的条目数（5 - 50）。",
 			"headingCustom": "自定义命令与片段",

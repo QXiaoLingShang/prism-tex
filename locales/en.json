@@ -60,7 +60,7 @@
 			"tabToAcceptName": "Accept suggestion with Tab",
 			"tabToAcceptDesc": "Press Tab (or Enter / mouse click) to insert the highlighted item when IntelliSense is open.",
 			"enableTabStopsName": "Enable Tab-stop placeholder navigation",
-			"enableTabStopsDesc": "Press Tab / Shift+Tab to jump between template arguments like \\frac{}{}.",
+			"enableTabStopsDesc": "Navigate placeholders and cells with Tab and Shift+Tab. In a matrix, Enter adds a row, Alt+→ adds a column, and Ctrl+Enter exits.",
 			"maxSuggestionsName": "Maximum suggestions",
 			"maxSuggestionsDesc": "Maximum number of items shown in the IntelliSense list (5 - 50).",
 			"headingCustom": "Custom commands & snippets",

@@ -60,7 +60,7 @@
 			"tabToAcceptName": "Tab キーで補完を確定",
 			"tabToAcceptDesc": "ポップアップ表示中に Tab（または Enter / クリック）で選択項目を挿入します。",
 			"enableTabStopsName": "プレースホルダー Tab ジャンプ",
-			"enableTabStopsDesc": "\\frac{}{} などの挿入後、Tab / Shift+Tab で引数間を移動します。",
+			"enableTabStopsDesc": "Tab と Shift+Tab で入力位置やセルを移動します。行列では Enter で行を追加し、Alt+→ で列を追加し、Ctrl+Enter で抜けます。",
 			"maxSuggestionsName": "最大候補数",
 			"maxSuggestionsDesc": "一覧に表示する最大項目数（5 - 50）。",
 			"headingCustom": "カスタムコマンドとスニペット",

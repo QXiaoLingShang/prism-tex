@@ -60,7 +60,7 @@
 			"tabToAcceptName": "支援 Tab 鍵確認補全",
 			"tabToAcceptDesc": "補全彈窗開啟時，按 Tab（或 Enter / 滑鼠點擊）插入目前高亮項。",
 			"enableTabStopsName": "支援佔位符 Tab 跳轉",
-			"enableTabStopsDesc": "插入帶參數範本後，按 Tab / Shift+Tab 在參數間快速跳轉。",
+			"enableTabStopsDesc": "使用 Tab 和 Shift+Tab 切換預留位置和儲存格。在矩陣中按 Enter 新增列、Alt+→ 新增欄、Ctrl+Enter 離開。",
 			"maxSuggestionsName": "最大候選數量",
 			"maxSuggestionsDesc": "補全列表最多顯示的條目數（5 - 50）。",
 			"headingCustom": "自訂指令與片段",

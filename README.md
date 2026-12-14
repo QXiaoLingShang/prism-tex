@@ -61,6 +61,19 @@ Reload Obsidian and enable **PrismTeX** in **Settings → Community plugins**.
 | Hold `Ctrl` | Temporarily hide popups without losing the selected suggestion |
 | `Esc` | Dismiss suggestions or exit snippet navigation |
 
+## Matrices and multiline equations
+
+Type a shortcut inside math and press `Tab` or `Enter`. Dimensions are rows × columns. Both `x` and `*` work as separators. Templates support up to 1,024 cells.
+
+| Input | Result |
+| --- | --- |
+| `\bmat2x3`, `\pmat3` | 2×3 bracketed matrix, 3×3 parenthesized matrix |
+| `\mat4x1`, `\eye3` | Four-element column vector, 3×3 identity matrix |
+| `\cases3`, `\align4` | Three cases, four aligned equations |
+| `\array2x3` | 2×3 array with centered columns |
+
+Use `Tab` and `Shift+Tab` to navigate cells, including after completing a nested fraction. With suggestions closed, `Enter` adds a row below, `Alt+→` adds a column to the right, and `Ctrl+Enter` exits the environment. Column insertion supports rectangular matrices and arrays with `l`, `c`, or `r` columns.
+
 ## Custom snippets
 
 Add one entry per line in **Settings → PrismTeX → Custom commands & snippets**.
