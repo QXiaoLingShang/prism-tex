@@ -14,6 +14,8 @@ import { activeGrid, addColumn, addRow, cellPosition, type ActiveGrid } from "..
 import { parseSnippetTemplate } from "../math/snippetParser";
 
 export interface TabStopRange {
+	start?: number;
+	filled?: boolean;
 	from: number;
 	to: number;
 	tabIndex: number;
@@ -71,17 +73,47 @@ function mapSession(session: TabStopSession | null, tr: Pick<Transaction, "chang
 	if (!tr.docChanged) {
 		return session;
 	}
+	let replaced = false;
+	tr.changes.iterChangedRanges((from, to) => {
+		if (to > from && from <= session.boundsFrom && to >= session.boundsTo) {
+			replaced = true;
+		}
+	});
+	if (replaced) {
+		return parent;
+	}
 	const stops = session.stops.map((stop) => {
 		const from = tr.changes.mapPos(stop.from, 1);
 		const to = Math.max(from, tr.changes.mapPos(stop.to, -1));
-		return { ...stop, from, to };
+		// Keep navigation at the end of typed text, but remember its beginning so
+		// deleting the text makes this an empty placeholder again.
+		const start = tr.changes.mapPos(stop.start ?? stop.from, -1);
+		return { ...stop, start, from, to, filled: start < from };
 	});
 	return { ...session, stops, boundsFrom, boundsTo, parent };
+}
+
+/** Collect only unfilled positions. A parent and its nested snippet can share a stop. */
+export function pendingTabStops(session: TabStopSession | null, head: number): TabStopRange[] {
+	const byPosition = new Map<number, TabStopRange>();
+	for (let frame = session; frame; frame = frame.parent) {
+		for (let i = frame.activeIndex + 1; i < frame.stops.length; i++) {
+			const stop = frame.stops[i]!;
+			if (stop.tabIndex === 0 || stop.filled || stop.from === head || byPosition.has(stop.from)) {
+				continue;
+			}
+			byPosition.set(stop.from, stop);
+		}
+	}
+	return [...byPosition.values()].sort((a, b) => a.from - b.from);
 }
 
 export const tabStopsField = StateField.define<TabStopSession | null>({
 	create: () => null,
 	update(session, tr: Transaction): TabStopSession | null {
+		if (tr.isUserEvent("undo") || tr.isUserEvent("redo") || tr.newSelection.ranges.length > 1) {
+			return null;
+		}
 		for (const effect of tr.effects) {
 			if (effect.is(setTabStopsEffect)) {
 				return effect.value;
@@ -93,16 +125,13 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 		return mapSession(session, tr);
 	},
 	provide: (field) =>
-		EditorView.decorations.from(field, (session): DecorationSet => {
+		EditorView.decorations.compute([field, "selection"], (state): DecorationSet => {
+			const session = state.field(field);
 			if (!session) {
 				return Decoration.none;
 			}
 			const builder = new RangeSetBuilder<Decoration>();
-			const pendingStops: TabStopRange[] = [];
-			for (let frame: TabStopSession | null = session; frame; frame = frame.parent) {
-				pendingStops.push(...frame.stops.slice(frame.activeIndex + 1).filter((s) => s.tabIndex !== 0));
-			}
-			pendingStops.sort((a, b) => a.from - b.from || b.to - a.to);
+			const pendingStops = pendingTabStops(session, state.selection.main.head);
 			for (const stop of pendingStops) {
 				if (stop.from < stop.to) {
 					builder.add(
@@ -341,7 +370,10 @@ function gridSession(
 				activeIndex = stops.length;
 			}
 			const pos = cellPosition(doc, grid, r, c);
-			stops.push({ from: pos, to: pos, tabIndex: stops.length + 1 });
+			const raw = doc.slice(cells[c]!.from, pos);
+			const value = grid.name === "aligned" && c === 1 ? raw.replace(/^\s*=/, "") : raw;
+			const start = pos - value.trimStart().length;
+			stops.push({ from: pos, to: pos, tabIndex: stops.length + 1, start, filled: start < pos });
 		}
 	}
 	stops.push({ from: grid.to, to: grid.to, tabIndex: 0 });

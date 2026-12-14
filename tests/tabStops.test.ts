@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { editor } from "./editor.ts";
 import {
-	clearTabStops, jumpToNextTabStop as next, jumpToPrevTabStop as prev, tabStopsField,
+	clearTabStops, pendingTabStops, jumpToNextTabStop as next, jumpToPrevTabStop as prev, tabStopsField,
 } from "../src/editor/tabStops.ts";
 
 test("nested completions restore a matrix after a fraction and a root", () => {
@@ -50,4 +50,34 @@ test("moving out pops the child, Escape and leaving the parent end navigation", 
 	e.insert("($1)$0");
 	clearTabStops(e.view);
 	assert.ok(!next(e.view));
+});
+
+test("replacing the whole note, undoing or deleting a snippet drops stale dots", () => {
+	for (const text of ["$\\fra$", "a much longer unrelated document", ""]) {
+		const e = editor();
+		e.insert("[$1,$2,$3]$0");
+		e.view.dispatch({ changes: { from: 0, to: e.view.state.doc.length, insert: text }, selection: { anchor: 0 } });
+		assert.equal(e.view.state.field(tabStopsField), null);
+	}
+	const e = editor();
+	e.insert("[$1,$2]$0");
+	e.view.dispatch({ changes: {from: 1, insert: "x"}, userEvent: "undo" });
+	assert.equal(e.view.state.field(tabStopsField), null);
+});
+
+test("filled or selected placeholders never get a pending dot after backtracking", () => {
+	const e = editor();
+	e.insert("[$1,$2,$3]$0");
+	const pending = () => pendingTabStops(e.view.state.field(tabStopsField), e.view.state.selection.main.head);
+	assert.equal(pending().length, 2);
+	next(e.view);
+	e.type("xyz");
+	prev(e.view);
+	assert.deepEqual(pending().map(s => s.tabIndex), [3]);
+	next(e.view);
+	e.view.dispatch({changes: { from: 2, to: 5, insert: "" }, selection: { anchor: 2 }});
+	prev(e.view);
+	assert.equal(pending().length, 2);
+	e.view.dispatch({selection: { anchor: 2 }});
+	assert.equal(pending().length, 1);
 });

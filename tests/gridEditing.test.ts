@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { activeGrid } from "../src/math/gridEditing.ts";
 import { gridCompletion, insertionTemplate } from "../src/math/environments.ts";
-import { gridKey, jumpToNextTabStop, tabStopsField } from "../src/editor/tabStops.ts";
+import { gridKey, jumpToNextTabStop, tabStopsField, pendingTabStops } from "../src/editor/tabStops.ts";
 import { editor } from "./editor.ts";
 
 function gridEditor(query: string, inline = false) {
@@ -148,4 +148,13 @@ test("inline matrices work before the final math delimiter is typed", () => {
 	assert.ok(gridKey(e.view, "next"));
 	assert.ok(gridKey(e.view, "exit"));
 	assert.ok(e.text().endsWith("\\end{matrix}|"));
+});
+
+test("moving back skips dots in populated cells including nested expressions", () => {
+	const e = gridEditor("mat2");
+	gridKey(e.view, "next");
+	e.type("x");
+	gridKey(e.view, "prev");
+	const pending = pendingTabStops(e.view.state.field(tabStopsField), e.view.state.selection.main.head);
+	assert.deepEqual(pending.map(s => s.tabIndex), [3, 4]);
 });
