@@ -48,3 +48,12 @@ test("exact spelling beats shortcuts, prior usage and case-insensitive matches",
 	assert.equal(items[custom.pickPreselectedIndex(items, "command", "Gamma")]?.entry.id, "Gamma");
 	assert.equal(custom.quickEntry("gamma")?.id, "gamma");
 });
+
+test("short code scanning resets between edits and skips escaped delimiters and comments", () => {
+	for (let pass = 0; pass < 2; pass++) {
+		assert.equal(expand("$\\text{value \\} ff|}$"), null);
+		assert.equal(expand("$\\text{value \\}}+ff|$"), "frac");
+		assert.equal(expand("$x+\\%+sq|$"), "sqrt");
+		assert.equal(expand("$$\nx % \\text{\n+ff|\n$$"), "frac");
+	}
+});

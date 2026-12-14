@@ -314,7 +314,9 @@ export function matchBareToken(
 
 	let depth = 0;
 	let literalDepth = 0;
-	for (const token of before.matchAll(/\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|ref|url)\s*\{|\\.|%[^\n]*|[{}]/g)) {
+	const tokens = /\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|ref|url)\s*\{|\\.|%[^\n]*|[{}]/g;
+	let token: RegExpExecArray | null;
+	while ((token = tokens.exec(before)) !== null) {
 		const part = token[0];
 		if (part.startsWith("%") && token.index + part.length === before.length) {
 			return null;

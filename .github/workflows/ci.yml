@@ -38,5 +38,8 @@ jobs:
       - name: Typecheck & build bundle
         run: pnpm run build
 
+      - name: Check ES2019 and locale types without implicit Node globals or JSON imports
+        run: pnpm exec tsc --noEmit --skipLibCheck --types obsidian --resolveJsonModule false
+
       - name: Run ESLint
         run: pnpm run lint
