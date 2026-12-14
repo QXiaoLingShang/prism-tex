@@ -32,6 +32,13 @@
 
 ## 安装
 
+### 第三方插件市场（推荐）
+
+1. 在 Obsidian 中打开 **设置 → 第三方插件 → 浏览**，搜索 **PrismTeX** 后点击安装并启用。
+2. 也可以直接访问 [Obsidian 插件市场（PrismTeX）](https://community.obsidian.md/plugins/prism-tex) 搜索并安装。
+
+### 手动安装 / 从源码构建
+
 从[最新版本](https://github.com/QXiaoLingShang/prism-tex/releases/latest)下载 `main.js`、`manifest.json` 和 `styles.css`，或执行以下命令从源码构建。
 
 ```sh
@@ -62,6 +69,10 @@ pnpm run build
 ```
 
 `$1`、`$2` 表示占位符，`$0` 指定最终光标位置。
+
+## 支持与反馈
+
+如果 **PrismTeX** 让你的 Obsidian LaTeX 输入体验更顺畅，欢迎给这个项目点个 ⭐ [Star](https://github.com/QXiaoLingShang/prism-tex) 支持一下！你的认可是持续维护的最大动力，也能让更多人发现它。如有建议或问题，欢迎在 [Issues](https://github.com/QXiaoLingShang/prism-tex/issues) 中反馈。
 
 ---
 

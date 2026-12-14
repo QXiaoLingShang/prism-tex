@@ -32,6 +32,13 @@
 
 ## Installation
 
+### Community plugins (Recommended)
+
+1. In Obsidian, open **Settings → Community plugins → Browse**, search for **PrismTeX**, then click **Install** and **Enable**.
+2. Or visit [PrismTeX on Obsidian Community](https://community.obsidian.md/plugins/prism-tex) directly to browse and install it.
+
+### Manual / Build from source
+
 Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/QXiaoLingShang/prism-tex/releases/latest) or build from source.
 
 ```sh
@@ -62,6 +69,10 @@ Add one entry per line in **Settings → PrismTeX → Custom commands & snippets
 ```
 
 `$1` and `$2` mark Tab stops. `$0` sets the final cursor position.
+
+## Support
+
+If **PrismTeX** makes writing LaTeX in Obsidian smoother for you, consider giving this repository a ⭐ [Star on GitHub](https://github.com/QXiaoLingShang/prism-tex) — it helps more people discover the plugin and keeps development going! Feedback and suggestions are also welcome in [Issues](https://github.com/QXiaoLingShang/prism-tex/issues).
 
 ---
 
