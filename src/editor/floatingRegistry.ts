@@ -64,15 +64,16 @@ export function registerPopupPeek(view: EditorView, popup: HTMLElement): () => v
 			restore();
 		}
 	}
-	view.contentDOM.addEventListener("keydown", onKeyDown, true);
+	const capture = { capture: true };
+	view.contentDOM.addEventListener("keydown", onKeyDown, capture);
 	view.contentDOM.addEventListener("blur", restore);
-	win.addEventListener("keyup", onKeyUp, true);
+	win.addEventListener("keyup", onKeyUp, capture);
 	win.addEventListener("blur", restore);
 	return () => {
 		restore();
-		view.contentDOM.removeEventListener("keydown", onKeyDown, true);
+		view.contentDOM.removeEventListener("keydown", onKeyDown, capture);
 		view.contentDOM.removeEventListener("blur", restore);
-		win.removeEventListener("keyup", onKeyUp, true);
+		win.removeEventListener("keyup", onKeyUp, capture);
 		win.removeEventListener("blur", restore);
 	};
 }
