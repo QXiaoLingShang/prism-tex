@@ -340,8 +340,19 @@ export class PrismTexSettingTab extends PluginSettingTab {
 				const chord = matrixChord(event);
 				if (chord) assign(chord);
 			});
-			setting.addExtraButton(b => b.setIcon("x").setTooltip(s.keyClear).onClick(() => assign("")));
-			setting.addExtraButton(b => b.setIcon("rotate-ccw").setTooltip(s.keyReset).onClick(() => assign(MATRIX_DEFAULTS[key])));
+			const addAction = (icon: string, label: string, value: string) => {
+				setting.addExtraButton(action => {
+					action.setIcon(icon).onClick(() => assign(value));
+					action.extraSettingsEl.setAttribute("aria-label", label);
+					if (requireApiVersion("1.1.0")) {
+						action.setTooltip(label);
+					} else {
+						action.extraSettingsEl.title = label;
+					}
+				});
+			};
+			addAction("x", s.keyClear, "");
+			addAction("rotate-ccw", s.keyReset, MATRIX_DEFAULTS[key]);
 		});
 	}
 

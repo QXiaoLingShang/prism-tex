@@ -915,7 +915,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			this.detailPanelEl.removeClass("is-hidden");
 			const detailDesiredW = 280;
 			this.detailPanelEl.style.width = detailDesiredW + "px";
-			this.detailPanelEl.style.maxHeight = "";
+			this.detailPanelEl.style.removeProperty("max-height");
 			const detailMeasuredH = Math.max(
 				96,
 				Math.min(290, Math.ceil(this.detailPanelEl.getBoundingClientRect().height) || 168),

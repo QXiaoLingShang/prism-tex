@@ -340,7 +340,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 			return;
 		}
 		this.cardEl.style.maxWidth = Math.min(520, availableWidth) + "px";
-		this.cardEl.style.maxHeight = "";
+		this.cardEl.style.removeProperty("max-height");
 		const measuredWidth = this.cardEl.offsetWidth;
 		const measuredHeight = Math.min(260, this.cardEl.offsetHeight);
 		const cursor = this.view.coordsAtPos(this.view.state.selection.main.head);
