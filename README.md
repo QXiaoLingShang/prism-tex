@@ -28,7 +28,7 @@
 - **Command completion** with MathJax previews for commands, aliases and environments.
 - **Quick input** with short codes and nested Tab stops.
 - **Matrix editing** with custom dimensions and configurable row, column and exit keys.
-- **Live preview** while editing. Selecting text or moving the caret dismisses the popup.
+- **Live preview** follows the active formula. Moving the caret or selecting text within it closes only the suggestion list.
 
 ## Installation
 

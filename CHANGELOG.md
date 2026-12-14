@@ -15,10 +15,11 @@
 ### Changed
 
 - Exact command matches take precedence over partial matches.
-- Moving the caret or selecting text dismisses the formula popup.
+- Moving the caret or selecting text dismisses completion suggestions.
 
 ### Fixed
 
+- Live preview disappearing during navigation, paste, undo or redo within a formula.
 - Stale placeholders after deleting, replacing or undoing snippets.
 - Incorrect row insertion after a matrix row ending in `\\`.
 - Clipped matrix previews in the suggestion list.
