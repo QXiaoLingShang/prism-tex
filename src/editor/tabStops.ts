@@ -10,6 +10,7 @@ import {
 } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
 import type { PrismTexSettings } from "../settings";
+import { activeGrid, addColumn, addRow, cellPosition, type ActiveGrid } from "../math/gridEditing";
 import { parseSnippetTemplate } from "../math/snippetParser";
 
 export interface TabStopRange {
@@ -56,7 +57,7 @@ export const suggestOpenCheckFacet = Facet.define<
 // Snippet offsets in this effect already refer to the document after insertion.
 const pushTabStopsEffect = StateEffect.define<TabStopSession>();
 
-function mapSession(session: TabStopSession | null, tr: Transaction): TabStopSession | null {
+function mapSession(session: TabStopSession | null, tr: Pick<Transaction, "changes" | "newSelection" | "docChanged">): TabStopSession | null {
 	if (!session) {
 		return null;
 	}
@@ -247,6 +248,106 @@ export function applySnippetToView(
 	});
 }
 
+type GridAction = "next" | "prev" | "row" | "column" | "exit";
+
+/** A nested fraction/root owns Tab until its final stop. The grid then resumes. */
+export function gridKey(view: EditorView, action: GridAction): boolean {
+	const { state } = view;
+	const selection = state.selection.main;
+	if (view.composing || !state.facet(tabStopSettingsGetterFacet)().enableTabStops ||
+		!selection.empty || state.selection.ranges.length !== 1 ||
+		(action !== "exit" && state.facet(suggestOpenCheckFacet)(view))) {
+		return false;
+	}
+	const doc = state.doc.toString();
+	const grid = activeGrid(doc, selection.head);
+	if (!grid) {
+		return false;
+	}
+
+	let parent = state.field(tabStopsField);
+	if (action !== "exit" && parent && parent.boundsFrom > grid.from && parent.boundsTo < grid.to) {
+		return false;
+	}
+	while (parent && parent.boundsFrom >= grid.from && parent.boundsTo <= grid.to) {
+		parent = parent.parent;
+	}
+	const exit = () => {
+		view.dispatch({
+			selection: { anchor: grid.to },
+			effects: setTabStopsEffect.of(parent),
+			scrollIntoView: true,
+		});
+		return true;
+	};
+	if (action === "exit") {
+		return exit();
+	}
+
+	if (action === "row" || action === "column") {
+		const edit = action === "row" ? addRow(doc, grid) : addColumn(doc, grid);
+		if (!edit) {
+			return false;
+		}
+		const changes = state.changes(edit.changes);
+		const updated = changes.apply(state.doc).toString();
+		const after = activeGrid(updated, changes.mapPos(selection.head, -1));
+		if (!after || !after.rows[edit.row]?.[edit.col]) {
+			return false;
+		}
+		const pos = cellPosition(updated, after, edit.row, edit.col);
+		const newSelection = EditorSelection.single(pos);
+		const outer = mapSession(parent, { changes, newSelection, docChanged: true });
+		view.dispatch({
+			changes, selection: newSelection,
+			effects: setTabStopsEffect.of(gridSession(updated, after, edit.row, edit.col, outer)),
+			userEvent: "input",
+			scrollIntoView: true,
+		});
+		return true;
+	}
+
+	let { row, col } = grid;
+	if (action === "next") {
+		if (++col === grid.rows[row]!.length) {
+			col = 0;
+			row++;
+		}
+		if (row === grid.rows.length) {
+			return exit();
+		}
+	} else if (--col < 0) {
+		if (row === 0) {
+			return true;
+		}
+		col = grid.rows[--row]!.length - 1;
+	}
+	view.dispatch({
+		selection: { anchor: cellPosition(doc, grid, row, col) },
+		effects: setTabStopsEffect.of(gridSession(doc, grid, row, col, parent)),
+		scrollIntoView: true,
+	});
+	return true;
+}
+
+function gridSession(
+	doc: string, grid: ActiveGrid, row: number, col: number, parent: TabStopSession | null,
+): TabStopSession {
+	const stops: TabStopRange[] = [];
+	let activeIndex = 0;
+	for (const [r, cells] of grid.rows.entries()) {
+		for (let c = 0; c < cells.length; c++) {
+			if (r === row && c === col) {
+				activeIndex = stops.length;
+			}
+			const pos = cellPosition(doc, grid, r, c);
+			stops.push({ from: pos, to: pos, tabIndex: stops.length + 1 });
+		}
+	}
+	stops.push({ from: grid.to, to: grid.to, tabIndex: 0 });
+	return { stops, activeIndex, boundsFrom: grid.from, boundsTo: grid.to, parent };
+}
+
 export function createTabStopExtension(
 	getSettings: () => PrismTexSettings,
 	isSuggestOpen: (view: EditorView) => boolean,
@@ -257,8 +358,11 @@ export function createTabStopExtension(
 		suggestOpenCheckFacet.of(isSuggestOpen),
 		Prec.high(
 			keymap.of([
-				{ key: "Tab", run: jumpToNextTabStop },
-				{ key: "Shift-Tab", run: jumpToPrevTabStop },
+				{ key: "Tab", run: (view) => gridKey(view, "next") || jumpToNextTabStop(view) },
+				{ key: "Shift-Tab", run: (view) => gridKey(view, "prev") || jumpToPrevTabStop(view) },
+				{ key: "Enter", run: (view) => gridKey(view, "row") },
+				{ key: "Alt-ArrowRight", run: (view) => gridKey(view, "column") },
+				{ key: "Ctrl-Enter", run: (view) => gridKey(view, "exit") },
 				{ key: "Escape", run: clearTabStops },
 			]),
 		),

@@ -5,7 +5,7 @@ import {
 	createInlineMathPreviewExtension,
 	refreshPreviewEffect,
 } from "./editor/inlineMathPreview";
-import { createTabStopExtension } from "./editor/tabStops";
+import { createTabStopExtension, gridKey } from "./editor/tabStops";
 import {
 	createVscodeSuggestExtension,
 	isVscodeSuggestOpen,
@@ -65,6 +65,29 @@ export default class PrismTexPlugin extends Plugin {
 				(view) => isVscodeSuggestOpen(view.state),
 			),
 		]);
+
+		// Obsidian handles Ctrl+Enter before CodeMirror. Intercept only inside a grid.
+		let removeExitBinding: (() => void) | undefined;
+		const bindExit = () => {
+			removeExitBinding?.();
+			removeExitBinding = undefined;
+			const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+			const scope = requireApiVersion("1.5.7") ? view?.scope : null;
+			if (!view || !scope) {
+				return;
+			}
+			const handler = scope.register(["Ctrl"], "Enter", (event) => {
+				const cm = getEditorView(view);
+				if (cm && !event.isComposing && event.composedPath().includes(cm.contentDOM) && gridKey(cm, "exit")) {
+					return false;
+				}
+				return undefined;
+			});
+			removeExitBinding = () => scope.unregister(handler);
+		};
+		this.registerEvent(this.app.workspace.on("active-leaf-change", bindExit));
+		this.register(() => removeExitBinding?.());
+		this.app.workspace.onLayoutReady(bindExit);
 
 		this.addCommand({
 			id: "toggle-inline-math-preview",
