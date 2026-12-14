@@ -5,39 +5,65 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
-function generate(log: string, tag = "1.2.3", version = "1.2.3") {
+function generate(log: string, chinese: string, tag = "1.2.3", version = "1.2.3") {
 	const cwd = mkdtempSync(join(tmpdir(), "prism-tex-notes-"));
 	try {
 		writeFileSync(join(cwd, "package.json"), JSON.stringify({ version, homepage: "https://example.com" }));
 		writeFileSync(join(cwd, "manifest.json"), JSON.stringify({ version: "1.2.3" }));
 		writeFileSync(join(cwd, "CHANGELOG.md"), log);
+		writeFileSync(join(cwd, "CHANGELOG_CN.md"), chinese);
 		return spawnSync(process.execPath, [resolve("release-notes.mjs"), tag], { cwd, encoding: "utf8" });
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}
 }
 
-test("release notes preserve bilingual subsections and link to the previous tag", () => {
-	const result = generate([
-		"# Changelog", "## Unreleased", "Next", "## 1.2.3 - 2026-01-01",
-		"### Added", "New", "", "### 中文", "新增", "## 1.2.2", "Old",
-	].join("\r\n"));
+test("dated sections preserve categories and exclude other versions and link definitions", () => {
+	const log = [
+		"# Changelog", "## [Unreleased] - 1.2.4", "Next", "## [1.2.3] - 2026-01-01",
+		"### Added", "", "- New", "## [1.2.2] - 2025-12-31", "Old",
+		"[1.2.2]: https://example.com",
+	].join("\r\n");
+	const result = generate(log, log.replace("Added", "新增").replace("- New", "- 新功能"));
 	assert.equal(result.status, 0, result.stderr);
-	assert.equal(result.stdout.trim(), "### Added\nNew\n\n### 中文\n新增\n\n[Full changelog](https://example.com/compare/1.2.2...1.2.3)");
+	assert.equal(result.stdout.trim(), [
+		"### Added", "", "- New", "", "<details>", "<summary>简体中文</summary>", "",
+		"### 新增", "", "- 新功能", "", "</details>", "",
+		"[Full changelog](https://example.com/compare/1.2.2...1.2.3)",
+	].join("\n"));
 });
 
-test("release notes reject missing, empty or duplicate sections", () => {
-	for (const log of ["## 1.2.30\nOther", "## 1.2.3\n\n## 1.2.2\nOld", "## 1.2.3\nOne\n## 1.2.3\nTwo"]) {
-		const result = generate(log);
-		assert.notEqual(result.status, 0);
-		assert.match(result.stderr, /Expected one non-empty/);
+test("unreleased entries identify the target version without a release date", () => {
+	const result = generate("## [Unreleased] - 1.2.3\n- New\n\n[Unreleased]: https://example.com",
+		"## [未发布] - 1.2.3\n- 新增\n\n[未发布]: https://example.com");
+	assert.equal(result.status, 0, result.stderr);
+	assert.match(result.stdout, /- New/);
+	assert.match(result.stdout, /- 新增/);
+	assert.doesNotMatch(result.stdout, /example.com|Unreleased|未发布/);
+});
+
+test("release notes reject missing, empty or duplicate entries in either language", () => {
+	const log = "## [1.2.3] - 2026-01-01\n- New";
+	for (const invalid of [
+		log.replace("1.2.3", "1.2.30"),
+		"## [1.2.3] - 2026-01-01\n\n[1.2.3]: https://example.com",
+		log + "\n" + log,
+	]) {
+		assert.match(generate(invalid, log).stderr, /Expected one non-empty/);
+		assert.match(generate(log, invalid).stderr, /Expected one non-empty/);
 	}
 });
 
+test("release notes reject inconsistent dates and previous versions", () => {
+	const log = "## [1.2.3] - 2026-01-01\n- New";
+	assert.match(generate(log, log.replace("2026", "2025")).stderr, /must match/);
+	assert.match(generate(log, log + "\n## [1.2.2] - 2025-12-31\n- Old").stderr, /must match/);
+});
+
 test("release tags must agree with both version files", () => {
-	const log = "## 1.2.3\nNew";
-	assert.match(generate(log, "v1.2.3").stderr, /must match/);
-	assert.match(generate(log, "1.2.3", "1.2.2").stderr, /must match/);
+	const log = "## [1.2.3] - 2026-01-01\n- New";
+	assert.match(generate(log, log, "v1.2.3").stderr, /must match/);
+	assert.match(generate(log, log, "1.2.3", "1.2.2").stderr, /must match/);
 });
 
 test("the current plugin version has release notes", () => {

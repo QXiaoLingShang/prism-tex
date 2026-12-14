@@ -1,0 +1,72 @@
+# 更新日志
+
+[English](./CHANGELOG.md) · [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)
+
+## [未发布] - 0.4.0
+
+### 新增
+
+- 支持用 `Tab` 展开短码和省略反斜杠的命令名。
+- 支持为矩阵、阵列和多行公式选择预设尺寸或自定义行列数。
+- 支持点击占位符定位，以及在嵌套片段间跳转。
+- 支持自定义增行、增列和退出公式环境的快捷键。
+- 支持独立设置短码输入、占位符跳转、占位框显示和补全确认键。
+
+### 变更
+
+- 补全列表优先显示精确匹配的命令。
+- 移动光标或选取文本时自动收起公式浮窗。
+
+### 修复
+
+- 删除、替换或撤销片段后占位符残留。
+- 在矩阵行尾的 `\\` 后插入新行时位置错误。
+- 补全列表中的矩阵预览显示不全。
+- 切换语言后，语言选择器未及时更新。
+
+## [0.3.1] - 2026-12-14
+
+### 修复
+
+- 浮窗卸载后仍监听 `Ctrl` 键。
+
+## [0.3.0] - 2026-12-14
+
+### 新增
+
+- 按住 `Ctrl` 可临时隐藏浮窗并保留当前选中的候选项。
+
+### 变更
+
+- 预览避让默认关闭，启用后仅避让当前公式的预览。
+- 放宽浮窗上移范围，为公式预览留出更多空间。
+
+## [0.2.2] - 2026-12-14
+
+### 变更
+
+- 实时预览随光标移动，并与光标水平居中对齐。
+
+## [0.2.1] - 2026-12-14
+
+### 新增
+
+- 为发布文件提供构建来源证明。
+
+### 修复
+
+- 编辑器和设置页中的 Obsidian API 兼容性问题。
+
+## [0.2.0] - 2026-12-14
+
+### 新增
+
+- LaTeX 命令补全与 MathJax 实时预览。
+- 自定义片段与 `Tab`、`Shift+Tab` 占位符跳转。
+
+[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.1...HEAD
+[0.3.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.0...0.3.1
+[0.3.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.2.2...0.3.0
+[0.2.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.2.1...0.2.2
+[0.2.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.2.0...0.2.1
+[0.2.0]: https://github.com/QXiaoLingShang/prism-tex/releases/tag/0.2.0
