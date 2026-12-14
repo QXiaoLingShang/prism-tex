@@ -13,9 +13,7 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { Notice, renderMath, setIcon } from "obsidian";
-import { editedAtCaret, endEditingEffect, movedSelection } from "./editing";
-import { setTabStopsEffect } from "./tabStops";
-import { dismissSuggestEffect, vscodeSuggestField } from "./vscodeSuggest";
+import { vscodeSuggestField } from "./vscodeSuggest";
 import { getMessages } from "../i18n";
 import { detectMathContext, type MathContext } from "../math/mathContext";
 import {
@@ -49,13 +47,13 @@ const previewConfigFacet = Facet.define<PreviewEnvConfig, PreviewEnvConfig>({
 
 function computeActiveMathContext(state: EditorState): MathContext | null {
 	const settings = state.facet(previewConfigFacet).getSettings();
-	if (!settings.enableInlinePreview || !state.selection.main.empty || state.selection.ranges.length !== 1) {
+	if (!settings.enableInlinePreview || state.selection.ranges.length !== 1) {
 		return null;
 	}
 
-	const head = state.selection.main.head;
-	const mathCtx = detectMathContext(state.doc.toString(), head);
-	if (!mathCtx) {
+	const { from, to } = state.selection.main;
+	const mathCtx = detectMathContext(state.doc.toString(), to);
+	if (!mathCtx || from < mathCtx.contentFrom || to > mathCtx.contentTo) {
 		return null;
 	}
 	if (mathCtx.type === "display" && !settings.previewBlockMath) {
@@ -71,26 +69,20 @@ function computeActiveMathContext(state: EditorState): MathContext | null {
 }
 
 export const inlinePreviewStateField = StateField.define<MathContext | null>({
-	create: () => null,
+	create: computeActiveMathContext,
 	update(prev, tr: Transaction) {
-		if (tr.effects.some(e => e.is(endEditingEffect) || (e.is(dismissSuggestEffect) && e.value >= 0))) {
-			return null;
-		}
-		if (tr.docChanged) {
-			return editedAtCaret(tr) ? computeActiveMathContext(tr.state) : null;
-		}
-		const jump = tr.effects.find(e => e.is(setTabStopsEffect));
-		if (jump) {
-			// Keep an active preview through Tab navigation, including nested snippets.
-			return jump.value && prev ? computeActiveMathContext(tr.state) : null;
-		}
-		if (movedSelection(tr)) {
-			return null;
-		}
-		if (prev && tr.effects.some(e => e.is(refreshPreviewEffect))) {
+		// Preview follows the formula, independently of completion and snippet sessions.
+		if (tr.docChanged || tr.effects.some(e => e.is(refreshPreviewEffect))) {
 			return computeActiveMathContext(tr.state);
 		}
-		return prev;
+		if (!tr.selection) {
+			return prev;
+		}
+		const { main, ranges } = tr.selection;
+		if (prev?.closed && ranges.length === 1 && main.from >= prev.contentFrom && main.to <= prev.contentTo) {
+			return prev;
+		}
+		return computeActiveMathContext(tr.state);
 	},
 });
 
@@ -161,6 +153,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		if (
 			update.docChanged ||
 			update.selectionSet ||
+			update.focusChanged ||
 			update.viewportChanged ||
 			update.geometryChanged ||
 			update.transactions.some((tr) => tr.effects.length > 0)
@@ -187,7 +180,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		const cfg = this.view.state.facet(previewConfigFacet);
 		const locale = cfg.getLocale();
 
-		if (!mathCtx || !this.view.dom.isConnected) {
+		if (!mathCtx || !this.view.hasFocus || !this.view.dom.isConnected) {
 			this.hide();
 			return;
 		}
