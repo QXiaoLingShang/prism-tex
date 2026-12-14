@@ -25,10 +25,10 @@
 
 ## 核心功能
 
-- **智能补全**：支持 LaTeX 命令、别名及数学环境。
-- **实时预览**：使用 MathJax 渲染候选命令和未闭合的行内公式。
-- **占位符导航**：支持在内置及自定义片段中按 `Tab` 跳转。
-- **预览避让**（默认关闭）仅针对正在编辑的公式。
+- **命令补全** 支持命令、别名和环境，提供 MathJax 候选预览。
+- **短码输入** 支持嵌套片段与占位符跳转。
+- **矩阵编辑** 支持自定行列数和独立快捷键。
+- **实时预览** 在编辑时显示，选取文本或移动光标时收起。
 
 ## 安装
 
@@ -51,6 +51,8 @@ pnpm run build
 
 ## 快捷键
 
+在 **设置 → PrismTeX** 中可开启预览避让，减少补全浮窗对当前公式的遮挡。默认关闭。
+
 | 按键 | 操作 |
 | --- | --- |
 | `\` 或 `Ctrl+Space` | 在公式内打开补全列表 |
@@ -72,9 +74,17 @@ pnpm run build
 | `bb`、`bf`、`cal`、`rm` | `\mathbb`、`\mathbf`、`\mathcal`、`\mathrm` |
 | `@a`、`@b`、`@g`、`@t`、`@p` | `α`、`β`、`γ`、`θ`、`π` |
 
+<p align="center">
+  <img src="./assets/quick-zh-CN.gif" width="760" alt="用 Tab 展开 ff 和 sq，在分子中嵌套根式" />
+</p>
+
 ## 矩阵与多行公式
 
 输入 `\bmat` 选择常用尺寸，或输入 `bmat2x3` 后按 `Tab` 直接插入。尺寸按行 × 列指定，也可用 `*` 代替 `x`。每个模板最多包含 1,024 个单元格。
+
+<p align="center">
+  <img src="./assets/sizes-zh-CN.gif" width="760" alt="选择 2 × 3 矩阵，用 Tab 逐格填写" />
+</p>
 
 | 输入 | 结果 |
 | --- | --- |
@@ -83,7 +93,66 @@ pnpm run build
 | `\cases3`、`\align4` | 三段分段函数、四行对齐等式 |
 | `\array2x3` | 2×3 居中对齐阵列 |
 
-点击空心方框定位到对应的占位符，或按 `Tab` / `Shift+Tab` 在单元格间移动。补全菜单关闭时，`Enter` 在下方插入一行，`Alt+→` 在当前列右侧插入整列，`Ctrl+Enter` 退出当前环境。增列适用于规则矩阵和使用 `l`、`c`、`r` 列格式的阵列。
+点击占位框或按 `Tab` / `Shift+Tab` 在单元格间移动。增列适用于规则矩阵和使用 `l`、`c`、`r` 列格式的阵列。
+
+| 默认按键 | 操作 |
+| --- | --- |
+| `Enter` | 在当前行下方插入一行 |
+| `Alt+→` | 在当前列右侧插入一列 |
+| `Ctrl+Enter` | 退出当前环境 |
+
+<details>
+<summary>用鼠标从嵌套分式跳到矩阵单元格</summary>
+
+<p align="center">
+  <img src="./assets/pointer-zh-CN.gif" width="760" alt="用鼠标从嵌套分式跳到矩阵单元格" />
+</p>
+
+</details>
+
+<details>
+<summary>在 2 × 2 矩阵中间插入行和列</summary>
+
+<p align="center">
+  <img src="./assets/edit-zh-CN.gif" width="760" alt="在 2 × 2 矩阵中间插入行和列" />
+</p>
+
+</details>
+
+<details>
+<summary>用 cases3 输入分段函数</summary>
+
+<p align="center">
+  <img src="./assets/cases-zh-CN.gif" width="760" alt="用 cases3 输入分段函数" />
+</p>
+
+</details>
+
+<details>
+<summary>用 align2 输入对齐等式</summary>
+
+<p align="center">
+  <img src="./assets/align-zh-CN.gif" width="760" alt="用 align2 输入对齐等式" />
+</p>
+
+</details>
+
+## 快捷键设置
+
+在 **设置 → PrismTeX → 矩阵快捷键** 中可统一关闭矩阵编辑快捷键，保留 `Tab` 导航。点击键位可重新录入，按 `Esc` 取消。**×** 清除绑定，**↺** 恢复默认。
+
+要让 `Enter` 用于普通换行，可清除增行键或将其改为 `Shift+Enter`。
+
+补全列表打开时，确认键优先。可分别开关 `Tab` 确认、`Enter` 确认、短码输入、占位符跳转和占位框显示。
+
+<details>
+<summary>修改、清除和恢复增行快捷键</summary>
+
+<p align="center">
+  <img src="./assets/keys-zh-CN.gif" width="760" alt="修改、清除和恢复增行快捷键" />
+</p>
+
+</details>
 
 ## 自定义片段
 
@@ -94,6 +163,15 @@ pnpm run build
 ```
 
 `$1`、`$2` 表示占位符，`$0` 指定最终光标位置。
+
+<details>
+<summary>展开自定义导数片段</summary>
+
+<p align="center">
+  <img src="./assets/custom-zh-CN.gif" width="760" alt="展开自定义导数片段" />
+</p>
+
+</details>
 
 ## 支持与反馈
 

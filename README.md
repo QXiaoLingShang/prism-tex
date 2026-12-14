@@ -25,10 +25,10 @@
 
 ## Features
 
-- **Autocomplete** for LaTeX commands, aliases and environments.
-- **MathJax previews** for selected commands and unfinished inline equations.
-- **Tab stops** in built-in and custom snippets.
-- **Preview avoidance** keeps suggestions clear of the active formula's preview (off by default).
+- **Command completion** with MathJax previews for commands, aliases and environments.
+- **Quick input** with short codes and nested Tab stops.
+- **Matrix editing** with custom dimensions and configurable row, column and exit keys.
+- **Live preview** while editing. Selecting text or moving the caret dismisses the popup.
 
 ## Installation
 
@@ -51,6 +51,8 @@ Reload Obsidian and enable **PrismTeX** in **Settings → Community plugins**.
 
 ## Shortcuts
 
+Enable preview avoidance in **Settings → PrismTeX** to keep suggestions clear of the active preview. It is off by default.
+
 | Keys | Action |
 | --- | --- |
 | `\` or `Ctrl+Space` | Show suggestions inside math |
@@ -72,9 +74,17 @@ Type a shortcut inside math and press `Tab`. Full command names such as `sum`, `
 | `bb`, `bf`, `cal`, `rm` | `\mathbb`, `\mathbf`, `\mathcal`, `\mathrm` |
 | `@a`, `@b`, `@g`, `@t`, `@p` | `α`, `β`, `γ`, `θ`, `π` |
 
+<p align="center">
+  <img src="./assets/quick.gif" width="760" alt="Expand ff and sq with Tab to nest a square root inside a fraction" />
+</p>
+
 ## Matrices and multiline equations
 
 Type `\bmat` to browse common sizes or type `bmat2x3` and press `Tab` to insert a matrix directly. Dimensions are rows × columns. Both `x` and `*` work as separators. Templates support up to 1,024 cells.
+
+<p align="center">
+  <img src="./assets/sizes.gif" width="760" alt="Choose a 2 × 3 matrix and fill six cells with Tab" />
+</p>
 
 | Input | Result |
 | --- | --- |
@@ -83,7 +93,66 @@ Type `\bmat` to browse common sizes or type `bmat2x3` and press `Tab` to insert 
 | `\cases3`, `\align4` | Three cases, four aligned equations |
 | `\array2x3` | 2×3 array with centered columns |
 
-Click a hollow square to jump to a placeholder or use `Tab` and `Shift+Tab` to navigate cells. With suggestions closed, `Enter` adds a row below, `Alt+→` adds a column to the right, and `Ctrl+Enter` exits the environment. Column insertion supports rectangular matrices and arrays with `l`, `c`, or `r` columns.
+Click a placeholder or use `Tab` and `Shift+Tab` to move between cells. Column insertion supports rectangular matrices and arrays with `l`, `c` or `r` columns.
+
+| Default key | Action |
+| --- | --- |
+| `Enter` | Insert a row below the current row |
+| `Alt+→` | Insert a column on the right |
+| `Ctrl+Enter` | Exit the current environment |
+
+<details>
+<summary>Jump from a nested fraction to a matrix cell with the mouse</summary>
+
+<p align="center">
+  <img src="./assets/pointer.gif" width="760" alt="Jump from a nested fraction to a matrix cell with the mouse" />
+</p>
+
+</details>
+
+<details>
+<summary>Insert a row and a column into a 2 × 2 matrix</summary>
+
+<p align="center">
+  <img src="./assets/edit.gif" width="760" alt="Insert a row and a column into a 2 × 2 matrix" />
+</p>
+
+</details>
+
+<details>
+<summary>Build a piecewise function with cases3</summary>
+
+<p align="center">
+  <img src="./assets/cases.gif" width="760" alt="Build a piecewise function with cases3" />
+</p>
+
+</details>
+
+<details>
+<summary>Align two equations with align2</summary>
+
+<p align="center">
+  <img src="./assets/align.gif" width="760" alt="Align two equations with align2" />
+</p>
+
+</details>
+
+## Shortcut settings
+
+Under **Settings → PrismTeX → Matrix shortcuts**, disable matrix editing shortcuts while keeping `Tab` navigation, or click a binding to record new keys. Press `Esc` to cancel, **×** to clear or **↺** to restore the default.
+
+To use `Enter` for line breaks, clear the row binding or change it to `Shift+Enter`.
+
+While the suggestion list is open, it takes priority. You can toggle `Tab` and `Enter` confirmation, quick input, placeholder navigation and markers independently.
+
+<details>
+<summary>Rebind, clear and restore the row shortcut</summary>
+
+<p align="center">
+  <img src="./assets/keys.gif" width="760" alt="Rebind, clear and restore the row shortcut" />
+</p>
+
+</details>
 
 ## Custom snippets
 
@@ -94,6 +163,15 @@ Add one entry per line in **Settings → PrismTeX → Custom commands & snippets
 ```
 
 `$1` and `$2` mark Tab stops. `$0` sets the final cursor position.
+
+<details>
+<summary>Expand a custom derivative snippet</summary>
+
+<p align="center">
+  <img src="./assets/custom.gif" width="760" alt="Expand a custom derivative snippet" />
+</p>
+
+</details>
 
 ## Support
 
