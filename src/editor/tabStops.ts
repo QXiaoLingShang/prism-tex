@@ -30,12 +30,43 @@ export interface TabStopSession {
 }
 
 class TabStopDotWidget extends WidgetType {
-	toDOM(): HTMLElement {
-		return createSpan({
-			cls: "prismtex-tabstop-dot",
-			attr: { "aria-hidden": "true" },
+	toDOM(view: EditorView): HTMLElement {
+		const dot = createSpan({
+			cls: "prismtex-tabstop-dot", attr: { "aria-hidden": "true" },
 		});
+		dot.addEventListener("mousedown", (event) => {
+			if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) {
+				return;
+			}
+			const head = view.posAtDOM(dot);
+			const session = sessionAtStop(view.state.field(tabStopsField), head);
+			if (!session) {
+				return;
+			}
+			event.preventDefault();
+			event.stopPropagation();
+			view.dispatch({
+				selection: { anchor: head },
+				effects: setTabStopsEffect.of(session),
+				scrollIntoView: true,
+			});
+			view.focus();
+		});
+		return dot;
 	}
+}
+
+// A pointer selection starts a new edit unless it targets an actual stop.
+// Return the owning frame, dropping any nested frame the user clicked out of.
+function sessionAtStop(session: TabStopSession | null, head: number): TabStopSession | null {
+	for (let frame = session; frame; frame = frame.parent) {
+		const activeIndex = frame.stops.findIndex((stop) =>
+			stop.tabIndex !== 0 && !stop.filled && stop.from === head);
+		if (activeIndex >= 0) {
+			return { ...frame, activeIndex };
+		}
+	}
+	return null;
 }
 
 const tabStopDotWidget = new TabStopDotWidget();
@@ -73,14 +104,22 @@ function mapSession(session: TabStopSession | null, tr: Pick<Transaction, "chang
 	if (!tr.docChanged) {
 		return session;
 	}
-	let replaced = false;
+	let structuralDeletion = false;
 	tr.changes.iterChangedRanges((from, to) => {
-		if (to > from && from <= session.boundsFrom && to >= session.boundsTo) {
-			replaced = true;
+		if (from >= to || to <= session.boundsFrom || from >= session.boundsTo) {
+			return;
+		}
+		// Text inside a slot is editable. Losing a brace, separator or delimiter
+		// breaks the template, so never remap its dots onto the remaining text.
+		const insideSlot = session.stops.some((stop) =>
+			stop.tabIndex !== 0 && from >= (stop.start ?? stop.from) && to <= stop.to);
+		if (!insideSlot) {
+			structuralDeletion = true;
 		}
 	});
-	if (replaced) {
-		return parent;
+	if (structuralDeletion) {
+		// A broken child can change how all surrounding separators parse.
+		return null;
 	}
 	const stops = session.stops.map((stop) => {
 		const from = tr.changes.mapPos(stop.from, 1);
@@ -121,6 +160,10 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 			if (effect.is(pushTabStopsEffect)) {
 				return { ...effect.value, parent: mapSession(session, tr) };
 			}
+		}
+		if (tr.isUserEvent("select.pointer") && !tr.docChanged) {
+			const selection = tr.newSelection.main;
+			return selection.empty ? sessionAtStop(session, selection.head) : null;
 		}
 		return mapSession(session, tr);
 	},

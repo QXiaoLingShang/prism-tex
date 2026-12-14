@@ -81,7 +81,7 @@ export function activeGrid(doc: string, head: number): ActiveGrid | null {
 				depth: 0, rows: [[]],
 			});
 		} else if (match[1] === "end") {
-			if (!frame || frame.name !== match[2]) {
+			if (!frame || frame.name !== match[2] || frame.depth !== 0) {
 				return null;
 			}
 			stack.pop();

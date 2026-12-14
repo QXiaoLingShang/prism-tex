@@ -81,3 +81,49 @@ test("filled or selected placeholders never get a pending dot after backtracking
 	e.view.dispatch({selection: { anchor: 2 }});
 	assert.equal(pending().length, 1);
 });
+
+test("clicking a pending stop reanchors Tab, clicking literal text drops the stack", () => {
+	const e = editor();
+	e.insert("[$1, $2, $3]$0");
+	e.view.dispatch({ selection: { anchor: 3 }, userEvent: "select.pointer" });
+	assert.equal(e.view.state.field(tabStopsField)?.activeIndex, 1);
+	e.type("x");
+	next(e.view);
+	assert.equal(e.text(), "[, x, |]");
+	e.view.dispatch({ selection: { anchor: 2 }, userEvent: "select.pointer" });
+	assert.equal(e.view.state.field(tabStopsField), null);
+	assert.ok(!next(e.view));
+});
+
+test("a pointer selection across several stops cancels navigation before replacement", () => {
+	const e = editor();
+	e.insert("[$1, $2, $3]$0");
+	e.view.dispatch({ selection: { anchor: 1, head: 5 }, userEvent: "select.pointer" });
+	e.type("abc");
+	assert.equal(e.view.state.field(tabStopsField), null);
+});
+
+test("deleting a structural delimiter clears the nested session chain", () => {
+	const e = editor();
+	e.insert("[$1,$2]$0");
+	e.insert("\\frac{$1}{$2}$0");
+	const end = e.view.state.selection.main.head;
+	e.view.dispatch({ changes: { from: end, to: end + 1 }, userEvent: "delete.forward" });
+	assert.equal(e.view.state.field(tabStopsField), null);
+	assert.ok(!next(e.view));
+	e.insert("[$1,$2]$0");
+	assert.ok(next(e.view));
+	const pos = e.view.state.selection.main.head;
+	e.view.dispatch({ changes: { from: pos - 1, to: pos }, userEvent: "delete.backward" });
+	assert.equal(e.view.state.field(tabStopsField), null);
+});
+
+test("clicking an outer stop dismisses the entire inner session", () => {
+	const e = editor();
+	e.insert("[$1, $2, $3]$0");
+	e.insert("($1+$2)$0");
+	const outer = e.view.state.field(tabStopsField)!.parent!;
+	e.view.dispatch({ selection: { anchor: outer.stops[1]!.from }, userEvent: "select.pointer" });
+	assert.equal(e.view.state.field(tabStopsField)?.parent, null);
+	assert.equal(e.view.state.field(tabStopsField)?.activeIndex, 1);
+});
