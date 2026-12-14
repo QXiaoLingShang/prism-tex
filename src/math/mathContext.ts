@@ -1,3 +1,5 @@
+import { parseGridQuery } from "./environments";
+
 export type MathType = "inline" | "display";
 
 export interface MathContext {
@@ -306,6 +308,18 @@ export function matchCompletionTrigger(
 ): CompletionTriggerMatch | null {
 	const sliceStart = Math.max(mathCtx.contentFrom, doc.lastIndexOf("\n", cursorOffset - 1) + 1);
 	const beforeCursor = doc.slice(sliceStart, cursorOffset);
+
+	// Match sized environments before the general command and bare-word rules.
+	const grid = /\\(begin\{)?([a-zA-Z]+\d+(?:[xX*]\d+)?)$/.exec(beforeCursor);
+	if (grid?.[2] && !isEscaped(beforeCursor, grid.index) && parseGridQuery(grid[2])) {
+		const env = Boolean(grid[1]);
+		return {
+			mode: env ? "env" : "command",
+			query: grid[2],
+			replaceFrom: sliceStart + grid.index,
+			replaceTo: env && doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset,
+		};
+	}
 
 	// 1. Environment trigger: \begin{envPrefix
 	const envMatch = /\\begin\{([a-zA-Z*]*)$/.exec(beforeCursor);

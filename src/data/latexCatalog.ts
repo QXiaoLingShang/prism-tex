@@ -1,3 +1,4 @@
+import { gridCompletion } from "../math/environments";
 import { getAllEntryDescriptions } from "../i18n";
 import type { CompletionMode } from "../math/mathContext";
 import { BUILTIN_STRUCTURE_ENTRIES } from "./builtinStructures";
@@ -195,6 +196,10 @@ export class LatexCatalog {
 
 	searchWithMatches(mode: CompletionMode, rawQuery: string, limit = 30): RankedLatexEntry[] {
 		const targetMode = mode === "env" ? "env" : "command";
+		const grid = gridCompletion(rawQuery, targetMode);
+		if (grid) {
+			return [{ entry: grid, score: 500, matchIndices: [] }];
+		}
 		const q = rawQuery.trim().toLowerCase();
 		const results: Array<LatexSearchResult & { matchIndices: number[] }> = [];
 

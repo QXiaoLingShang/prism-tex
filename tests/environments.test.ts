@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { LatexCatalog } from "../src/data/latexCatalog.ts";
+import { gridCompletion, insertionTemplate, parseGridQuery } from "../src/math/environments.ts";
+import { detectMathContext, matchCompletionTrigger } from "../src/math/mathContext.ts";
+import { parseSnippetTemplate } from "../src/math/snippetParser.ts";
+
+test("dimension triggers survive digits and preserve the selected matrix delimiters", () => {
+	const cat = new LatexCatalog();
+	for (const [query, name, count] of [
+		["bmat2x3", "bmatrix", 6], ["pmat3", "pmatrix", 9], ["mat4x1", "matrix", 4],
+		["Bmat1*4", "Bmatrix", 4], ["Vmat3X2", "Vmatrix", 6], ["vmatrix3x4", "vmatrix", 12],
+		["cases3", "cases", 6], ["align4", "aligned", 8], ["array2x3", "array", 6],
+	] as const) {
+		const doc = "$$\\" + query + "$$";
+		const pos = doc.length - 2;
+		const match = matchCompletionTrigger(doc, pos, detectMathContext(doc, pos)!, true)!;
+		assert.equal(match.query, query);
+		const item = cat.search(match.mode, match.query)[0]!;
+		assert.ok(item.insert.startsWith("\\begin{" + name + "}"));
+		assert.ok(item.preview.includes("\\square"));
+		const parsed = parseSnippetTemplate(item.insert);
+		assert.equal(parsed.stops.length, count + 1);
+		assert.equal(parsed.stops.at(-1)?.tabIndex, 0);
+		assert.equal(parsed.stops[count - 1]?.tabIndex, count);
+		assert.ok(!insertionTemplate(item, true).includes("\n"));
+	}
+});
+
+test("environment mode replaces the closing brace and supports column specs", () => {
+	const doc = "$\\begin{array3x4}$";
+	const pos = doc.indexOf("}");
+	const trigger = matchCompletionTrigger(doc, pos, detectMathContext(doc, pos)!, true)!;
+	assert.equal(trigger.mode, "env");
+	assert.equal(trigger.replaceTo, pos + 1);
+	const item = new LatexCatalog().search("env", trigger.query)[0]!;
+	assert.ok(item.insert.startsWith("\\begin{array}{cccc}"));
+});
+
+test("identity matrices contain real coefficients, with only the final stop", () => {
+	const item = gridCompletion("eye2", "command")!;
+	assert.equal(item.insert, "\\begin{pmatrix}\n\t1 & 0 \\\\\n\t0 & 1\n\\end{pmatrix}$0");
+	assert.equal(parseSnippetTemplate(item.insert).stops.length, 1);
+});
+
+test("invalid and oversized queries cannot expand or hijack normal commands", () => {
+	for (const query of ["mat0", "mat01", "mat4x", "mat3x0", "pmat99", "cases2x4", "eye2x3", "frac2", "toString2"]) {
+		assert.equal(parseGridQuery(query), null);
+	}
+	for (const input of ["\\frac2", "\\\\mat2", "\\bmat3x0"]) {
+		const doc = "$" + input + "$";
+		const head = doc.length - 1;
+		assert.equal(matchCompletionTrigger(doc, head, detectMathContext(doc, head)!, true), null);
+	}
+	const large = gridCompletion("bmat12x10", "command")!;
+	assert.equal(parseSnippetTemplate(large.insert).stops.length, 121);
+	assert.ok(large.preview.includes("\\ddots"));
+	assert.ok(!large.insert.includes("\\ddots"));
+});

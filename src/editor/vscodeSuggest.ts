@@ -33,6 +33,7 @@ import {
 	isMathJaxReady,
 	renderCachedPreview,
 } from "../math/mathRenderer";
+import { insertionTemplate } from "../math/environments";
 import { parseSnippetTemplate } from "../math/snippetParser";
 import type { PrismTexSettings, ResolvedLocale } from "../settings";
 import {
@@ -404,7 +405,7 @@ export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
 		view,
 		state.trigger.replaceFrom,
 		state.trigger.replaceTo,
-		ranked.entry.insert,
+		insertionTemplate(ranked.entry, state.math?.type === "inline"),
 		settings.enableTabStops,
 	);
 	view.dispatch({ effects: dismissSuggestEffect.of(-1) });
