@@ -1,7 +1,7 @@
 {
 	"id": "prism-tex",
 	"name": "PrismTeX",
-	"version": "0.4.0",
+	"version": "0.4.1",
 	"minAppVersion": "1.0.0",
 	"description": "Preview LaTeX commands before inserting them, use Tab to fill in snippets, and see your equation render as you type.",
 	"author": "小铃殇 (QXiaoLingShang)",

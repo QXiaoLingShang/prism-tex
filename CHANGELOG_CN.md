@@ -2,6 +2,14 @@
 
 [English](./CHANGELOG.md) · [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)
 
+## [0.4.1] - 2026-12-15
+
+### 修复
+
+- 矩阵快捷键的清除和重置按钮在 Obsidian 1.0.x 上改用原生提示。
+- 实时预览与补全详情面板在测量内容前清除上次的高度限制。
+- 短码解析兼容 ES2019，未启用 JSON 模块解析时仍可识别语言包类型。
+
 ## [0.4.0] - 2026-12-14
 
 ### 新增
@@ -65,6 +73,7 @@
 - LaTeX 命令补全与 MathJax 实时预览。
 - 自定义片段与 `Tab`、`Shift+Tab` 占位符跳转。
 
+[0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.1...0.4.0
 [0.3.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.2.2...0.3.0

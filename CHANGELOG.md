@@ -2,6 +2,14 @@
 
 [简体中文](./CHANGELOG_CN.md) · [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
+## [0.4.1] - 2026-12-15
+
+### Fixed
+
+- Matrix shortcut controls now fall back to native tooltips on Obsidian 1.0.x.
+- Preview and completion panels clear the previous height limit before measuring their contents.
+- Short code parsing no longer requires ES2020. Locale imports retain their types without automatic JSON resolution.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
@@ -65,6 +73,7 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
+[0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.1...0.4.0
 [0.3.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.2.2...0.3.0
