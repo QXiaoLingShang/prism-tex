@@ -110,17 +110,23 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			return;
 		}
 
-		await this.plugin.saveSettings();
 		if (affectsEditors) {
 			this.plugin.refreshActiveEditors();
 		}
 		if (languageChanged) {
 			if (requireApiVersion("1.13.0")) {
+				// Obsidian preserves the focused row on update. Release the
+				// locale picker so its own label and options get translated too.
+				const focused = this.containerEl.ownerDocument.activeElement;
+				if (focused?.tagName === "SELECT" && this.containerEl.contains(focused)) {
+					(focused as HTMLSelectElement).blur();
+				}
 				this.update();
 			} else {
 				this.renderSettings();
 			}
 		}
+		await this.plugin.saveSettings();
 	}
 
 	display(): void {
