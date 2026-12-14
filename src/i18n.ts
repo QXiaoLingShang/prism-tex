@@ -3,96 +3,38 @@ import enLocale from "../locales/en.json";
 import jaLocale from "../locales/ja.json";
 import zhCnLocale from "../locales/zh-CN.json";
 import zhTwLocale from "../locales/zh-TW.json";
-import type { LatexCategory, LatexEntry } from "./data/types";
+import { LATEX_CATEGORIES, type LatexCategory, type LatexEntry } from "./data/types";
 import type { LanguageSetting, ResolvedLocale } from "./settings";
 
-export interface SettingsMessages {
-	headingGeneral: string;
-	languageName: string;
-	languageDesc: string;
-	languageAuto: string;
-	languageZhCn: string;
-	languageZhTw: string;
-	languageEn: string;
-	languageJa: string;
-	headingPreview: string;
-	enableInlinePreviewName: string;
-	avoidMathBlocksName: string;
-	avoidMathBlocksDesc: string;
-	enableInlinePreviewDesc: string;
-	previewUnclosedName: string;
-	previewUnclosedDesc: string;
-	previewBlockName: string;
-	previewBlockDesc: string;
-	suppressDuplicateBlockName: string;
-	suppressDuplicateBlockDesc: string;
-	previewPositionName: string;
-	previewPositionDesc: string;
-	previewPositionAbove: string;
-	previewPositionBelow: string;
-	headingAutocomplete: string;
-	enableAutocompleteName: string;
-	enableAutocompleteDesc: string;
-	triggerBackslashName: string;
-	triggerBackslashDesc: string;
-	showDetailPanelName: string;
-	showDetailPanelDesc: string;
-	enableGhostTextName: string;
-	enableGhostTextDesc: string;
-	enableQuickInputName: string;
-	enableQuickInputDesc: string;
-	tabToAcceptName: string;
-	tabToAcceptDesc: string;
-	enableTabStopsName: string;
-	enableTabStopsDesc: string;
-	maxSuggestionsName: string;
-	maxSuggestionsDesc: string;
-	headingCustom: string;
-	customCommandsName: string;
-	customCommandsDesc: string;
-	headingInput: string;
-	headingMatrix: string;
-	enableMatrixShortcutsName: string;
-	enableMatrixShortcutsDesc: string;
-	matrixRowKey: string;
-	matrixColumnKey: string;
-	matrixExitKey: string;
-	keyUnset: string;
-	keyRecord: string;
-	keyReset: string;
-	keyClear: string;
-	keyInvalid: string;
-	keyConflict: string;
-	enterToAcceptName: string;
-	showTabStopsName: string;
-	showTabStopsDesc: string;
-}
+const SETTINGS_KEYS = [
+	"headingGeneral", "languageName", "languageDesc", "languageAuto", "languageZhCn", "languageZhTw",
+	"languageEn", "languageJa", "headingPreview", "enableInlinePreviewName", "avoidMathBlocksName",
+	"avoidMathBlocksDesc", "enableInlinePreviewDesc", "previewUnclosedName", "previewUnclosedDesc",
+	"previewBlockName", "previewBlockDesc", "suppressDuplicateBlockName",
+	"suppressDuplicateBlockDesc", "previewPositionName", "previewPositionDesc",
+	"previewPositionAbove", "previewPositionBelow", "headingAutocomplete", "enableAutocompleteName",
+	"enableAutocompleteDesc", "triggerBackslashName", "triggerBackslashDesc", "showDetailPanelName",
+	"showDetailPanelDesc", "enableGhostTextName", "enableGhostTextDesc", "enableQuickInputName",
+	"enableQuickInputDesc", "tabToAcceptName", "tabToAcceptDesc", "enableTabStopsName",
+	"enableTabStopsDesc", "maxSuggestionsName", "maxSuggestionsDesc", "headingCustom",
+	"customCommandsName", "customCommandsDesc", "headingInput", "headingMatrix",
+	"enableMatrixShortcutsName", "enableMatrixShortcutsDesc", "matrixRowKey", "matrixColumnKey",
+	"matrixExitKey", "keyUnset", "keyRecord", "keyReset", "keyClear", "keyInvalid", "keyConflict",
+	"enterToAcceptName", "showTabStopsName", "showTabStopsDesc",
+] as const;
 
-export interface UiMessages {
-	pluginDisplayName: string;
-	commandTogglePreview: string;
-	commandToggleAutocomplete: string;
-	commandTriggerSuggest: string;
-	noticePreviewOn: string;
-	noticePreviewOff: string;
-	noticeAutocompleteOn: string;
-	noticeAutocompleteOff: string;
-	noticeCopied: string;
-	previewTitle: string;
-	previewTyping: string;
-	previewSyntaxPending: string;
-	previewRenderError: string;
-	previewCopyTitle: string;
-	suggestHeaderLabel: string;
-	suggestToggleDetail: string;
-	suggestInsertHint: string;
-	suggestAliasesLabel: string;
-	suggestTemplateLabel: string;
-	suggestFooterAccept: string;
-	suggestFooterNav: string;
-	suggestFooterClick: string;
-	suggestFooterDetail: string;
-	customDefaultDesc: string;
+const UI_KEYS = [
+	"pluginDisplayName", "commandTogglePreview", "commandToggleAutocomplete",
+	"commandTriggerSuggest", "noticePreviewOn", "noticePreviewOff", "noticeAutocompleteOn",
+	"noticeAutocompleteOff", "noticeCopied", "previewTitle", "previewTyping", "previewSyntaxPending",
+	"previewRenderError", "previewCopyTitle", "suggestHeaderLabel", "suggestToggleDetail",
+	"suggestInsertHint", "suggestAliasesLabel", "suggestTemplateLabel", "suggestFooterAccept",
+	"suggestFooterNav", "suggestFooterClick", "suggestFooterDetail", "customDefaultDesc",
+] as const;
+
+export type SettingsMessages = Record<typeof SETTINGS_KEYS[number], string>;
+
+export interface UiMessages extends Record<typeof UI_KEYS[number], string> {
 	settings: SettingsMessages;
 }
 
@@ -106,11 +48,37 @@ export interface Messages extends UiMessages {
 	categories: Record<LatexCategory, string>;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStringTable<K extends string>(value: unknown, keys: readonly K[]): value is Record<K, string> {
+	return isRecord(value) && keys.every(key => typeof value[key] === "string");
+}
+
+function isUiMessages(value: unknown): value is UiMessages {
+	return isRecord(value) && isStringTable(value.settings, SETTINGS_KEYS) && isStringTable(value, UI_KEYS);
+}
+
+function isBundle(value: unknown): value is LocaleBundle {
+	return isRecord(value) && isUiMessages(value.ui) &&
+		isStringTable(value.categories, LATEX_CATEGORIES) && isRecord(value.entries) &&
+		Object.values(value.entries).every(entry => typeof entry === "string");
+}
+
+// Validate imported JSON and merged user translations at the same boundary.
+function readBundle(value: unknown, locale: ResolvedLocale): LocaleBundle {
+	if (!isBundle(value)) {
+		throw new Error(`Invalid locale bundle: ${locale}`);
+	}
+	return value;
+}
+
 const DEFAULT_BUNDLES: Record<ResolvedLocale, LocaleBundle> = {
-	en: enLocale,
-	"zh-CN": zhCnLocale,
-	"zh-TW": zhTwLocale,
-	ja: jaLocale,
+	en: readBundle(enLocale, "en"),
+	"zh-CN": readBundle(zhCnLocale, "zh-CN"),
+	"zh-TW": readBundle(zhTwLocale, "zh-TW"),
+	ja: readBundle(jaLocale, "ja"),
 };
 
 function cloneBundle(bundle: LocaleBundle): LocaleBundle {
@@ -131,25 +99,19 @@ const activeBundles: Record<ResolvedLocale, LocaleBundle> = {
 	ja: cloneBundle(DEFAULT_BUNDLES.ja),
 };
 
-function mergeBundle(base: LocaleBundle, override: Partial<LocaleBundle>): LocaleBundle {
-	return {
+function withOverrides(locale: ResolvedLocale, value: unknown): LocaleBundle {
+	const base = DEFAULT_BUNDLES[locale];
+	const overrides = isRecord(value) ? value : {};
+	const ui = isRecord(overrides.ui) ? overrides.ui : {};
+	return readBundle({
 		ui: {
 			...base.ui,
-			...(override.ui ?? {}),
-			settings: {
-				...base.ui.settings,
-				...(override.ui?.settings ?? {}),
-			},
+			...ui,
+			settings: { ...base.ui.settings, ...(isRecord(ui.settings) ? ui.settings : {}) },
 		},
-		categories: {
-			...base.categories,
-			...(override.categories ?? {}),
-		},
-		entries: {
-			...base.entries,
-			...(override.entries ?? {}),
-		},
-	};
+		categories: { ...base.categories, ...(isRecord(overrides.categories) ? overrides.categories : {}) },
+		entries: { ...base.entries, ...(isRecord(overrides.entries) ? overrides.entries : {}) },
+	}, locale);
 }
 
 /**
@@ -168,10 +130,7 @@ export async function loadExternalLocaleOverrides(
 				continue;
 			}
 			const raw = await adapter.read(path);
-			const parsed = JSON.parse(raw) as Partial<LocaleBundle>;
-			if (parsed && typeof parsed === "object") {
-				activeBundles[locale] = mergeBundle(DEFAULT_BUNDLES[locale], parsed);
-			}
+			activeBundles[locale] = withOverrides(locale, JSON.parse(raw));
 		} catch {
 			// Ignore malformed external override files and keep bundled defaults.
 		}

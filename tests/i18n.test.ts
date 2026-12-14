@@ -70,7 +70,7 @@ test("supports runtime external locale JSON overrides via DataAdapter", async ()
 	const fakeFiles = new Map<string, string>([
 		[
 			".obsidian/plugins/prism-tex/locales/en.json",
-			JSON.stringify({ ui: { previewTitle: "Custom live math" } }),
+			JSON.stringify({ ui: { previewTitle: "Custom live math", settings: { keyClear: "Unbind" } } }),
 		],
 	]);
 	const fakeAdapter = {
@@ -81,6 +81,28 @@ test("supports runtime external locale JSON overrides via DataAdapter", async ()
 	await loadExternalLocaleOverrides(".obsidian/plugins/prism-tex", fakeAdapter as never);
 	assert.equal(getMessages("en").previewTitle, "Custom live math");
 	assert.equal(getMessages("en").previewTyping, "Typing");
+	assert.equal(getMessages("en").settings.keyClear, "Unbind");
+	assert.equal(getMessages("en").settings.keyReset, "Restore default");
+});
+
+test("invalid translations cannot replace UI labels, categories or entry descriptions", async () => {
+	const original = getMessages("zh-TW");
+	const entry = BUILTIN_LATEX_ENTRIES[0]!;
+	const description = getEntryDescription(entry, "zh-TW");
+	for (const invalid of [
+		{ ui: { previewTitle: 1 } },
+		{ ui: { settings: { keyConflict: false } } },
+		{ categories: { [entry.category]: null } },
+		{ entries: { [entry.id]: ["invalid"] } },
+	]) {
+		const adapter = {
+			exists: async (path: string) => path.endsWith("/zh-TW.json"),
+			read: async () => JSON.stringify(invalid),
+		};
+		await loadExternalLocaleOverrides("test", adapter as never);
+		assert.deepEqual(getMessages("zh-TW"), original);
+		assert.equal(getEntryDescription(entry, "zh-TW"), description);
+	}
 });
 
 test("catalog search matches English and Japanese descriptions", () => {
