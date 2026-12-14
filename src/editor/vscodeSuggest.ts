@@ -26,6 +26,7 @@ import {
 	detectMathContext,
 	matchCompletionTrigger,
 	type CompletionTriggerMatch,
+	type MathContext,
 } from "../math/mathContext";
 import {
 	ensureMathJaxReady,
@@ -35,13 +36,13 @@ import {
 import { parseSnippetTemplate } from "../math/snippetParser";
 import type { PrismTexSettings, ResolvedLocale } from "../settings";
 import {
-	collectMathObstacles,
+	getNativeBlockPreview,
 	getEditorViewportRect,
 	placeDetailPanel,
-	placeFloatingRect,
+	placeSuggestionList,
 	type Rect,
 } from "./floatingLayout";
-import { registerPopupPeek, setPlacedSuggestRect } from "./floatingRegistry";
+import { previewPlacement, registerPopupPeek, suggestPlacement } from "./floatingRegistry";
 import { applySnippetToView } from "./tabStops";
 
 export interface SuggestEnvConfig {
@@ -61,6 +62,7 @@ export const selectIndexEffect = StateEffect.define<number>();
 export const toggleDetailEffect = StateEffect.define<null>();
 
 export interface VscodeSuggestState {
+	math?: MathContext;
 	open: boolean;
 	manual: boolean;
 	trigger: CompletionTriggerMatch | null;
@@ -268,6 +270,7 @@ function computeSuggestState(
 
 	return {
 		open: true,
+		math: mathCtx,
 		manual,
 		trigger,
 		items,
@@ -472,6 +475,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		this.ownerWin = ownerDoc.defaultView ?? window;
 		this.rootEl = ownerDoc.body.createDiv({ cls: "prismtex-suggest-root is-hidden" });
 		this.unregisterPeek = registerPopupPeek(view, this.rootEl);
+		previewPlacement.listen(view, () => this.scheduleLayout());
 		this.rootEl.addEventListener("mousedown", (evt) => {
 			evt.preventDefault();
 		});
@@ -520,12 +524,13 @@ class VscodeSuggestViewPlugin implements PluginValue {
 	destroy(): void {
 		this.destroyed = true;
 		this.unregisterPeek();
+		previewPlacement.listen(this.view, null);
 		if (this.rafId !== null) {
 			this.ownerWin.cancelAnimationFrame(this.rafId);
 		}
 		this.view.scrollDOM.removeEventListener("scroll", this.onViewportChange);
 		this.ownerWin.removeEventListener("resize", this.onViewportChange);
-		setPlacedSuggestRect(this.view, null);
+		suggestPlacement.set(this.view, null);
 		this.rootEl.remove();
 	}
 
@@ -581,7 +586,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			if (this.lastOpen) {
 				this.lastOpen = false;
 				this.rootEl.addClass("is-hidden");
-				setPlacedSuggestRect(this.view, null);
+				suggestPlacement.set(this.view, null);
 			}
 			this.syncGhostVisibility(settings.enableGhostText);
 			return;
@@ -798,7 +803,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		const scrollerRect = this.view.scrollDOM.getBoundingClientRect();
 		if (scrollerRect.width < 40 || scrollerRect.height < 40) {
 			this.rootEl.addClass("is-hidden");
-			setPlacedSuggestRect(this.view, null);
+			suggestPlacement.set(this.view, null);
 			return;
 		}
 
@@ -806,7 +811,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		const cursorCoords = this.view.coordsAtPos(cursorHead);
 		if (!cursorCoords) {
 			this.rootEl.addClass("is-hidden");
-			setPlacedSuggestRect(this.view, null);
+			suggestPlacement.set(this.view, null);
 			return;
 		}
 
@@ -815,7 +820,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			cursorCoords.top > scrollerRect.bottom
 		) {
 			this.rootEl.addClass("is-hidden");
-			setPlacedSuggestRect(this.view, null);
+			suggestPlacement.set(this.view, null);
 			return;
 		}
 
@@ -831,7 +836,18 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			bottom: cursorCoords.bottom,
 		};
 
-		const obstacles = collectMathObstacles(this.view, cfg.getSettings().avoidMathBlocks);
+		const protectPreview = cfg.getSettings().avoidMathBlocks;
+		const obstacles: Rect[] = [];
+		if (protectPreview) {
+			const native = getNativeBlockPreview(this.view, state.math);
+			const card = previewPlacement.get(this.view);
+			if (native) {
+				obstacles.push(native);
+			}
+			if (card) {
+				obstacles.push(card);
+			}
+		}
 		const visibleRows = Math.min(state.items.length, 11);
 		const listChrome = 28; // Status bar, borders and spacing
 		const listOptions = {
@@ -846,15 +862,11 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			gap: 4,
 			obstaclePadding: 6,
 		};
-		let listPlacement = placeFloatingRect(listOptions);
+		const listPlacement = placeSuggestionList(listOptions, this.rowHeightPx + 2);
 		const minimum = listChrome + this.rowHeightPx;
-		if (obstacles.length && listPlacement.height < minimum) {
-			// The menu takes priority if math blocks occupy both sides.
-			listPlacement = placeFloatingRect({ ...listOptions, obstacles: [] });
-		}
 		if (listPlacement.height < this.rowHeightPx + 2 || listPlacement.width < 80) {
 			this.rootEl.addClass("is-hidden");
-			setPlacedSuggestRect(this.view, null);
+			suggestPlacement.set(this.view, null);
 			return;
 		}
 		this.statusBarEl.toggleClass("is-hidden", listPlacement.height < minimum);
@@ -894,7 +906,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			);
 			if (!detailPlacement) {
 				this.detailPanelEl.addClass("is-hidden");
-				setPlacedSuggestRect(this.view, listRect);
+				suggestPlacement.set(this.view, protectPreview ? null : listRect);
 				return;
 			}
 			this.detailPanelEl.style.left = `${detailPlacement.left}px`;
@@ -916,7 +928,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			combinedRect = unionRects(listRect, detailRect);
 		}
 
-		setPlacedSuggestRect(this.view, combinedRect);
+		suggestPlacement.set(this.view, protectPreview ? null : combinedRect);
 	}
 }
 

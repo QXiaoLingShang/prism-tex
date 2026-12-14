@@ -22,16 +22,15 @@ import {
 } from "../math/mathRenderer";
 import type { PrismTexSettings, ResolvedLocale } from "../settings";
 import {
-	collectMathObstacles,
 	getEditorViewportRect,
-	isNativeBlockMathPreviewVisible,
+	getNativeBlockPreview,
 	measureRangeRect,
 	placeFloatingRect,
 } from "./floatingLayout";
 import {
-	getPlacedSuggestRect,
+	previewPlacement,
 	registerPopupPeek,
-	registerPreviewRefreshListener,
+	suggestPlacement,
 } from "./floatingRegistry";
 
 export const refreshPreviewEffect = StateEffect.define<null>();
@@ -137,7 +136,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 		this.view.scrollDOM.addEventListener("scroll", this.onViewportChange, { passive: true });
 		this.ownerWin.addEventListener("resize", this.onViewportChange, { passive: true });
-		registerPreviewRefreshListener(this.view, () => {
+		suggestPlacement.listen(this.view, () => {
 			this.scheduleLayout();
 		});
 
@@ -164,7 +163,8 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		}
 		this.view.scrollDOM.removeEventListener("scroll", this.onViewportChange);
 		this.ownerWin.removeEventListener("resize", this.onViewportChange);
-		registerPreviewRefreshListener(this.view, null);
+		suggestPlacement.listen(this.view, null);
+		previewPlacement.set(this.view, null);
 		this.cardEl.remove();
 	}
 
@@ -198,9 +198,14 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		this.scheduleLayout();
 	}
 
+	private hideCard(): void {
+		this.cardEl.addClass("is-hidden");
+		previewPlacement.set(this.view, null);
+	}
+
 	private hide(): void {
 		this.isVisible = false;
-		this.cardEl.addClass("is-hidden");
+		this.hideCard();
 	}
 
 	private async renderContent(
@@ -279,44 +284,41 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 		const scrollerRect = this.view.scrollDOM.getBoundingClientRect();
 		if (scrollerRect.width < 40 || scrollerRect.height < 40) {
-			this.cardEl.addClass("is-hidden");
+			this.hideCard();
 			return;
 		}
 
-		const rangeRect = measureRangeRect(this.view, mathCtx.from, mathCtx.to);
+		const rangeRect = measureRangeRect(
+			this.view, mathCtx.from, mathCtx.closed ? mathCtx.to : mathCtx.contentTo,
+		);
 		if (!rangeRect) {
-			this.cardEl.addClass("is-hidden");
+			this.hideCard();
 			return;
 		}
 
 		if (rangeRect.bottom < scrollerRect.top || rangeRect.top > scrollerRect.bottom) {
-			this.cardEl.addClass("is-hidden");
+			this.hideCard();
 			return;
 		}
 
 		const settings = this.view.state.facet(previewConfigFacet).getSettings();
-		if (
-			mathCtx.type === "display" &&
-			mathCtx.closed &&
-			settings.suppressDuplicateBlockPreview &&
-			isNativeBlockMathPreviewVisible(this.view, rangeRect)
-		) {
-			this.cardEl.addClass("is-hidden");
+		const native = settings.suppressDuplicateBlockPreview || settings.avoidMathBlocks
+			? getNativeBlockPreview(this.view, mathCtx)
+			: null;
+		if (native && settings.suppressDuplicateBlockPreview) {
+			this.hideCard();
 			return;
 		}
 
 		this.cardEl.removeClass("is-hidden");
 
 		const viewport = getEditorViewportRect(this.view, 10);
-		const suggestRect = getPlacedSuggestRect(this.view);
-		const obstacles = collectMathObstacles(this.view, settings.avoidMathBlocks);
-		if (suggestRect) {
-			obstacles.push(suggestRect);
-		}
+		const obstacle = settings.avoidMathBlocks ? native : suggestPlacement.get(this.view);
+		const obstacles = obstacle ? [obstacle] : [];
 
 		const availableWidth = viewport.right - viewport.left;
 		if (availableWidth < 160) {
-			this.cardEl.addClass("is-hidden");
+			this.hideCard();
 			return;
 		}
 		this.cardEl.style.maxWidth = Math.min(520, availableWidth) + "px";
@@ -341,12 +343,13 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 		// Re-evaluate on the next layout, including when suggestions close.
 		if (placement.height < minHeight) {
-			this.cardEl.addClass("is-hidden");
+			this.hideCard();
 			return;
 		}
 		this.cardEl.style.left = `${placement.left}px`;
 		this.cardEl.style.top = `${placement.top}px`;
 		this.cardEl.style.maxHeight = `${placement.maxHeight}px`;
+		previewPlacement.set(this.view, settings.avoidMathBlocks ? this.cardEl.getBoundingClientRect() : null);
 	}
 }
 

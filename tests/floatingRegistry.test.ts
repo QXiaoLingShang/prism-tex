@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { EditorView } from "@codemirror/view";
-import { registerPopupPeek } from "../src/editor/floatingRegistry.ts";
+import { previewPlacement, registerPopupPeek, suggestPlacement } from "../src/editor/floatingRegistry.ts";
 
 test("Ctrl peek restores on release, chord, focus loss and disposal", () => {
 	const win = new EventTarget();
@@ -47,4 +47,21 @@ test("Ctrl peek restores on release, chord, focus loss and disposal", () => {
 	assert.ok(!hidden());
 	down("Control");
 	assert.equal(pending, undefined);
+});
+
+test("preview placement changes refresh only their own editor and clear when hidden", () => {
+	const first = {} as EditorView;
+	const second = {} as EditorView;
+	const rect = { left: 10, top: 10, right: 210, bottom: 80 };
+	let changes = 0;
+	previewPlacement.listen(first, () => changes++);
+	previewPlacement.set(first, rect);
+	previewPlacement.set(first, { ...rect });
+	assert.equal(changes, 1);
+	assert.equal(previewPlacement.get(second), null);
+	assert.equal(suggestPlacement.get(first), null);
+	previewPlacement.set(first, null);
+	assert.equal(changes, 2);
+	assert.equal(previewPlacement.get(first), null);
+	previewPlacement.listen(first, null);
 });

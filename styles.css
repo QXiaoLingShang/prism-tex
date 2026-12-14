@@ -1,3 +1,10 @@
+/* Keep floating controls interactive over the window's draggable tab strip. */
+.prismtex-preview-card,
+.prismtex-suggest-list-panel,
+.prismtex-suggest-detail-panel {
+	-webkit-app-region: no-drag;
+}
+
 /* Floating inline math live preview card */
 .prismtex-preview-card {
 	box-sizing: border-box;

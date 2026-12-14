@@ -1,3 +1,4 @@
+import type { MathContext } from "../math/mathContext";
 import type { EditorView } from "@codemirror/view";
 
 export interface Rect {
@@ -213,7 +214,9 @@ export function getEditorViewportRect(view: EditorView, margin = 8): Rect {
 	const winH = ownerWin.innerHeight;
 
 	const left = Math.max(margin, scrollerRect.left + margin);
-	const top = Math.max(margin, scrollerRect.top + margin);
+	// Fixed overlays may extend into the header, but not into the pane above.
+	const groupTop = view.dom.closest(".workspace-tabs")?.getBoundingClientRect().top ?? 0;
+	const top = Math.max(0, groupTop) + margin;
 	const right = Math.min(winW - margin, scrollerRect.right - margin);
 	const bottom = Math.min(winH - margin, scrollerRect.bottom - margin);
 
@@ -226,55 +229,58 @@ export function getEditorViewportRect(view: EditorView, margin = 8): Rect {
 }
 
 /**
- * Collects bounding rectangles of Obsidian's rendered block-math / embed widgets
- * currently visible in the editor so floating popups avoid occluding them.
+ * In Live Preview, CodeMirror attaches the editing widget directly after
+ * the closing $$ delimiter. A neighbouring formula has a different offset.
  */
-export function collectMathObstacles(view: EditorView, enabled: boolean): Rect[] {
-	if (!enabled) {
-		return [];
+export function getNativeBlockPreview(
+	view: EditorView,
+	math: MathContext | undefined,
+): Rect | null {
+	if (
+		math?.type !== "display" ||
+		!math.closed ||
+		!view.dom.closest(".markdown-source-view.is-live-preview")
+	) {
+		return null;
 	}
-	const obstacles: Rect[] = [];
-	const nodes = view.dom.querySelectorAll(
-		".cm-embed-block.cm-math, .math-block, mjx-container[display='true']",
+	const widgets = view.contentDOM.querySelectorAll(
+		".math-block, .cm-embed-block.cm-math, .cm-embed-block mjx-container[display='true']",
 	);
-
-	for (const el of Array.from(nodes)) {
-		const rect = el.getBoundingClientRect();
-		if (rect.width < 12 || rect.height < 12) {
+	for (const widget of Array.from(widgets)) {
+		if (view.posAtDOM(widget) !== math.to) {
 			continue;
 		}
-		obstacles.push({
-			left: rect.left,
-			top: rect.top,
-			right: rect.right,
-			bottom: rect.bottom,
-		});
+		const rect = widget.getBoundingClientRect();
+		if (rect.width >= 10 && rect.height >= 10 &&
+			rectOverlapArea(rect, view.scrollDOM.getBoundingClientRect()) > 0) {
+			return rect;
+		}
 	}
-
-	return obstacles;
+	return null;
 }
 
-/**
- * Checks whether Obsidian Live Preview is currently rendering a native block-math
- * preview adjacent to the active `$$...$$` range.
- */
-export function isNativeBlockMathPreviewVisible(view: EditorView, rangeRect: Rect | null): boolean {
-	if (!view.dom.closest(".markdown-source-view.is-live-preview")) {
-		return false;
+/** If the cursor is near the edge, stack suggestions beyond the active preview. */
+export function placeSuggestionList(
+	options: PlaceFloatingOptions,
+	rowHeight: number,
+): FloatingPlacement {
+	const direct = placeFloatingRect(options);
+	const { obstacles, anchor } = options;
+	if (!obstacles.length || direct.height >= rowHeight) {
+		return direct;
 	}
-	if (!rangeRect) {
-		return false;
+	const stacked = placeFloatingRect({
+		...options,
+		anchor: {
+			...anchor,
+			top: Math.min(anchor.top, ...obstacles.map((rect) => rect.top)),
+			bottom: Math.max(anchor.bottom, ...obstacles.map((rect) => rect.bottom)),
+		},
+		obstacles: [],
+	});
+	if (stacked.height >= rowHeight) {
+		return stacked;
 	}
-	const widgets = view.dom.querySelectorAll(".cm-embed-block.cm-math, .cm-embed-block mjx-container");
-	for (const widget of Array.from(widgets)) {
-		const rect = widget.getBoundingClientRect();
-		if (rect.height < 10 || rect.width < 10) {
-			continue;
-		}
-		const verticalDist = Math.max(0, rect.top - rangeRect.bottom, rangeRect.top - rect.bottom);
-		if (verticalDist < 120) {
-			return true;
-		}
-	}
-	return false;
+	// Extremely short panes still need one visible row for keyboard selection.
+	return placeFloatingRect({ ...options, obstacles: [], desiredHeight: rowHeight });
 }

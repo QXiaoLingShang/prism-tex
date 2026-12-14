@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { EditorView } from "@codemirror/view";
+import { detectMathContext } from "../src/math/mathContext.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import {
-	collectMathObstacles,
+	getEditorViewportRect,
+	getNativeBlockPreview,
+	placeSuggestionList,
 	placeDetailPanel,
 	placeFloatingRect,
 	rectOverlapArea,
@@ -11,6 +14,39 @@ import {
 } from "../src/editor/floatingLayout.ts";
 
 const VIEWPORT: Rect = { left: 20, top: 20, right: 1000, bottom: 720 };
+
+function viewportForPane(groupTop: number | null, editorTop: number): Rect {
+	const view = {
+		dom: {
+			ownerDocument: { defaultView: { innerWidth: 1200, innerHeight: 800 } },
+			closest: () => groupTop === null ? null : {
+				getBoundingClientRect: () => ({ top: groupTop }),
+			},
+		},
+		scrollDOM: {
+			getBoundingClientRect: () => ({ left: 300, top: editorTop, right: 1000, bottom: 780 }),
+		},
+	} as unknown as EditorView;
+	return getEditorViewportRect(view, 10);
+}
+
+test("the first line can use the header space above the editor for its preview", () => {
+	const viewport = viewportForPane(0, 78);
+	assert.deepEqual(viewport, { left: 310, top: 10, right: 990, bottom: 770 });
+	const preview = placeFloatingRect({
+		anchor: { left: 420, top: 94, right: 480, bottom: 115 },
+		desiredWidth: 200, desiredHeight: 66, viewport,
+		obstacles: [], preferredSide: "above",
+	});
+	assert.equal(preview.side, "above");
+	assert.equal(preview.top, 20);
+});
+
+test("the top limit respects stacked panes and the owning window", () => {
+	assert.equal(viewportForPane(400, 478).top, 410);
+	assert.equal(viewportForPane(-5, 73).top, 10);
+	assert.equal(viewportForPane(null, 78).top, 10);
+});
 
 test("places IntelliSense below cursor when clear", () => {
 	const anchor: Rect = { left: 200, top: 150, right: 208, bottom: 172 };
@@ -147,10 +183,8 @@ test("preview card centers on cursor and tracks cursor across wide formulas", ()
 	assert.equal(fallbackCentered.left, 340);
 });
 
-test("math block avoidance is opt-in and skips DOM measurements by default", () => {
+test("active preview protection remains opt-in", () => {
 	assert.equal(DEFAULT_SETTINGS.avoidMathBlocks, false);
-	const view = { dom: { querySelectorAll() { throw Error("unexpected scan"); } } };
-	assert.deepEqual(collectMathObstacles(view as unknown as EditorView, DEFAULT_SETTINGS.avoidMathBlocks), []);
 });
 
 test("shortens a long list and keeps its side as results narrow", () => {
@@ -198,4 +232,59 @@ test("the preview yields to the suggestion list even without math block avoidanc
 	assert.equal(preview.height, 72);
 	assert.equal(preview.top, VIEWPORT.top);
 	assert.equal(placeFloatingRect({ ...options, obstacles: [] }).side, "below");
+});
+
+test("only the active display formula owns the Live Preview widget at its closing delimiter", () => {
+	const doc = "$$a$$\n\n$$\nx = y\n$$\n\n$$b$$";
+	const math = detectMathContext(doc, doc.indexOf("x") + 1)!;
+	const rect = { left: 50, top: 260, right: 540, bottom: 315, width: 490, height: 55 };
+	const neighbor = { offset: math.to + 2, getBoundingClientRect() { throw Error("measured unrelated preview"); } };
+	const own = { offset: math.to, getBoundingClientRect: () => rect };
+	const nodes = [neighbor, own];
+	const view = {
+		dom: { closest: () => true },
+		contentDOM: { querySelectorAll: () => nodes },
+		posAtDOM: (node: typeof own) => node.offset,
+		scrollDOM: { getBoundingClientRect: () => VIEWPORT },
+	} as unknown as EditorView;
+	assert.equal(getNativeBlockPreview(view, math), rect);
+	nodes.pop();
+	assert.equal(getNativeBlockPreview(view, math), null);
+});
+
+test("skip native widget lookups for inline and unfinished display formulas", () => {
+	const view = {} as EditorView;
+	assert.equal(getNativeBlockPreview(view, detectMathContext("$x$", 2)!), null);
+	assert.equal(getNativeBlockPreview(view, detectMathContext("$$x", 3)!), null);
+});
+
+test("suggestions stack past the active preview at the top of the pane", () => {
+	const native = { left: 20, top: 68, right: 980, bottom: 138 };
+	const options = {
+		anchor: { left: 260, top: 32, right: 268, bottom: 54 },
+		desiredWidth: 360, desiredHeight: 250,
+		viewport: VIEWPORT, obstacles: [native], preferredSide: "below" as const,
+	};
+	const placed = placeSuggestionList(options, 26);
+	assert.ok(placed.top >= native.bottom);
+	assert.equal(placed.height, 250);
+	const atBottom = placeSuggestionList({
+		...options,
+		anchor: { left: 260, top: 680, right: 268, bottom: 700 },
+		obstacles: [{ left: 200, top: 590, right: 530, bottom: 672 }],
+	}, 26);
+	assert.ok(atBottom.top + atBottom.height <= 590);
+	assert.equal(atBottom.height, 250);
+});
+
+test("the list clears a card above and a native preview below by moving beyond them", () => {
+	const card = { left: 210, top: 225, right: 520, bottom: 300 };
+	const native = { left: 20, top: 336, right: 980, bottom: 390 };
+	const list = placeSuggestionList({
+		anchor: { left: 260, top: 308, right: 268, bottom: 330 },
+		desiredWidth: 360, desiredHeight: 250,
+		viewport: VIEWPORT, obstacles: [card, native], preferredSide: "below",
+	}, 26);
+	assert.ok(list.top >= native.bottom);
+	assert.equal(list.height, 250);
 });

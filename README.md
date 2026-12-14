@@ -28,7 +28,7 @@
 - **Autocomplete** for LaTeX commands, aliases and environments.
 - **MathJax previews** for selected commands and unfinished inline equations.
 - **Tab stops** in built-in and custom snippets.
-- **Math block avoidance** for suggestions and live previews (off by default).
+- **Preview avoidance** keeps suggestions clear of the active formula's preview (off by default).
 
 ## Installation
 
