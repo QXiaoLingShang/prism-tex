@@ -14,6 +14,7 @@ import type { LanguageSetting, PreviewPosition, PrismTexSettings } from "./setti
 type SettingKey = keyof PrismTexSettings;
 
 type BooleanSettingKey =
+	| "avoidMathBlocks"
 	| "enableInlinePreview"
 	| "previewUnclosedMath"
 	| "previewBlockMath"
@@ -26,6 +27,7 @@ type BooleanSettingKey =
 	| "enableTabStops";
 
 const BOOLEAN_KEYS = new Set<BooleanSettingKey>([
+	"avoidMathBlocks",
 	"enableInlinePreview",
 	"previewUnclosedMath",
 	"previewBlockMath",
@@ -146,6 +148,11 @@ export class PrismTexSettingTab extends PluginSettingTab {
 								ja: s.languageJa,
 							},
 						},
+					},
+					{
+						name: s.avoidMathBlocksName,
+						desc: s.avoidMathBlocksDesc,
+						control: { type: "toggle", key: "avoidMathBlocks" },
 					},
 				],
 			},

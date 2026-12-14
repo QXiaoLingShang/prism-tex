@@ -30,8 +30,6 @@ export interface PlaceFloatingOptions {
 	horizontalAlign?: "start" | "center";
 	/** Optional focal X coordinate (e.g. cursor center) used when `horizontalAlign === "center"`. */
 	targetCenterX?: number;
-	/** Optional focal Y coordinate (e.g. cursor center) used for lateral fallback alignment. */
-	targetCenterY?: number;
 	gap?: number;
 	/** Margin around anchor & obstacles to keep breathing room. */
 	obstaclePadding?: number;
@@ -54,18 +52,6 @@ export function rectOverlapArea(a: Rect, b: Rect): number {
 	return x * y;
 }
 
-function expandRect(r: Rect, pad: number): Rect {
-	if (pad <= 0) {
-		return r;
-	}
-	return {
-		left: r.left - pad,
-		top: r.top - pad,
-		right: r.right + pad,
-		bottom: r.bottom + pad,
-	};
-}
-
 function clamp(val: number, min: number, max: number): number {
 	if (max < min) {
 		return min;
@@ -73,211 +59,55 @@ function clamp(val: number, min: number, max: number): number {
 	return Math.min(Math.max(val, min), max);
 }
 
-function clippedArea(r: Rect, viewport: Rect): number {
-	const total = rectWidth(r) * rectHeight(r);
-	const inside = rectOverlapArea(r, viewport);
-	return Math.max(0, total - inside);
-}
-
-function anchorDistance(r: Rect, anchor: Rect): number {
-	const dx = Math.max(0, anchor.left - r.right, r.left - anchor.right);
-	const dy = Math.max(0, anchor.top - r.bottom, r.top - anchor.bottom);
-	return Math.hypot(dx, dy);
-}
-
 /**
- * Computes a collision-free floating rectangle around `anchor`, avoiding `anchor`,
- * all `obstacles` (e.g. Obsidian's rendered `$$...$$` widgets and sibling popups),
- * and viewport edges.
+ * Stay attached to the editing line. A short, scrollable list is preferable
+ * to a full-height list that moves across the editor as results change.
  */
 export function placeFloatingRect(options: PlaceFloatingOptions): FloatingPlacement {
 	const {
-		anchor,
-		desiredWidth,
-		desiredHeight,
-		minHeight = Math.min(desiredHeight, 110),
-		viewport,
-		obstacles,
-		preferredSide,
-		horizontalAlign = "start",
-		targetCenterX,
-		targetCenterY,
-		gap = 8,
-		obstaclePadding = 4,
+		anchor, desiredWidth, desiredHeight, viewport, obstacles, preferredSide,
+		minHeight = Math.min(desiredHeight, 110), gap = 8, obstaclePadding = 4,
 	} = options;
+	const width = Math.min(desiredWidth, rectWidth(viewport));
+	const center = options.targetCenterX ?? (anchor.left + anchor.right) / 2;
+	const left = clamp(
+		options.horizontalAlign === "center" ? center - width / 2 : anchor.left,
+		viewport.left, viewport.right - width,
+	);
+	const upperEdge = Math.min(anchor.top - gap, viewport.bottom);
+	const lowerEdge = Math.max(anchor.bottom + gap, viewport.top);
+	let above = upperEdge - viewport.top;
+	let below = viewport.bottom - lowerEdge;
 
-	const vpWidth = Math.max(120, rectWidth(viewport));
-	const vpHeight = Math.max(80, rectHeight(viewport));
-	const width = Math.min(desiredWidth, vpWidth);
-	const baseHeight = Math.min(desiredHeight, vpHeight);
-	const effectiveMinHeight = Math.min(minHeight, baseHeight);
-
-	const paddedAnchor = expandRect(anchor, 2);
-	const paddedObstacles = obstacles.map((o) => expandRect(o, obstaclePadding));
-
-	const focalCenterX = targetCenterX ?? (anchor.left + anchor.right) / 2;
-	const rawLeft =
-		horizontalAlign === "center"
-			? focalCenterX - width / 2
-			: anchor.left;
-	const defaultLeft = clamp(rawLeft, viewport.left, viewport.right - width);
-
-	interface Candidate {
-		rect: Rect;
-		side: PlacedSide;
-	}
-
-	const candidates: Candidate[] = [];
-
-	const addVerticalCandidate = (
-		left: number,
-		top: number,
-		height: number,
-		side: "above" | "below",
-	): void => {
-		const clampedTop = clamp(top, viewport.top, viewport.bottom - height);
-		candidates.push({
-			rect: {
-				left,
-				top: clampedTop,
-				right: left + width,
-				bottom: clampedTop + height,
-			},
-			side,
-		});
-	};
-
-	const tryHeights = (topAtBottomAlign: number | null, topAtTopAlign: number | null, side: "above" | "below"): void => {
-		const lefts = [defaultLeft];
-		for (const obs of paddedObstacles) {
-			if (obs.right + gap + width <= viewport.right) {
-				lefts.push(obs.right + gap);
-			}
-			if (obs.left - gap - width >= viewport.left) {
-				lefts.push(obs.left - gap - width);
-			}
+	// Only the nearest overlapping obstacle in each direction matters.
+	for (const rect of obstacles) {
+		if (rect.right + obstaclePadding <= left || rect.left - obstaclePadding >= left + width) {
+			continue;
 		}
-
-		for (const left of lefts) {
-			if (topAtBottomAlign !== null) {
-				const maxAvail = topAtBottomAlign - viewport.top;
-				const h = clamp(baseHeight, effectiveMinHeight, Math.max(effectiveMinHeight, maxAvail));
-				addVerticalCandidate(left, topAtBottomAlign - h, h, side);
-				if (h < baseHeight) {
-					addVerticalCandidate(left, topAtBottomAlign - baseHeight, baseHeight, side);
-				}
-			}
-			if (topAtTopAlign !== null) {
-				const maxAvail = viewport.bottom - topAtTopAlign;
-				const h = clamp(baseHeight, effectiveMinHeight, Math.max(effectiveMinHeight, maxAvail));
-				addVerticalCandidate(left, topAtTopAlign, h, side);
-				if (h < baseHeight) {
-					addVerticalCandidate(left, topAtTopAlign, baseHeight, side);
-				}
-			}
+		if (rect.top - obstaclePadding < upperEdge) {
+			above = Math.min(above, upperEdge - rect.bottom - obstaclePadding);
 		}
-	};
-
-	// 1. Directly above & directly below anchor.
-	tryHeights(anchor.top - gap, null, "above");
-	tryHeights(null, anchor.bottom + gap, "below");
-
-	// 2. Dodge obstacles by jumping above/below any obstacle near the anchor band.
-	for (const obs of paddedObstacles) {
-		tryHeights(obs.top - gap, null, "above");
-		tryHeights(null, obs.bottom + gap, "below");
-	}
-
-	// 3. Lateral placements (right / left of anchor) if vertical bands are heavily blocked by block math.
-	const rawLateralTop =
-		targetCenterY !== undefined ? targetCenterY - baseHeight / 2 : anchor.top;
-	const lateralTop = clamp(rawLateralTop, viewport.top, viewport.bottom - baseHeight);
-	if (anchor.right + gap + width <= viewport.right) {
-		candidates.push({
-			rect: {
-				left: anchor.right + gap,
-				top: lateralTop,
-				right: anchor.right + gap + width,
-				bottom: lateralTop + baseHeight,
-			},
-			side: "right",
-		});
-	}
-	if (anchor.left - gap - width >= viewport.left) {
-		candidates.push({
-			rect: {
-				left: anchor.left - gap - width,
-				top: lateralTop,
-				right: anchor.left - gap,
-				bottom: lateralTop + baseHeight,
-			},
-			side: "left",
-		});
-	}
-
-	let best: Candidate | null = null;
-	let bestScore = Number.POSITIVE_INFINITY;
-
-	for (const cand of candidates) {
-		const anchorHit = rectOverlapArea(cand.rect, paddedAnchor);
-		let obstacleHit = 0;
-		for (const obs of paddedObstacles) {
-			obstacleHit += rectOverlapArea(cand.rect, obs);
-		}
-		const clipped = clippedArea(cand.rect, viewport);
-		const heightLoss = Math.max(0, baseHeight - rectHeight(cand.rect));
-		const dist = anchorDistance(cand.rect, anchor);
-		const horizontalDrift = Math.abs(cand.rect.left - defaultLeft) * 0.2;
-		const sidePenalty =
-			cand.side === preferredSide
-				? 0
-				: cand.side === "above" || cand.side === "below"
-					? 24
-					: 90;
-
-		const score =
-			anchorHit * 10000 +
-			obstacleHit * 1500 +
-			clipped * 600 +
-			heightLoss * 2.5 +
-			dist +
-			horizontalDrift +
-			sidePenalty;
-
-		if (score < bestScore) {
-			bestScore = score;
-			best = cand;
+		if (rect.bottom + obstaclePadding > lowerEdge) {
+			below = Math.min(below, rect.top - obstaclePadding - lowerEdge);
 		}
 	}
-
-	if (!best) {
-		const fallbackTop = clamp(anchor.top - gap - baseHeight, viewport.top, viewport.bottom - baseHeight);
-		return {
-			left: defaultLeft,
-			top: fallbackTop,
-			width,
-			height: baseHeight,
-			maxHeight: baseHeight,
-			side: preferredSide,
-		};
-	}
-
-	const finalHeight = rectHeight(best.rect);
+	above = Math.max(0, Math.floor(above));
+	below = Math.max(0, Math.floor(below));
+	const useAbove = preferredSide === "above"
+		? above >= minHeight || above >= below
+		: below < minHeight && above > below;
+	const height = Math.min(desiredHeight, useAbove ? above : below);
 	return {
-		left: Math.round(best.rect.left),
-		top: Math.round(best.rect.top),
-		width: Math.round(rectWidth(best.rect)),
-		height: Math.round(finalHeight),
-		maxHeight: Math.round(finalHeight),
-		side: best.side,
+		left: Math.round(left),
+		top: Math.round(useAbove ? upperEdge - height : lowerEdge),
+		width: Math.floor(width),
+		height,
+		maxHeight: height,
+		side: useAbove ? "above" : "below",
 	};
 }
 
-/**
- * Places the VS Code-style detail/preview pane flush against `listRect` (-1px shared border),
- * following VS Code's `SuggestDetailsOverlay`: East -> West -> South/North,
- * top-aligned when the list is below the cursor and bottom-aligned when the list is above.
- */
+/** Keep details on the list's side of the cursor. Never clamp them over the list. */
 export function placeDetailPanel(
 	listRect: Rect,
 	desiredWidth: number,
@@ -285,82 +115,43 @@ export function placeDetailPanel(
 	viewport: Rect,
 	obstacles: Rect[],
 	preferAlignAtTop = true,
-): FloatingPlacement {
-	const width = Math.min(desiredWidth, Math.max(160, rectWidth(viewport) - 12));
-	const height = Math.min(desiredHeight, Math.max(100, rectHeight(viewport)));
-	const borderOverlap = 1;
-
-	const alignedTop = preferAlignAtTop
-		? clamp(listRect.top, viewport.top, viewport.bottom - height)
-		: clamp(listRect.bottom - height, viewport.top, viewport.bottom - height);
-
-	const eastRect: Rect = {
-		left: listRect.right - borderOverlap,
-		top: alignedTop,
-		right: listRect.right - borderOverlap + width,
-		bottom: alignedTop + height,
-	};
-	const westRect: Rect = {
-		left: listRect.left + borderOverlap - width,
-		top: alignedTop,
-		right: listRect.left + borderOverlap,
-		bottom: alignedTop + height,
-	};
-
-	const listWidth = Math.max(width, rectWidth(listRect));
-	const southTop = listRect.bottom - borderOverlap;
-	const southRect: Rect = {
-		left: clamp(listRect.left, viewport.left, viewport.right - listWidth),
-		top: southTop,
-		right: clamp(listRect.left, viewport.left, viewport.right - listWidth) + listWidth,
-		bottom: southTop + height,
-	};
-	const northTop = listRect.top + borderOverlap - height;
-	const northRect: Rect = {
-		left: clamp(listRect.left, viewport.left, viewport.right - listWidth),
-		top: northTop,
-		right: clamp(listRect.left, viewport.left, viewport.right - listWidth) + listWidth,
-		bottom: northTop + height,
-	};
-
-	const candidates: Array<{ rect: Rect; side: PlacedSide; orderPenalty: number }> = [
-		{ rect: eastRect, side: "right", orderPenalty: 0 },
-		{ rect: westRect, side: "left", orderPenalty: 12 },
-		preferAlignAtTop
-			? { rect: southRect, side: "below", orderPenalty: 35 }
-			: { rect: northRect, side: "above", orderPenalty: 35 },
-		preferAlignAtTop
-			? { rect: northRect, side: "above", orderPenalty: 55 }
-			: { rect: southRect, side: "below", orderPenalty: 55 },
+): FloatingPlacement | null {
+	const width = Math.min(desiredWidth, rectWidth(viewport));
+	const available = preferAlignAtTop
+		? viewport.bottom - listRect.top
+		: listRect.bottom - viewport.top;
+	const height = Math.min(desiredHeight, available);
+	const top = preferAlignAtTop ? listRect.top : listRect.bottom - height;
+	const stackedWidth = Math.max(width, rectWidth(listRect));
+	const stackedLeft = clamp(listRect.left, viewport.left, viewport.right - stackedWidth);
+	const stackedHeight = Math.min(desiredHeight, available - rectHeight(listRect) + 1);
+	const candidates: FloatingPlacement[] = [
+		{ side: "right", left: listRect.right - 1, top, width, height, maxHeight: height },
+		{ side: "left", left: listRect.left + 1 - width, top, width, height, maxHeight: height },
+		{
+			side: preferAlignAtTop ? "below" : "above",
+			left: stackedLeft,
+			top: preferAlignAtTop ? listRect.bottom - 1 : listRect.top + 1 - stackedHeight,
+			width: stackedWidth,
+			height: stackedHeight,
+			maxHeight: stackedHeight,
+		},
 	];
 
-	let best = candidates[0]!;
-	let bestScore = Number.POSITIVE_INFINITY;
-
-	for (const cand of candidates) {
-		const clipped = clippedArea(cand.rect, viewport);
-		let obsHit = 0;
-		for (const obs of obstacles) {
-			obsHit += rectOverlapArea(cand.rect, obs);
+	for (const candidate of candidates) {
+		if (candidate.height < 96 || candidate.left < viewport.left ||
+			candidate.left + candidate.width > viewport.right) {
+			continue;
 		}
-		const score = clipped * 1000 + obsHit * 800 + cand.orderPenalty;
-		if (score < bestScore) {
-			bestScore = score;
-			best = cand;
+		const rect = {
+			left: candidate.left, top: candidate.top,
+			right: candidate.left + candidate.width, bottom: candidate.top + candidate.height,
+		};
+		if (!obstacles.some((obs) => rectOverlapArea(rect, obs) > 0)) {
+			return candidate;
 		}
 	}
-
-	const clampedLeft = clamp(best.rect.left, viewport.left, viewport.right - rectWidth(best.rect));
-	const clampedTop = clamp(best.rect.top, viewport.top, viewport.bottom - rectHeight(best.rect));
-
-	return {
-		left: Math.round(clampedLeft),
-		top: Math.round(clampedTop),
-		width: Math.round(rectWidth(best.rect)),
-		height: Math.round(rectHeight(best.rect)),
-		maxHeight: Math.round(rectHeight(best.rect)),
-		side: best.side,
-	};
+	return null;
 }
 
 /**
@@ -429,8 +220,8 @@ export function getEditorViewportRect(view: EditorView, margin = 8): Rect {
 	return {
 		left,
 		top,
-		right: Math.max(left + 120, right),
-		bottom: Math.max(top + 80, bottom),
+		right: Math.max(left, right),
+		bottom: Math.max(top, bottom),
 	};
 }
 
@@ -438,18 +229,16 @@ export function getEditorViewportRect(view: EditorView, margin = 8): Rect {
  * Collects bounding rectangles of Obsidian's rendered block-math / embed widgets
  * currently visible in the editor so floating popups avoid occluding them.
  */
-export function collectMathObstacles(view: EditorView, extraObstacles: Rect[] = []): Rect[] {
-	const obstacles: Rect[] = [...extraObstacles];
-	const seen = new Set<Element>();
+export function collectMathObstacles(view: EditorView, enabled: boolean): Rect[] {
+	if (!enabled) {
+		return [];
+	}
+	const obstacles: Rect[] = [];
 	const nodes = view.dom.querySelectorAll(
-		".cm-embed-block.cm-math, .cm-embed-block, .math-block, mjx-container[display='true']",
+		".cm-embed-block.cm-math, .math-block, mjx-container[display='true']",
 	);
 
 	for (const el of Array.from(nodes)) {
-		if (seen.has(el)) {
-			continue;
-		}
-		seen.add(el);
 		const rect = el.getBoundingClientRect();
 		if (rect.width < 12 || rect.height < 12) {
 			continue;

@@ -18,6 +18,8 @@ export interface SettingsMessages {
 	headingPreview: string;
 	enableInlinePreviewName: string;
 	enableInlinePreviewDesc: string;
+	avoidMathBlocksName: string;
+	avoidMathBlocksDesc: string;
 	previewUnclosedName: string;
 	previewUnclosedDesc: string;
 	previewBlockName: string;

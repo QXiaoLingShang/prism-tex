@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { EditorView } from "@codemirror/view";
+import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import {
+	collectMathObstacles,
 	placeDetailPanel,
 	placeFloatingRect,
 	rectOverlapArea,
@@ -50,7 +53,7 @@ test("flips IntelliSense above cursor when native block-math preview occupies sp
 	assert.equal(rectOverlapArea(placedRect, anchor), 0);
 });
 
-test("preview card dodges both block-math obstacle and IntelliSense popup", () => {
+test("preview has no space when the block above and the menu below leave no gap", () => {
 	const formulaAnchor: Rect = { left: 180, top: 260, right: 320, bottom: 282 };
 	const blockMathAbove: Rect = { left: 160, top: 130, right: 620, bottom: 250 };
 	const suggestBelow: Rect = { left: 240, top: 290, right: 590, bottom: 510 };
@@ -66,30 +69,25 @@ test("preview card dodges both block-math obstacle and IntelliSense popup", () =
 		obstaclePadding: 6,
 	});
 
-	const placedRect: Rect = {
-		left: placed.left,
-		top: placed.top,
-		right: placed.left + placed.width,
-		bottom: placed.top + placed.height,
-	};
-	assert.equal(rectOverlapArea(placedRect, formulaAnchor), 0);
-	assert.equal(rectOverlapArea(placedRect, blockMathAbove), 0);
-	assert.equal(rectOverlapArea(placedRect, suggestBelow), 0);
+	assert.equal(placed.height, 0);
 });
 
 test("detail panel attaches flush right (-1px border) and flips left near right viewport edge", () => {
 	const leftList: Rect = { left: 120, top: 200, right: 460, bottom: 440 };
 	const rightSide = placeDetailPanel(leftList, 240, 200, VIEWPORT, [], true);
+	assert.ok(rightSide);
 	assert.equal(rightSide.side, "right");
 	assert.equal(rightSide.left, 459);
 	assert.equal(rightSide.top, 200);
 
 	const bottomAligned = placeDetailPanel(leftList, 240, 200, VIEWPORT, [], false);
+	assert.ok(bottomAligned);
 	assert.equal(bottomAligned.side, "right");
 	assert.equal(bottomAligned.top + bottomAligned.height, 440);
 
 	const edgeList: Rect = { left: 720, top: 200, right: 980, bottom: 440 };
 	const flipped = placeDetailPanel(edgeList, 240, 200, VIEWPORT, [], true);
+	assert.ok(flipped);
 	assert.equal(flipped.side, "left");
 	assert.equal(flipped.left + flipped.width, edgeList.left + 1);
 });
@@ -147,4 +145,57 @@ test("preview card centers on cursor and tracks cursor across wide formulas", ()
 	});
 	// Formula midpoint is 460 -> 460 - 120 = 340
 	assert.equal(fallbackCentered.left, 340);
+});
+
+test("math block avoidance is opt-in and skips DOM measurements by default", () => {
+	assert.equal(DEFAULT_SETTINGS.avoidMathBlocks, false);
+	const view = { dom: { querySelectorAll() { throw Error("unexpected scan"); } } };
+	assert.deepEqual(collectMathObstacles(view as unknown as EditorView, DEFAULT_SETTINGS.avoidMathBlocks), []);
+});
+
+test("shortens a long list and keeps its side as results narrow", () => {
+	for (const desiredHeight of [310, 54]) {
+		const options = {
+			anchor: { left: 200, top: 510, right: 208, bottom: 532 },
+			desiredWidth: 340, desiredHeight, minHeight: 120,
+			viewport: VIEWPORT, obstacles: [], preferredSide: "below" as const,
+		};
+		const below = placeFloatingRect(options);
+		assert.equal(below.side, "below");
+		assert.equal(below.top, 540);
+		assert.equal(below.height, Math.min(180, desiredHeight));
+
+		const above = placeFloatingRect({
+			...options, anchor: { left: 200, top: 630, right: 208, bottom: 652 },
+		});
+		assert.equal(above.side, "above");
+		assert.equal(above.top + above.height, 622);
+	}
+});
+
+test("narrow panes stack details away from the cursor or leave them out", () => {
+	const viewport = { left: 0, top: 0, right: 300, bottom: 480 };
+	const list = { left: 0, top: 128, right: 300, bottom: 320 };
+	const below = placeDetailPanel(list, 280, 200, viewport, [], true);
+	assert.ok(below);
+	assert.equal(below.top, list.bottom - 1);
+	assert.equal(below.top + below.height, viewport.bottom);
+	const above = placeDetailPanel(list, 280, 200, viewport, [], false);
+	assert.ok(above);
+	assert.equal(above.top + above.height, list.top + 1);
+	assert.equal(placeDetailPanel({ ...list, bottom: 440 }, 280, 200, viewport, [], true), null);
+});
+
+test("the preview yields to the suggestion list even without math block avoidance", () => {
+	const options = {
+		anchor: { left: 180, top: 100, right: 320, bottom: 122 },
+		desiredWidth: 260, desiredHeight: 84, minHeight: 64,
+		viewport: VIEWPORT, preferredSide: "below" as const,
+		obstacles: [{ left: 220, top: 126, right: 600, bottom: 342 }],
+	};
+	const preview = placeFloatingRect(options);
+	assert.equal(preview.side, "above");
+	assert.equal(preview.height, 72);
+	assert.equal(preview.top, VIEWPORT.top);
+	assert.equal(placeFloatingRect({ ...options, obstacles: [] }).side, "below");
 });

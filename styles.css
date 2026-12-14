@@ -1,5 +1,7 @@
 /* Floating inline math live preview card */
 .prismtex-preview-card {
+	box-sizing: border-box;
+	overflow: auto;
 	position: fixed;
 	z-index: calc(var(--layer-popover, 30) + 12);
 	background-color: var(--background-primary);
@@ -108,6 +110,7 @@
 
 .prismtex-suggest-list-panel,
 .prismtex-suggest-detail-panel {
+	box-sizing: border-box;
 	position: fixed;
 	pointer-events: auto;
 	background-color: var(--background-secondary, var(--background-primary));
@@ -449,9 +452,15 @@
 	font-size: var(--font-ui-small, 12px);
 }
 
+.prismtex-preview-card.prismtex-peeking,
+.prismtex-suggest-root.prismtex-peeking {
+	visibility: hidden;
+}
+
 /* Shared visibility helper (placed after component display rules to avoid !important) */
 .prismtex-preview-card.is-hidden,
 .prismtex-suggest-root.is-hidden,
+.prismtex-suggest-root .prismtex-suggest-status-bar.is-hidden,
 .prismtex-suggest-root .prismtex-suggest-detail-panel.is-hidden {
 	display: none;
 }

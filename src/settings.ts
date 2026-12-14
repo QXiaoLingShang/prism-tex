@@ -5,6 +5,7 @@ export type PreviewPosition = "above" | "below";
 
 export interface PrismTexSettings {
 	language: LanguageSetting;
+	avoidMathBlocks: boolean;
 	enableInlinePreview: boolean;
 	previewUnclosedMath: boolean;
 	previewBlockMath: boolean;
@@ -22,6 +23,7 @@ export interface PrismTexSettings {
 
 export const DEFAULT_SETTINGS: PrismTexSettings = {
 	language: "auto",
+	avoidMathBlocks: false,
 	enableInlinePreview: true,
 	previewUnclosedMath: true,
 	previewBlockMath: false,

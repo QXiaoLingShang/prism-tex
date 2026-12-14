@@ -30,6 +30,7 @@ import {
 } from "./floatingLayout";
 import {
 	getPlacedSuggestRect,
+	registerPopupPeek,
 	registerPreviewRefreshListener,
 } from "./floatingRegistry";
 
@@ -95,6 +96,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 	private rafId: number | null = null;
 	private destroyed = false;
 	private ownerWin: Window;
+	private unregisterPeek: () => void;
 
 	private onViewportChange = (): void => {
 		this.scheduleLayout();
@@ -104,6 +106,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		const ownerDoc = this.view.dom.ownerDocument;
 		this.ownerWin = ownerDoc.defaultView ?? window;
 		this.cardEl = ownerDoc.body.createDiv({ cls: "prismtex-preview-card is-hidden" });
+		this.unregisterPeek = registerPopupPeek(view, this.cardEl);
 		this.cardEl.addEventListener("mousedown", (evt) => {
 			evt.preventDefault();
 		});
@@ -146,6 +149,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 			update.docChanged ||
 			update.selectionSet ||
 			update.viewportChanged ||
+			update.geometryChanged ||
 			update.transactions.some((tr) => tr.effects.length > 0)
 		) {
 			this.sync();
@@ -154,8 +158,9 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 	destroy(): void {
 		this.destroyed = true;
+		this.unregisterPeek();
 		if (this.rafId !== null) {
-			window.cancelAnimationFrame(this.rafId);
+			this.ownerWin.cancelAnimationFrame(this.rafId);
 		}
 		this.view.scrollDOM.removeEventListener("scroll", this.onViewportChange);
 		this.ownerWin.removeEventListener("resize", this.onViewportChange);
@@ -256,7 +261,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		if (this.rafId !== null) {
 			return;
 		}
-		this.rafId = window.requestAnimationFrame(() => {
+		this.rafId = this.ownerWin.requestAnimationFrame(() => {
 			this.rafId = null;
 			this.applyLayout();
 		});
@@ -280,6 +285,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 		const rangeRect = measureRangeRect(this.view, mathCtx.from, mathCtx.to);
 		if (!rangeRect) {
+			this.cardEl.addClass("is-hidden");
 			return;
 		}
 
@@ -303,41 +309,44 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 		const viewport = getEditorViewportRect(this.view, 10);
 		const suggestRect = getPlacedSuggestRect(this.view);
-		const obstacles = collectMathObstacles(
-			this.view,
-			suggestRect ? [suggestRect] : [],
-		);
+		const obstacles = collectMathObstacles(this.view, settings.avoidMathBlocks);
+		if (suggestRect) {
+			obstacles.push(suggestRect);
+		}
 
-		const measuredWidth = Math.max(160, Math.min(520, this.cardEl.offsetWidth || 240));
-		const measuredHeight = Math.max(64, Math.min(260, this.cardEl.offsetHeight || 88));
-
-		const cursorHead = this.view.state.selection.main.head;
-		const cursorCoords = this.view.coordsAtPos(cursorHead);
-		const targetCenterX = cursorCoords
-			? (cursorCoords.left + cursorCoords.right) / 2
-			: undefined;
-		const targetCenterY = cursorCoords
-			? (cursorCoords.top + cursorCoords.bottom) / 2
-			: undefined;
-
+		const availableWidth = viewport.right - viewport.left;
+		if (availableWidth < 160) {
+			this.cardEl.addClass("is-hidden");
+			return;
+		}
+		this.cardEl.style.maxWidth = Math.min(520, availableWidth) + "px";
+		this.cardEl.style.maxHeight = "";
+		const measuredWidth = this.cardEl.offsetWidth;
+		const measuredHeight = Math.min(260, this.cardEl.offsetHeight);
+		const cursor = this.view.coordsAtPos(this.view.state.selection.main.head);
+		const minHeight = Math.min(80, measuredHeight);
 		const placement = placeFloatingRect({
 			anchor: rangeRect,
 			desiredWidth: measuredWidth,
 			desiredHeight: measuredHeight,
-			minHeight: 60,
+			minHeight,
 			viewport,
 			obstacles,
 			preferredSide: settings.previewPosition,
 			horizontalAlign: "center",
-			targetCenterX,
-			targetCenterY,
+			targetCenterX: cursor ? (cursor.left + cursor.right) / 2 : undefined,
 			gap: 8,
 			obstaclePadding: 8,
 		});
 
+		// Re-evaluate on the next layout, including when suggestions close.
+		if (placement.height < minHeight) {
+			this.cardEl.addClass("is-hidden");
+			return;
+		}
 		this.cardEl.style.left = `${placement.left}px`;
 		this.cardEl.style.top = `${placement.top}px`;
-		this.cardEl.style.maxHeight = `${Math.max(80, viewport.bottom - viewport.top)}px`;
+		this.cardEl.style.maxHeight = `${placement.maxHeight}px`;
 	}
 }
 

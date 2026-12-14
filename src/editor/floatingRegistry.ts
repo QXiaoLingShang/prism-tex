@@ -49,3 +49,43 @@ export function registerPreviewRefreshListener(
 	const entry = getOrCreateEntry(view);
 	entry.previewRefreshListener = listener;
 }
+
+/** Hold Ctrl alone to read behind an overlay without closing the completion session. */
+export function registerPopupPeek(view: EditorView, popup: HTMLElement): () => void {
+	const win = view.dom.ownerDocument.defaultView ?? window;
+	let timer: number | undefined;
+	function restore(): void {
+		if (timer === undefined) {
+			return;
+		}
+		win.clearTimeout(timer);
+		timer = undefined;
+		popup.removeClass("prismtex-peeking");
+	}
+	function onKeyDown(event: KeyboardEvent): void {
+		if (event.key !== "Control" || event.altKey || event.shiftKey || event.metaKey) {
+			restore();
+			return;
+		}
+		if (event.repeat || timer !== undefined || popup.hasClass("is-hidden")) {
+			return;
+		}
+		timer = win.setTimeout(() => popup.addClass("prismtex-peeking"), 200);
+	}
+	function onKeyUp(event: KeyboardEvent): void {
+		if (event.key === "Control") {
+			restore();
+		}
+	}
+	view.contentDOM.addEventListener("keydown", onKeyDown, true);
+	view.contentDOM.addEventListener("blur", restore);
+	win.addEventListener("keyup", onKeyUp, true);
+	win.addEventListener("blur", restore);
+	return () => {
+		restore();
+		view.contentDOM.removeEventListener("keydown", onKeyDown, true);
+		view.contentDOM.removeEventListener("blur", restore);
+		win.removeEventListener("keyup", onKeyUp, true);
+		win.removeEventListener("blur", restore);
+	};
+}

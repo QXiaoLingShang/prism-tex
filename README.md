@@ -28,7 +28,7 @@
 - **Autocomplete** for LaTeX commands, aliases and environments.
 - **MathJax previews** for selected commands and unfinished inline equations.
 - **Tab stops** in built-in and custom snippets.
-- **Adaptive positioning** to avoid covering rendered math blocks.
+- **Math block avoidance** for suggestions and live previews (off by default).
 
 ## Installation
 
@@ -58,6 +58,7 @@ Reload Obsidian and enable **PrismTeX** in **Settings → Community plugins**.
 | `Tab` or `Enter` | Accept the selected suggestion |
 | `Tab` / `Shift+Tab` | Move to the next or previous placeholder |
 | `Ctrl+I` (`Cmd+I` on macOS) | Toggle the detail pane |
+| Hold `Ctrl` | Temporarily hide popups without losing the selected suggestion |
 | `Esc` | Dismiss suggestions or exit snippet navigation |
 
 ## Custom snippets
