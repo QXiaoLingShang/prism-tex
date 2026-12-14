@@ -296,6 +296,46 @@ function detectInlineMathOnLine(
 	return null;
 }
 
+/** Match only complete tokens. Text and environment names are literal arguments. */
+export function matchBareToken(
+	doc: string,
+	cursor: number,
+	math: MathContext,
+): CompletionTriggerMatch | null {
+	if (/^[\p{L}\p{N}]/u.test(doc.slice(cursor, cursor + 2))) {
+		return null;
+	}
+	const before = doc.slice(math.contentFrom, cursor);
+	const match = /(?:^|[^\p{L}\p{N}\\@])([a-zA-Z]{2,}(?:\d+(?:[xX*]\d*)?)?|@[a-zA-Z])$/u.exec(before);
+	const query = match?.[1];
+	if (!query || (/\d/.test(query) && !parseGridQuery(query))) {
+		return null;
+	}
+
+	let depth = 0;
+	let literalDepth = 0;
+	for (const token of before.matchAll(/\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|ref|url)\s*\{|\\.|%[^\n]*|[{}]/g)) {
+		const part = token[0];
+		if (part.startsWith("%") && token.index + part.length === before.length) {
+			return null;
+		}
+		if (part === "}") {
+			if (depth === literalDepth) {
+				literalDepth = 0;
+			}
+			depth = Math.max(0, depth - 1);
+		} else if (part === "{" || (part.length > 2 && part.startsWith("\\") && part.endsWith("{"))) {
+			depth++;
+			if (!literalDepth && part !== "{") {
+				literalDepth = depth;
+			}
+		}
+	}
+	return literalDepth ? null : {
+		mode: "bare", query, replaceFrom: cursor - query.length, replaceTo: cursor,
+	};
+}
+
 /**
  * Extracts a LaTeX completion trigger (`\cmd`, `\begin{env`, or bare word) before the cursor
  * within the active math context.
@@ -349,19 +389,8 @@ export function matchCompletionTrigger(
 		}
 	}
 
-	// 3. Optional bare-word trigger inside math (when enabled by user)
 	if (!triggerOnBackslashOnly) {
-		const bareMatch = /(?:^|[^a-zA-Z\\])([a-zA-Z]{2,})$/.exec(beforeCursor);
-		if (bareMatch?.[1]) {
-			const word = bareMatch[1];
-			return {
-				mode: "bare",
-				query: word,
-				replaceFrom: cursorOffset - word.length,
-				replaceTo: cursorOffset,
-			};
-		}
+		return matchBareToken(doc, cursorOffset, mathCtx);
 	}
-
 	return null;
 }

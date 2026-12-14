@@ -23,6 +23,7 @@ type BooleanSettingKey =
 	| "triggerOnBackslashOnly"
 	| "showDetailPanel"
 	| "enableGhostText"
+	| "enableQuickInput"
 	| "tabToAccept"
 	| "enableTabStops";
 
@@ -36,6 +37,7 @@ const BOOLEAN_KEYS = new Set<BooleanSettingKey>([
 	"triggerOnBackslashOnly",
 	"showDetailPanel",
 	"enableGhostText",
+	"enableQuickInput",
 	"tabToAccept",
 	"enableTabStops",
 ]);
@@ -224,6 +226,11 @@ export class PrismTexSettingTab extends PluginSettingTab {
 						name: s.tabToAcceptName,
 						desc: s.tabToAcceptDesc,
 						control: { type: "toggle", key: "tabToAccept" },
+					},
+					{
+						name: s.enableQuickInputName,
+						desc: s.enableQuickInputDesc,
+						control: { type: "toggle", key: "enableQuickInput" },
 					},
 					{
 						name: s.enableTabStopsName,

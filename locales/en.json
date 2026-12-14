@@ -57,6 +57,8 @@
 			"showDetailPanelDesc": "Display a dedicated rendered preview, snippet structure, and description beside the selected item.",
 			"enableGhostTextName": "Enable inline ghost text",
 			"enableGhostTextDesc": "Show dimmed inline completion suffix after the cursor and accept with Tab.",
+			"enableQuickInputName": "Expand shortcuts with Tab",
+			"enableQuickInputDesc": "In math, type ff, sq, alpha or bmat2x3 and press Tab to expand without a backslash.",
 			"tabToAcceptName": "Accept suggestion with Tab",
 			"tabToAcceptDesc": "Press Tab (or Enter / mouse click) to insert the highlighted item when IntelliSense is open.",
 			"enableTabStopsName": "Enable Tab-stop placeholder navigation",

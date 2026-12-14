@@ -25,6 +25,7 @@ import { getEntryDescription, getMessages, translateCategory } from "../i18n";
 import {
 	detectMathContext,
 	matchCompletionTrigger,
+	matchBareToken,
 	type CompletionTriggerMatch,
 	type MathContext,
 } from "../math/mathContext";
@@ -176,7 +177,7 @@ function computeSuggestState(
 	}
 
 	const sel = state.selection.main;
-	if (!sel.empty) {
+	if (!sel.empty || state.selection.ranges.length !== 1) {
 		return {
 			open: false,
 			manual: false,
@@ -260,7 +261,9 @@ function computeSuggestState(
 		};
 	}
 
-	const prevSelectedId = prev.open ? prev.items[prev.selectedIndex]?.entry.id : undefined;
+	const sameQuery = prev.open && prev.trigger?.mode === trigger.mode &&
+		prev.trigger.query === trigger.query && prev.trigger.replaceFrom === trigger.replaceFrom;
+	const prevSelectedId = sameQuery ? prev.items[prev.selectedIndex]?.entry.id : undefined;
 	const preservedIndex = prevSelectedId
 		? items.findIndex((it) => it.entry.id === prevSelectedId)
 		: -1;
@@ -410,6 +413,31 @@ export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
 	);
 	view.dispatch({ effects: dismissSuggestEffect.of(-1) });
 	view.focus();
+	return true;
+}
+
+function expandQuickInput(view: EditorView): boolean {
+	const { state } = view;
+	const cfg = state.facet(suggestConfigFacet);
+	const settings = cfg.getSettings();
+	const { head, empty } = state.selection.main;
+	if (!settings.enableQuickInput || !empty || state.selection.ranges.length !== 1 ||
+		state.field(vscodeSuggestField).dismissedCursor === head) {
+		return false;
+	}
+	const doc = state.doc.toString();
+	const math = detectMathContext(doc, head);
+	const token = math && matchBareToken(doc, head, math);
+	if (!math || !token) {
+		return false;
+	}
+	const entry = cfg.catalog.quickEntry(token.query);
+	if (!entry) {
+		return false;
+	}
+	applySnippetToView(view, token.replaceFrom, head,
+		insertionTemplate(entry, math.type === "inline"), settings.enableTabStops);
+	view.dispatch({ effects: dismissSuggestEffect.of(-1) });
 	return true;
 }
 
@@ -977,10 +1005,12 @@ export function createVscodeSuggestExtension(config: SuggestEnvConfig): Extensio
 					key: "Tab",
 					run: (view) => {
 						const cfg = view.state.facet(suggestConfigFacet);
-						if (!cfg.getSettings().tabToAccept) {
+						if (view.composing) {
 							return false;
 						}
-						return acceptSuggestEntry(view);
+						return isVscodeSuggestOpen(view.state)
+							? cfg.getSettings().tabToAccept && acceptSuggestEntry(view)
+							: expandQuickInput(view);
 					},
 				},
 				{

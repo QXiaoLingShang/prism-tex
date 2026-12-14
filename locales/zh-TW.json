@@ -57,6 +57,8 @@
 			"showDetailPanelDesc": "高亮或滑鼠懸停候選項時，在側邊展示渲染效果、範本結構與說明。",
 			"enableGhostTextName": "開啟行內幽靈提示 (Ghost Text)",
 			"enableGhostTextDesc": "在游標後方以淡色顯示首選項補全後綴，按 Tab 直接採納。",
+			"enableQuickInputName": "按 Tab 展開短碼",
+			"enableQuickInputDesc": "在公式內輸入 ff、sq、alpha 或 bmat2x3 後按 Tab 展開，無需反斜線。",
 			"tabToAcceptName": "支援 Tab 鍵確認補全",
 			"tabToAcceptDesc": "補全彈窗開啟時，按 Tab（或 Enter / 滑鼠點擊）插入目前高亮項。",
 			"enableTabStopsName": "支援佔位符 Tab 跳轉",

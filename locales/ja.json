@@ -57,6 +57,8 @@
 			"showDetailPanelDesc": "選択・ホバー中の候補の数式レンダリング、展開テンプレート、説明を横に表示します。",
 			"enableGhostTextName": "インラインゴーストテキストを表示",
 			"enableGhostTextDesc": "カーソル直後に最上位候補の補完サフィックスを薄く表示し、Tab で確定します。",
+			"enableQuickInputName": "Tab で短縮入力を展開",
+			"enableQuickInputDesc": "数式内で ff、sq、alpha、bmat2x3 などを入力し、Tab キーで展開します。バックスラッシュは不要です。",
 			"tabToAcceptName": "Tab キーで補完を確定",
 			"tabToAcceptDesc": "ポップアップ表示中に Tab（または Enter / クリック）で選択項目を挿入します。",
 			"enableTabStopsName": "プレースホルダー Tab ジャンプ",

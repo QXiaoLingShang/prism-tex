@@ -15,6 +15,7 @@ export interface PrismTexSettings {
 	triggerOnBackslashOnly: boolean;
 	showDetailPanel: boolean;
 	enableGhostText: boolean;
+	enableQuickInput: boolean;
 	tabToAccept: boolean;
 	enableTabStops: boolean;
 	maxSuggestions: number;
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: PrismTexSettings = {
 	triggerOnBackslashOnly: true,
 	showDetailPanel: true,
 	enableGhostText: true,
+	enableQuickInput: true,
 	tabToAccept: true,
 	enableTabStops: true,
 	maxSuggestions: 30,

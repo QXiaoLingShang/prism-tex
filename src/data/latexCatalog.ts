@@ -52,7 +52,7 @@ export function parseCustomCommands(raw: string): LatexEntry[] {
 		const label = trigger.startsWith("\\") ? trigger : `\\${trigger}`;
 		const preview = insert
 			.replace(/\$\{\d+:([^}]*)\}/g, "$1")
-			.replace(/\$\d+/g, "x");
+			.replace(/\$(\d+)/g, (_, n) => n === "0" ? "" : "x");
 
 		entries.push({
 			id: `custom-${idx}-${label}`,
@@ -68,6 +68,13 @@ export function parseCustomCommands(raw: string): LatexEntry[] {
 
 	return entries;
 }
+
+// Only explicit shortcuts and exact command names can expand without a menu.
+const shortcuts = new Map(Object.entries({
+	ff: "frac", fr: "frac", df: "dfrac", tf: "tfrac", sq: "sqrt",
+	bin: "binom", bb: "mathbb", bf: "mathbf", cal: "mathcal", rm: "mathrm",
+	oo: "infty", "@a": "alpha", "@b": "beta", "@g": "gamma", "@t": "theta", "@p": "pi",
+}));
 
 function getMatchName(entry: LatexEntry): string {
 	if (entry.mode === "env") {
@@ -190,6 +197,12 @@ export class LatexCatalog {
 		return 0;
 	}
 
+	quickEntry(query: string): LatexEntry | undefined {
+		const entry = this.search("bare", query, 1)[0];
+		return entry && (getMatchName(entry) === query || shortcuts.get(query) === entry.id)
+			? entry : undefined;
+	}
+
 	search(mode: CompletionMode, rawQuery: string, limit = 25): LatexEntry[] {
 		return this.searchWithMatches(mode, rawQuery, limit).map((r) => r.entry);
 	}
@@ -222,8 +235,10 @@ export class LatexCatalog {
 			let matchScore = 0;
 			let matchIndices: number[] = [];
 
-			if (lowerName === q) {
-				matchScore = 400;
+			if (entry.id === shortcuts.get(rawQuery)) {
+				matchScore = 490;
+			} else if (lowerName === q) {
+				matchScore = name === rawQuery ? (entry.category === "自定义" ? 670 : 580) : 400;
 				matchIndices = contiguousIndices(nameStartOffset, q.length);
 			} else if (lowerName.startsWith(q)) {
 				matchScore = 300 - (lowerName.length - q.length);

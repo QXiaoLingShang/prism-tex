@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { LatexCatalog } from "../src/data/latexCatalog.ts";
+import { detectMathContext, matchBareToken } from "../src/math/mathContext.ts";
+
+const catalog = new LatexCatalog();
+
+function expand(input: string) {
+	const cursor = input.indexOf("|");
+	const doc = input.replace("|", "");
+	const math = detectMathContext(doc, cursor);
+	const token = math && matchBareToken(doc, cursor, math);
+	return token && catalog.quickEntry(token.query)?.id;
+}
+
+test("shortcuts and full commands use the existing templates in math", () => {
+	for (const [query, id] of Object.entries({
+		ff: "frac", fr: "frac", sq: "sqrt", df: "dfrac", bb: "mathbb", oo: "infty",
+		"@t": "theta", alpha: "alpha", sum: "sum", sin: "sin", Gamma: "Gamma",
+		bmat2x3: "grid-bmat2x3",
+	})) {
+		assert.equal(expand("$x+" + query + "|$"), id, query);
+		assert.equal(catalog.search("command", query)[0]?.id, id);
+	}
+	assert.equal(expand("$$\n\\frac{sq|}{}\n$$"), "sqrt");
+	assert.equal(expand("$\\text{a}+ff|$"), "frac");
+	assert.equal(expand("$x_{ff|}$"), "frac");
+});
+
+test("Tab never expands a partial name, literal text, escaped command or code", () => {
+	for (const input of [
+		"ff|", "indented ff|", "$xalpha|$", "$2ff|$", "$ff|t$", "$\\ff|$", "$\\alpha|$",
+		"$\\text{test {ff|}}$", "$\\operatorname{sin|}$", "$\\begin{matrix|}$", "$% ff|$",
+		"$\\end{cases|}$", "$a@a|$", "$fra|$", "$sqrr|$", "$bmat0|$", "$bmat2x|$",
+		"\u0060$ff|$\u0060", "~~~\n$ff|$\n~~~",
+	]) {
+		assert.ok(!expand(input), input);
+	}
+});
+
+test("exact spelling beats shortcuts, prior usage and case-insensitive matches", () => {
+	const custom = new LatexCatalog("\\ff = \\mathbb{F}$0 | Field");
+	assert.equal(custom.quickEntry("ff")?.preview, "\\mathbb{F}");
+	for (let i = 0; i < 8; i++) {
+		custom.recordUsage("gamma", "command", "gamma");
+	}
+	const items = custom.searchWithMatches("command", "Gamma");
+	assert.equal(items[custom.pickPreselectedIndex(items, "command", "Gamma")]?.entry.id, "Gamma");
+	assert.equal(custom.quickEntry("gamma")?.id, "gamma");
+});

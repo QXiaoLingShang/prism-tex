@@ -39,6 +39,8 @@ export interface SettingsMessages {
 	showDetailPanelDesc: string;
 	enableGhostTextName: string;
 	enableGhostTextDesc: string;
+	enableQuickInputName: string;
+	enableQuickInputDesc: string;
 	tabToAcceptName: string;
 	tabToAcceptDesc: string;
 	enableTabStopsName: string;
