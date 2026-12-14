@@ -61,9 +61,20 @@ Reload Obsidian and enable **PrismTeX** in **Settings → Community plugins**.
 | Hold `Ctrl` | Temporarily hide popups without losing the selected suggestion |
 | `Esc` | Dismiss suggestions or exit snippet navigation |
 
+## Quick input
+
+Type a shortcut inside math and press `Tab`. Full command names such as `sum`, `sin`, and `Gamma` also work without a backslash. Type `\` to browse suggestions.
+
+| Shortcut | Command |
+| --- | --- |
+| `ff` / `fr`, `df`, `tf` | `\frac`, `\dfrac`, `\tfrac` |
+| `sq`, `bin`, `oo` | `\sqrt`, `\binom`, `\infty` |
+| `bb`, `bf`, `cal`, `rm` | `\mathbb`, `\mathbf`, `\mathcal`, `\mathrm` |
+| `@a`, `@b`, `@g`, `@t`, `@p` | `α`, `β`, `γ`, `θ`, `π` |
+
 ## Matrices and multiline equations
 
-Type a shortcut inside math and press `Tab` or `Enter`. Dimensions are rows × columns. Both `x` and `*` work as separators. Templates support up to 1,024 cells.
+Type `\bmat` to browse common sizes or type `bmat2x3` and press `Tab` to insert a matrix directly. Dimensions are rows × columns. Both `x` and `*` work as separators. Templates support up to 1,024 cells.
 
 | Input | Result |
 | --- | --- |
@@ -72,7 +83,7 @@ Type a shortcut inside math and press `Tab` or `Enter`. Dimensions are rows × c
 | `\cases3`, `\align4` | Three cases, four aligned equations |
 | `\array2x3` | 2×3 array with centered columns |
 
-Use `Tab` and `Shift+Tab` to navigate cells, including after completing a nested fraction. With suggestions closed, `Enter` adds a row below, `Alt+→` adds a column to the right, and `Ctrl+Enter` exits the environment. Column insertion supports rectangular matrices and arrays with `l`, `c`, or `r` columns.
+Click a hollow square to jump to a placeholder or use `Tab` and `Shift+Tab` to navigate cells. With suggestions closed, `Enter` adds a row below, `Alt+→` adds a column to the right, and `Ctrl+Enter` exits the environment. Column insertion supports rectangular matrices and arrays with `l`, `c`, or `r` columns.
 
 ## Custom snippets
 
