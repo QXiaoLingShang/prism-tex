@@ -4,6 +4,8 @@
 
 ## [未发布]
 
+## [0.4.2] - 2026-12-16
+
 ### 新增
 
 - [架构概览](https://github.com/QXiaoLingShang/prism-tex/blob/main/docs/architecture.md)与[实现指南](https://github.com/QXiaoLingShang/prism-tex/blob/main/docs/implementation.md)。
@@ -96,7 +98,8 @@
 - LaTeX 命令补全与 MathJax 实时预览。
 - 自定义片段与 `Tab`、`Shift+Tab` 占位符跳转。
 
-[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...HEAD
+[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...HEAD
+[0.4.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...0.4.2
 [0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.1...0.4.0
 [0.3.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.0...0.3.1

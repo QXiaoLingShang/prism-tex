@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-16
+
 ### Added
 
 - [Architecture overview](https://github.com/QXiaoLingShang/prism-tex/blob/main/docs/architecture.md) and [implementation guide](https://github.com/QXiaoLingShang/prism-tex/blob/main/docs/implementation.md) in Chinese.
@@ -96,7 +98,8 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
-[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...HEAD
+[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...HEAD
+[0.4.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...0.4.2
 [0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.1...0.4.0
 [0.3.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.0...0.3.1
