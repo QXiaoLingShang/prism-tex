@@ -17,7 +17,7 @@ function readRelease(file) {
 		.map(section => {
 			const [heading, ...lines] = section.split("\n");
 			const released = /^\[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})$/.exec(heading.trim());
-			const pending = /^\[(?:Unreleased|未发布)\] - (\d+\.\d+\.\d+)$/.exec(heading.trim());
+			const pending = /^\[(?:Unreleased|未发布)\](?: - (\d+\.\d+\.\d+))?$/.exec(heading.trim());
 			if (!released && !pending) {
 				throw new Error(`Invalid version heading in ${file}: ${heading}`);
 			}

@@ -2,6 +2,16 @@
 
 [简体中文](./CHANGELOG_CN.md) · [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
+## [Unreleased]
+
+### Changed
+
+- CI and release builds now run the same checks, including Obsidian compatibility checks.
+
+### Fixed
+
+- Invalid translation overrides fall back to the bundled language pack.
+
 ## [0.4.1] - 2026-12-15
 
 ### Fixed
@@ -73,6 +83,7 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
+[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...HEAD
 [0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.1...0.4.0
 [0.3.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.0...0.3.1

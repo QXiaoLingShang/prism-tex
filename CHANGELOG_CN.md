@@ -2,6 +2,16 @@
 
 [English](./CHANGELOG.md) · [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)
 
+## [未发布]
+
+### 变更
+
+- CI 与发布构建统一校验流程，覆盖 Obsidian 兼容性检查。
+
+### 修复
+
+- 外部翻译内容无效时回退到内置语言包。
+
 ## [0.4.1] - 2026-12-15
 
 ### 修复
@@ -73,6 +83,7 @@
 - LaTeX 命令补全与 MathJax 实时预览。
 - 自定义片段与 `Tab`、`Shift+Tab` 占位符跳转。
 
+[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...HEAD
 [0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.1...0.4.0
 [0.3.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.0...0.3.1
