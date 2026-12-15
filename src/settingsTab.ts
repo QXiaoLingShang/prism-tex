@@ -68,31 +68,22 @@ export class PrismTexSettingTab extends PluginSettingTab {
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
-		let languageChanged = false;
-		let affectsEditors = true;
-
+		let save: Promise<void>;
 		if (key === "language" && isLanguageSetting(value)) {
-			this.plugin.settings.language = value;
-			languageChanged = true;
+			save = this.plugin.updateSetting(key, value);
 		} else if (key === "previewPosition" && isPreviewPosition(value)) {
-			this.plugin.settings.previewPosition = value;
+			save = this.plugin.updateSetting(key, value);
 		} else if (key === "maxSuggestions" && typeof value === "number") {
-			this.plugin.settings.maxSuggestions = value;
+			save = this.plugin.updateSetting(key, value);
 		} else if (key === "customCommands" && typeof value === "string") {
-			this.plugin.settings.customCommands = value;
-			this.plugin.catalog.reload(value);
+			save = this.plugin.updateSetting(key, value);
 		} else if (isBooleanSettingKey(key) && typeof value === "boolean") {
-			this.plugin.settings[key] = value;
-			if (key === "enableMatrixShortcuts") this.plugin.bindMatrixKeys();
-			affectsEditors = key !== "enableMatrixShortcuts";
+			save = this.plugin.updateSetting(key, value);
 		} else {
 			return;
 		}
 
-		if (affectsEditors) {
-			this.plugin.refreshActiveEditors();
-		}
-		if (languageChanged) {
+		if (key === "language") {
 			if (requireApiVersion("1.13.0")) {
 				// Obsidian preserves the focused row on update. Release the
 				// locale picker so its own label and options get translated too.
@@ -109,7 +100,7 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			if (requireApiVersion("1.13.0")) this.refreshDomState();
 			else this.renderSettings();
 		}
-		await this.plugin.saveSettings();
+		await save;
 	}
 
 	display(): void {
@@ -314,10 +305,8 @@ export class PrismTexSettingTab extends PluginSettingTab {
 					setting.setDesc(s.keyConflict.replace("{action}", s[conflict]));
 					return;
 				}
-				settings[key] = value;
+				void this.plugin.updateSetting(key, value);
 				button.setButtonText(label());
-				this.plugin.bindMatrixKeys();
-				void this.plugin.saveSettings();
 			};
 			button.setButtonText(label()).onClick(() => {
 				if (recording) {

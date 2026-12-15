@@ -1,0 +1,178 @@
+import type { LatexEntry } from "../data/types";
+import { isEscaped } from "./mathContext";
+import { gridName, insertionTemplate, isGridPrefix, parseGridQuery } from "./environments";
+
+export type CompletionMode = "command" | "env" | "bare";
+
+export interface CompletionTriggerMatch {
+	mode: CompletionMode;
+	query: string;
+	/** Offset in document where the replacement should start. */
+	replaceFrom: number;
+	/** Offset in document where the replacement should end. */
+	replaceTo: number;
+}
+
+/** Match only complete tokens. Text and environment names are literal arguments. */
+export function matchBareToken(
+	doc: string,
+	cursor: number,
+	contentFrom = 0,
+): CompletionTriggerMatch | null {
+	if (/^[\p{L}\p{N}]/u.test(doc.slice(cursor, cursor + 2))) {
+		return null;
+	}
+	const before = doc.slice(contentFrom, cursor);
+	const match = /(?:^|[^\p{L}\p{N}\\@])([a-zA-Z]{2,}(?:\d+(?:[xX*]\d*)?)?|@[a-zA-Z])$/u.exec(before);
+	const query = match?.[1];
+	if (!query || (/\d/.test(query) && !parseGridQuery(query))) {
+		return null;
+	}
+
+	let depth = 0;
+	let literalDepth = 0;
+	const tokens = /\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|ref|url)\s*\{|\\.|%[^\n]*|[{}]/g;
+	let token: RegExpExecArray | null;
+	while ((token = tokens.exec(before)) !== null) {
+		const part = token[0];
+		if (part.startsWith("%") && token.index + part.length === before.length) {
+			return null;
+		}
+		if (part === "}") {
+			if (depth === literalDepth) {
+				literalDepth = 0;
+			}
+			depth = Math.max(0, depth - 1);
+		} else if (part === "{" || (part.length > 2 && part.startsWith("\\") && part.endsWith("{"))) {
+			depth++;
+			if (!literalDepth && part !== "{") {
+				literalDepth = depth;
+			}
+		}
+	}
+	return literalDepth ? null : {
+		mode: "bare", query, replaceFrom: cursor - query.length, replaceTo: cursor,
+	};
+}
+
+/**
+ * Extracts a LaTeX completion trigger (`\cmd`, `\begin{env`, or bare word) before the cursor
+ * within the active math context.
+ */
+function matchPrefix(
+	doc: string,
+	cursorOffset: number,
+	contentFrom: number,
+	triggerOnBackslashOnly: boolean,
+): CompletionTriggerMatch | null {
+	const sliceStart = Math.max(contentFrom, doc.lastIndexOf("\n", cursorOffset - 1) + 1);
+	const beforeCursor = doc.slice(sliceStart, cursorOffset);
+
+	// Match sized environments before the general command and bare-word rules.
+	const grid = /\\(begin\{)?([a-zA-Z]+\d+(?:[xX*]\d*)?)$/.exec(beforeCursor);
+	if (grid?.[2] && !isEscaped(beforeCursor, grid.index) && (parseGridQuery(grid[2]) || isGridPrefix(grid[2]))) {
+		const env = Boolean(grid[1]);
+		return {
+			mode: env ? "env" : "command",
+			query: grid[2],
+			replaceFrom: sliceStart + grid.index,
+			replaceTo: env && doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset,
+		};
+	}
+
+	// 1. Environment trigger: \begin{envPrefix
+	const envMatch = /\\begin\{([a-zA-Z*]*)$/.exec(beforeCursor);
+	if (envMatch && envMatch[1] !== undefined && !isEscaped(beforeCursor, envMatch.index)) {
+		const fullMatchStart = cursorOffset - envMatch[0].length;
+		const replaceTo = doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset;
+		return {
+			mode: "env",
+			query: envMatch[1],
+			replaceFrom: fullMatchStart,
+			replaceTo,
+		};
+	}
+
+	// 2. Command trigger: \cmdPrefix (ignore escaped `\\` line breaks)
+	const cmdMatch = /\\([a-zA-Z]*)$/.exec(beforeCursor);
+	if (cmdMatch && cmdMatch[1] !== undefined) {
+		const backslashIndex = beforeCursor.length - cmdMatch[0].length;
+		if (!isEscaped(beforeCursor, backslashIndex)) {
+			const replaceFrom = cursorOffset - cmdMatch[0].length;
+			return {
+				mode: "command",
+				query: cmdMatch[1],
+				replaceFrom,
+				replaceTo: cursorOffset,
+			};
+		}
+	}
+
+	if (!triggerOnBackslashOnly) {
+		return matchBareToken(doc, cursorOffset, contentFrom);
+	}
+	return null;
+}
+
+function inComment(doc: string, head: number, start: number): boolean {
+	const from = Math.max(start, doc.lastIndexOf("\n", head - 1) + 1);
+	for (let i = from; i < head; i++) {
+		if (doc[i] === "%" && !isEscaped(doc, i)) return true;
+	}
+	return false;
+}
+
+/** Return null for unsafe replacements, including on explicit invocation. */
+export function matchCompletionTrigger(
+	doc: string,
+	head: number,
+	{ backslashOnly = true, manual = false, contentFrom = 0 }:
+		{ backslashOnly?: boolean; manual?: boolean; contentFrom?: number } = {},
+): CompletionTriggerMatch | null {
+	if (inComment(doc, head, contentFrom)) return null;
+	const trigger = matchPrefix(doc, head, contentFrom, backslashOnly && !manual);
+	if (!trigger) {
+		return manual ? { mode: "command", query: "", replaceFrom: head, replaceTo: head } : null;
+	}
+
+	const right = doc[head] ?? "";
+	if (trigger.mode === "env") {
+		// A new environment may have an auto-paired brace, but never consume
+		// part of a name or expand a second body inside a completed environment.
+		if (/[A-Za-z0-9*]/.test(right)) return null;
+		if (right === "}") {
+			const before = doc.slice(contentFrom, trigger.replaceFrom);
+			const after = doc.slice(head + 1);
+			if (environmentBalance(before) + environmentBalance(after) < 0) return null;
+		}
+	}
+	if (trigger.mode === "command") {
+		const sized = /\d/.test(trigger.query);
+		if ((sized || gridName(trigger.query)) && /[0-9*]/.test(right)) return null;
+		if (/[A-Za-z]/.test(right)) {
+			if (!manual || sized) return null;
+			while (/[A-Za-z]/.test(doc[trigger.replaceTo] ?? "")) trigger.replaceTo++;
+		}
+	}
+	return trigger;
+}
+
+// An unmatched closing tag belongs to this trigger. Outer pairs cancel out.
+function environmentBalance(text: string): number {
+	const tokens = /\\(begin|end)\{[A-Za-z*]+\}|\\.|%[^\n]*/g;
+	let depth = 0;
+	let match: RegExpExecArray | null;
+	while ((match = tokens.exec(text)) !== null) {
+		if (match[1] === "begin") depth++;
+		if (match[1] === "end") depth--;
+	}
+	return depth;
+}
+
+/** Both menu acceptance and exact shortcodes preserve existing arguments. */
+export function completionTemplate(entry: LatexEntry, inline: boolean, suffix: string): string {
+	const template = insertionTemplate(entry, inline);
+	if (!/^[ \t]*[{[_^]/.test(suffix) || entry.category === "自定义") return template;
+	const name = /^\\[A-Za-z]+(?=[{[_^])/.exec(template)?.[0];
+	return name && name !== "\\begin" ? name : template;
+}

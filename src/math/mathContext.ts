@@ -1,5 +1,3 @@
-import { isGridPrefix, parseGridQuery } from "./environments";
-
 export type MathType = "inline" | "display";
 
 export interface MathContext {
@@ -16,17 +14,6 @@ export interface MathContext {
 	content: string;
 	/** Whether closing delimiter was found. */
 	closed: boolean;
-}
-
-export type CompletionMode = "command" | "env" | "bare";
-
-export interface CompletionTriggerMatch {
-	mode: CompletionMode;
-	query: string;
-	/** Offset in document where the replacement should start. */
-	replaceFrom: number;
-	/** Offset in document where the replacement should end. */
-	replaceTo: number;
 }
 
 export function isEscaped(text: string, index: number): boolean {
@@ -79,145 +66,103 @@ function isLikelyUnclosedCurrency(content: string): boolean {
 	return /^\d+(?:[.,]\d+)?(?:\s|$)/.test(trimmed);
 }
 
-interface LineInfo {
-	text: string;
-	from: number;
-	to: number;
+/** Only these facts about earlier Markdown lines affect the next line. */
+export interface LineState {
+	readonly display: boolean;
+	readonly fence: FenceState | null;
 }
 
-function splitLinesWithOffsets(doc: string): LineInfo[] {
-	const lines: LineInfo[] = [];
-	let start = 0;
-	for (let i = 0; i <= doc.length; i++) {
-		if (i === doc.length || doc[i] === "\n") {
-			const end = i > start && doc[i - 1] === "\r" ? i - 1 : i;
-			lines.push({
-				text: doc.slice(start, end),
-				from: start,
-				to: end,
-			});
-			start = i + 1;
-		}
-	}
-	return lines;
+export const plainLine: LineState = { display: false, fence: null };
+
+export function sameLineState(a: LineState, b: LineState): boolean {
+	return a === b || (a.display === b.display &&
+		a.fence?.char === b.fence?.char && a.fence?.length === b.fence?.length);
 }
 
-/**
- * Detects whether `cursorOffset` is inside an inline (`$...$`) or display (`$$...$$`)
- * math region, ignoring fenced code blocks, inline code spans, and escaped `\$`.
- * Supports unclosed inline/display math while the user is actively typing.
- */
-export function detectMathContext(doc: string, cursorOffset: number): MathContext | null {
-	if (cursorOffset < 0 || cursorOffset > doc.length) {
-		return null;
+function codeSpanEnd(line: string, start: number): number {
+	let width = 1;
+	while (line[start + width] === "`") width++;
+	const close = line.indexOf("`".repeat(width), start + width);
+	return close < 0 ? line.length + 1 : close + width;
+}
+
+interface LineEvents {
+	onCode(from: number, to: number): void;
+	onDelimiter(offset: number): void;
+}
+
+// Indexing needs only the outgoing state. A cursor query also consumes offsets.
+export function scanMathLine(line: string, start: LineState, events?: LineEvents): LineState {
+	if (start.fence) {
+		events?.onCode(0, line.length + 1);
+		return isClosingFence(line, start.fence) ? { display: start.display, fence: null } : start;
 	}
+	const fence = parseFenceLine(line);
+	if (fence) {
+		events?.onCode(0, line.length + 1);
+		return { display: start.display, fence };
+	}
+	if (!events && !line.includes("$$")) return start;
 
-	const lines = splitLinesWithOffsets(doc);
-	let fence: FenceState | null = null;
-	let displayOpenOffset: number | null = null;
-	let cursorLineIdx = -1;
-
-	for (let li = 0; li < lines.length; li++) {
-		const lineInfo = lines[li];
-		if (!lineInfo) {
-			continue;
-		}
-		if (cursorOffset >= lineInfo.from && cursorOffset <= lineInfo.to) {
-			cursorLineIdx = li;
-		}
-
-		const line = lineInfo.text;
-		if (fence) {
-			if (isClosingFence(line, fence)) {
-				fence = null;
-			}
-			if (li === cursorLineIdx) {
-				return null;
-			}
-			continue;
-		}
-
-		const maybeFence = parseFenceLine(line);
-		if (maybeFence) {
-			fence = maybeFence;
-			if (li === cursorLineIdx) {
-				return null;
-			}
-			continue;
-		}
-
-		let i = 0;
-		while (i < line.length) {
-			if (displayOpenOffset === null && line[i] === "`" && !isEscaped(line, i)) {
-				let tickLen = 1;
-				while (i + tickLen < line.length && line[i + tickLen] === "`") {
-					tickLen++;
-				}
-				const closeTick = line.indexOf("`".repeat(tickLen), i + tickLen);
-				if (closeTick !== -1) {
-					const absStart = lineInfo.from + i;
-					const absEnd = lineInfo.from + closeTick + tickLen;
-					if (cursorOffset > absStart && cursorOffset < absEnd) {
-						return null;
-					}
-					i = closeTick + tickLen;
-					continue;
-				}
-				if (cursorLineIdx === li && cursorOffset > lineInfo.from + i) {
-					return null;
-				}
-				break;
-			}
-
-			if (line[i] === "$" && line[i + 1] === "$" && !isEscaped(line, i)) {
-				const absPos = lineInfo.from + i;
-				if (displayOpenOffset === null) {
-					displayOpenOffset = absPos;
-				} else {
-					const contentFrom = displayOpenOffset + 2;
-					const contentTo = absPos;
-					if (cursorOffset >= contentFrom && cursorOffset <= contentTo) {
-						return {
-							type: "display",
-							from: displayOpenOffset,
-							to: absPos + 2,
-							contentFrom,
-							contentTo,
-							content: doc.slice(contentFrom, contentTo),
-							closed: true,
-						};
-					}
-					displayOpenOffset = null;
-				}
-				i += 2;
-				continue;
-			}
+	let display = start.display;
+	for (let i = 0; i < line.length; i++) {
+		if (!display && line[i] === "`" && !isEscaped(line, i)) {
+			const end = codeSpanEnd(line, i);
+			events?.onCode(i + 1, end);
+			i = end - 1;
+		} else if (line[i] === "$" && line[i + 1] === "$" && !isEscaped(line, i)) {
+			events?.onDelimiter(i);
+			display = !display;
 			i++;
 		}
 	}
+	return display === start.display ? start : { display, fence: null };
+}
 
-	if (displayOpenOffset !== null && cursorOffset >= displayOpenOffset + 2) {
-		const contentFrom = displayOpenOffset + 2;
-		return {
-			type: "display",
-			from: displayOpenOffset,
-			to: doc.length,
-			contentFrom,
-			contentTo: cursorOffset,
-			content: doc.slice(contentFrom, cursorOffset),
-			closed: false,
-		};
-	}
+function displayContext(doc: string, from: number, end: number, closed: boolean): MathContext {
+	return {
+		type: "display", from, to: closed ? end + 2 : doc.length,
+		contentFrom: from + 2, contentTo: end, content: doc.slice(from + 2, end), closed,
+	};
+}
 
-	if (cursorLineIdx === -1) {
-		return null;
-	}
+/** Query a document or a slice beginning and ending at neutral Markdown lines. */
+export function detectMathContext(doc: string, cursor: number): MathContext | null {
+	if (cursor < 0 || cursor > doc.length) return null;
+	let state = plainLine;
+	const block: { open: number | null } = { open: null };
+	let result: MathContext | null = null;
+	let inCode = false;
+	let from = 0;
+	const events: LineEvents = {
+		onCode(start, end) {
+			if (cursor >= from + start && cursor < from + end) inCode = true;
+		},
+		onDelimiter(offset) {
+			const pos = from + offset;
+			if (block.open === null) {
+				block.open = pos;
+			} else {
+				if (cursor >= block.open + 2 && cursor <= pos) result = displayContext(doc, block.open, pos, true);
+				block.open = null;
+			}
+		},
+	};
 
-	const currentLine = lines[cursorLineIdx];
-	if (!currentLine) {
-		return null;
+	while (from <= doc.length) {
+		const newline = doc.indexOf("\n", from);
+		const end = newline < 0 ? doc.length : newline;
+		const to = end > from && doc[end - 1] === "\r" ? end - 1 : end;
+		const line = doc.slice(from, to);
+		state = scanMathLine(line, state, events);
+		if (inCode) return null;
+		if (result) return result;
+		if (cursor >= from && cursor <= to && (block.open === null || cursor < block.open + 2)) {
+			return detectInlineMathOnLine(line, from, cursor - from);
+		}
+		from = end + 1;
 	}
-	return detectInlineMathOnLine(currentLine.text, currentLine.from, cursorOffset - currentLine.from);
+	return block.open === null ? null : displayContext(doc, block.open, cursor, false);
 }
 
 function detectInlineMathOnLine(
@@ -230,22 +175,10 @@ function detectInlineMathOnLine(
 
 	while (i < line.length) {
 		if (inlineOpen === null && line[i] === "`" && !isEscaped(line, i)) {
-			let tickLen = 1;
-			while (i + tickLen < line.length && line[i + tickLen] === "`") {
-				tickLen++;
-			}
-			const closeTick = line.indexOf("`".repeat(tickLen), i + tickLen);
-			if (closeTick !== -1) {
-				if (cursorInLine > i && cursorInLine < closeTick + tickLen) {
-					return null;
-				}
-				i = closeTick + tickLen;
-				continue;
-			}
-			if (cursorInLine > i) {
-				return null;
-			}
-			break;
+			const end = codeSpanEnd(line, i);
+			if (cursorInLine > i && cursorInLine < end) return null;
+			i = end;
+			continue;
 		}
 
 		if (line[i] === "$" && line[i + 1] === "$" && !isEscaped(line, i)) {
@@ -293,106 +226,5 @@ function detectInlineMathOnLine(
 		};
 	}
 
-	return null;
-}
-
-/** Match only complete tokens. Text and environment names are literal arguments. */
-export function matchBareToken(
-	doc: string,
-	cursor: number,
-	math: MathContext,
-): CompletionTriggerMatch | null {
-	if (/^[\p{L}\p{N}]/u.test(doc.slice(cursor, cursor + 2))) {
-		return null;
-	}
-	const before = doc.slice(math.contentFrom, cursor);
-	const match = /(?:^|[^\p{L}\p{N}\\@])([a-zA-Z]{2,}(?:\d+(?:[xX*]\d*)?)?|@[a-zA-Z])$/u.exec(before);
-	const query = match?.[1];
-	if (!query || (/\d/.test(query) && !parseGridQuery(query))) {
-		return null;
-	}
-
-	let depth = 0;
-	let literalDepth = 0;
-	const tokens = /\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|ref|url)\s*\{|\\.|%[^\n]*|[{}]/g;
-	let token: RegExpExecArray | null;
-	while ((token = tokens.exec(before)) !== null) {
-		const part = token[0];
-		if (part.startsWith("%") && token.index + part.length === before.length) {
-			return null;
-		}
-		if (part === "}") {
-			if (depth === literalDepth) {
-				literalDepth = 0;
-			}
-			depth = Math.max(0, depth - 1);
-		} else if (part === "{" || (part.length > 2 && part.startsWith("\\") && part.endsWith("{"))) {
-			depth++;
-			if (!literalDepth && part !== "{") {
-				literalDepth = depth;
-			}
-		}
-	}
-	return literalDepth ? null : {
-		mode: "bare", query, replaceFrom: cursor - query.length, replaceTo: cursor,
-	};
-}
-
-/**
- * Extracts a LaTeX completion trigger (`\cmd`, `\begin{env`, or bare word) before the cursor
- * within the active math context.
- */
-export function matchCompletionTrigger(
-	doc: string,
-	cursorOffset: number,
-	mathCtx: MathContext,
-	triggerOnBackslashOnly: boolean,
-): CompletionTriggerMatch | null {
-	const sliceStart = Math.max(mathCtx.contentFrom, doc.lastIndexOf("\n", cursorOffset - 1) + 1);
-	const beforeCursor = doc.slice(sliceStart, cursorOffset);
-
-	// Match sized environments before the general command and bare-word rules.
-	const grid = /\\(begin\{)?([a-zA-Z]+\d+(?:[xX*]\d*)?)$/.exec(beforeCursor);
-	if (grid?.[2] && !isEscaped(beforeCursor, grid.index) && (parseGridQuery(grid[2]) || isGridPrefix(grid[2]))) {
-		const env = Boolean(grid[1]);
-		return {
-			mode: env ? "env" : "command",
-			query: grid[2],
-			replaceFrom: sliceStart + grid.index,
-			replaceTo: env && doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset,
-		};
-	}
-
-	// 1. Environment trigger: \begin{envPrefix
-	const envMatch = /\\begin\{([a-zA-Z*]*)$/.exec(beforeCursor);
-	if (envMatch && envMatch[1] !== undefined && !isEscaped(beforeCursor, envMatch.index)) {
-		const fullMatchStart = cursorOffset - envMatch[0].length;
-		const replaceTo = doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset;
-		return {
-			mode: "env",
-			query: envMatch[1],
-			replaceFrom: fullMatchStart,
-			replaceTo,
-		};
-	}
-
-	// 2. Command trigger: \cmdPrefix (ignore escaped `\\` line breaks)
-	const cmdMatch = /\\([a-zA-Z]*)$/.exec(beforeCursor);
-	if (cmdMatch && cmdMatch[1] !== undefined) {
-		const backslashIndex = beforeCursor.length - cmdMatch[0].length;
-		if (!isEscaped(beforeCursor, backslashIndex)) {
-			const replaceFrom = cursorOffset - cmdMatch[0].length;
-			return {
-				mode: "command",
-				query: cmdMatch[1],
-				replaceFrom,
-				replaceTo: cursorOffset,
-			};
-		}
-	}
-
-	if (!triggerOnBackslashOnly) {
-		return matchBareToken(doc, cursorOffset, mathCtx);
-	}
 	return null;
 }

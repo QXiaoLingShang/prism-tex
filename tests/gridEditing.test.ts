@@ -227,3 +227,30 @@ test("repeated Enter opens consecutive rows, preserving the original neighbours"
 	e.type("y");
 	assert.equal(e.text(), a + "\n\t &  \\\\\n\tx & y| \\\\" + b);
 });
+
+
+test("adding a column edits all rows before comments with absolute document offsets", () => {
+	const doc = "prefix $a$\n$$\n\\begin{matrix}\n1 & 2 \\\\\n3 & 4\\% % note\n\\end{matrix}\n$$\nsuffix";
+	const e = editor(doc, doc.indexOf("2") + 1);
+	assert.ok(gridKey(e.view, "column"));
+	assert.equal(e.text(), doc.replace("2 ", "2 & | ").replace("4\\% ", "4\\% &  "));
+	assert.ok(gridKey(e.view, "next"));
+	e.type("z");
+	assert.ok(e.text().includes("3z| & 4\\% &  % note"));
+});
+
+test("Tab never lands in a cell comment or the preceding row's break comment", () => {
+	const doc = "$$\n\\begin{matrix}\n1 & 2 \\\\ % first\n  & 4 % last\n\\end{matrix}\n$$";
+	const e = editor(doc, doc.indexOf("2") + 1);
+	assert.ok(gridKey(e.view, "next"));
+	e.type("3");
+	assert.ok(gridKey(e.view, "next"));
+	e.type("x");
+	assert.equal(e.text(), doc.replace("\n  &", "\n 3 &").replace("4 %", "4x| %"));
+});
+
+test("a starred row separator keeps its spacing when opening a row", () => {
+	const start = "$$\n\\begin{matrix}\na & b \\\\*[3pt]";
+	const end = "\nc & d\n\\end{matrix}\n$$";
+	assert.equal(insertAt(start + "|" + end), start + "\n\t| &  \\\\" + end);
+});

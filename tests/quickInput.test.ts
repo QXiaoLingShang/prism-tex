@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { LatexCatalog } from "../src/data/latexCatalog.ts";
-import { detectMathContext, matchBareToken } from "../src/math/mathContext.ts";
+import { detectMathContext } from "../src/math/mathContext.ts";
+import { matchBareToken } from "../src/math/completion.ts";
 
 const catalog = new LatexCatalog();
 
@@ -9,7 +10,7 @@ function expand(input: string) {
 	const cursor = input.indexOf("|");
 	const doc = input.replace("|", "");
 	const math = detectMathContext(doc, cursor);
-	const token = math && matchBareToken(doc, cursor, math);
+	const token = math && matchBareToken(doc, cursor, math.contentFrom);
 	return token && catalog.quickEntry(token.query)?.id;
 }
 

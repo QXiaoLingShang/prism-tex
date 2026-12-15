@@ -11,8 +11,9 @@ import {
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
 import { matrixAction, matrixChord } from "../matrixShortcuts";
 import type { PrismTexSettings } from "../settings";
-import { activeGrid, addColumn, addRow, cellPosition, type ActiveGrid } from "../math/gridEditing";
-import { endEditingEffect } from "./editing";
+import { activeGrid, addColumn, addRow, validGridEdit, type ActiveGrid, type GridAction } from "../math/gridEditing";
+import { formulaText, mathAt, mathIndex } from "./mathContext";
+import { endEditingEffect, movedSelection } from "./editing";
 import { parseSnippetTemplate } from "../math/snippetParser";
 
 export interface TabStopRange {
@@ -149,6 +150,14 @@ export function pendingTabStops(session: TabStopSession | null, head: number): T
 	return [...byPosition.values()].sort((a, b) => a.from - b.from);
 }
 
+export const refreshTabStopsEffect = StateEffect.define<null>();
+
+const markersVisible = StateField.define<boolean>({
+	create: state => state.facet(tabStopSettingsGetterFacet)().showTabStops,
+	update: (visible, tr) => tr.effects.some(e => e.is(refreshTabStopsEffect))
+		? tr.state.facet(tabStopSettingsGetterFacet)().showTabStops : visible,
+});
+
 export const tabStopsField = StateField.define<TabStopSession | null>({
 	create: () => null,
 	update(session, tr: Transaction): TabStopSession | null {
@@ -157,6 +166,9 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 			return null;
 		}
 		for (const effect of tr.effects) {
+			if (effect.is(refreshTabStopsEffect) && !tr.state.facet(tabStopSettingsGetterFacet)().enableTabStops) {
+				return null;
+			}
 			if (effect.is(setTabStopsEffect)) {
 				return effect.value;
 			}
@@ -167,8 +179,12 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 		if (tr.selection && !tr.docChanged && !tr.selection.main.empty) {
 			return null;
 		}
-		if (session && tr.isUserEvent("select") && !tr.docChanged) {
+		if (session && movedSelection(tr) && !tr.docChanged) {
 			const { head } = tr.newSelection.main;
+			// Programmatic exits may return to a containing snippet.
+			if (!tr.isUserEvent("select") && (head < session.boundsFrom || head > session.boundsTo)) {
+				return mapSession(session, tr);
+			}
 			const slot = session.stops[session.activeIndex];
 			if (!tr.isUserEvent("select.pointer") && slot &&
 				head >= (slot.start ?? slot.from) && head <= slot.to) {
@@ -179,9 +195,9 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 		return mapSession(session, tr);
 	},
 	provide: (field) =>
-		EditorView.decorations.compute([field, "selection"], (state): DecorationSet => {
+		EditorView.decorations.compute([field, markersVisible, "selection"], (state): DecorationSet => {
 			const session = state.field(field);
-			if (!session || !state.facet(tabStopSettingsGetterFacet)().showTabStops) {
+			if (!session || !state.field(markersVisible)) {
 				return Decoration.none;
 			}
 			const builder = new RangeSetBuilder<Decoration>();
@@ -207,7 +223,7 @@ export const tabStopsField = StateField.define<TabStopSession | null>({
 
 export function jumpToNextTabStop(view: EditorView): boolean {
 	const isSuggestOpen = view.state.facet(suggestOpenCheckFacet);
-	if (isSuggestOpen(view)) {
+	if (view.composing || isSuggestOpen(view)) {
 		return false;
 	}
 
@@ -251,7 +267,7 @@ export function jumpToNextTabStop(view: EditorView): boolean {
 
 export function jumpToPrevTabStop(view: EditorView): boolean {
 	const isSuggestOpen = view.state.facet(suggestOpenCheckFacet);
-	if (isSuggestOpen(view)) {
+	if (view.composing || isSuggestOpen(view)) {
 		return false;
 	}
 
@@ -325,13 +341,12 @@ export function applySnippetToView(
 
 	view.dispatch({
 		changes: { from: replaceFrom, to: replaceTo, insert: parsed.text },
+		userEvent: "input.complete",
 		selection: EditorSelection.range(anchor, head),
 		effects: session ? pushTabStopsEffect.of(session) : undefined,
 		scrollIntoView: true,
 	});
 }
-
-type GridAction = "next" | "prev" | "row" | "column" | "exit";
 
 /** A nested fraction/root owns Tab until its final stop. The grid then resumes. */
 export function gridKey(view: EditorView, action: GridAction): boolean {
@@ -344,22 +359,25 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		(action !== "exit" && state.facet(suggestOpenCheckFacet)(view))) {
 		return false;
 	}
-	const doc = state.doc.toString();
-	const grid = activeGrid(doc, selection.head, action === "row");
+	const math = mathAt(state, selection.head);
+	if (!math) return false;
+	const offset = math.contentFrom;
+	const doc = formulaText(state, math);
+	const grid = activeGrid(doc, selection.head - offset, action, math.type === "inline");
 	if (!grid) {
 		return false;
 	}
 
 	let parent = state.field(tabStopsField);
-	if (action !== "exit" && parent && parent.boundsFrom > grid.from && parent.boundsTo < grid.to) {
+	if (action !== "exit" && parent && parent.boundsFrom > offset + grid.from && parent.boundsTo < offset + grid.to) {
 		return false;
 	}
-	while (parent && parent.boundsFrom >= grid.from && parent.boundsTo <= grid.to) {
+	while (parent && parent.boundsFrom >= offset + grid.from && parent.boundsTo <= offset + grid.to) {
 		parent = parent.parent;
 	}
 	const exit = () => {
 		view.dispatch({
-			selection: { anchor: grid.to },
+			selection: { anchor: offset + grid.to },
 			effects: setTabStopsEffect.of(parent),
 			scrollIntoView: true,
 		});
@@ -374,18 +392,18 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		if (!edit) {
 			return false;
 		}
-		const changes = state.changes(edit.changes);
-		const updated = changes.apply(state.doc).toString();
-		const after = activeGrid(updated, changes.mapPos(selection.head, -1), action === "row");
-		if (!after || !after.rows[edit.row]?.[edit.col]) {
-			return false;
-		}
-		const pos = cellPosition(updated, after, edit.row, edit.col);
+		const changes = state.changes(edit.changes.map(({ from, insert }) => ({ from: offset + from, insert })));
+		const end = changes.mapPos(offset + doc.length, 1);
+		const updated = changes.apply(state.doc).sliceString(offset, end);
+		const after = activeGrid(updated, changes.mapPos(selection.head, -1) - offset, action, grid.inline);
+		const target = after?.rows[edit.row]?.[edit.col];
+		if (!after || !target || !validGridEdit(grid, after, action)) return false;
+		const pos = offset + target.editableEnd;
 		const newSelection = EditorSelection.single(pos);
 		const outer = mapSession(parent, { changes, newSelection, docChanged: true });
 		view.dispatch({
 			changes, selection: newSelection,
-			effects: setTabStopsEffect.of(settings.enableTabStops ? gridSession(updated, after, edit.row, edit.col, outer) : null),
+			effects: setTabStopsEffect.of(settings.enableTabStops ? gridSession(offset, updated, after, edit.row, edit.col, outer) : null),
 			userEvent: "input",
 			scrollIntoView: true,
 		});
@@ -408,15 +426,15 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		col = grid.rows[--row]!.length - 1;
 	}
 	view.dispatch({
-		selection: { anchor: cellPosition(doc, grid, row, col) },
-		effects: setTabStopsEffect.of(gridSession(doc, grid, row, col, parent)),
+		selection: { anchor: offset + grid.rows[row]![col]!.editableEnd },
+		effects: setTabStopsEffect.of(gridSession(offset, doc, grid, row, col, parent)),
 		scrollIntoView: true,
 	});
 	return true;
 }
 
 function gridSession(
-	doc: string, grid: ActiveGrid, row: number, col: number, parent: TabStopSession | null,
+	offset: number, doc: string, grid: ActiveGrid, row: number, col: number, parent: TabStopSession | null,
 ): TabStopSession {
 	const stops: TabStopRange[] = [];
 	let activeIndex = 0;
@@ -425,15 +443,16 @@ function gridSession(
 			if (r === row && c === col) {
 				activeIndex = stops.length;
 			}
-			const pos = cellPosition(doc, grid, r, c);
-			const raw = doc.slice(cells[c]!.from, pos);
+			const cell = cells[c]!;
+			const pos = offset + cell.editableEnd;
+			const raw = doc.slice(cell.from, cell.editableEnd);
 			const value = grid.name === "aligned" && c === 1 ? raw.replace(/^\s*=/, "") : raw;
 			const start = pos - value.trimStart().length;
 			stops.push({ from: pos, to: pos, tabIndex: stops.length + 1, start, filled: start < pos });
 		}
 	}
-	stops.push({ from: grid.to, to: grid.to, tabIndex: 0 });
-	return { stops, activeIndex, boundsFrom: grid.from, boundsTo: grid.to, parent };
+	stops.push({ from: offset + grid.to, to: offset + grid.to, tabIndex: 0 });
+	return { stops, activeIndex, boundsFrom: offset + grid.from, boundsTo: offset + grid.to, parent };
 }
 
 export function createTabStopExtension(
@@ -441,6 +460,8 @@ export function createTabStopExtension(
 	isSuggestOpen: (view: EditorView) => boolean,
 ): Extension {
 	return [
+		mathIndex,
+		markersVisible,
 		tabStopsField,
 		tabStopSettingsGetterFacet.of(getSettings),
 		suggestOpenCheckFacet.of(isSuggestOpen),
@@ -458,7 +479,7 @@ export function createTabStopExtension(
 						return gridKey(view, action);
 					},
 				},
-				{ key: "Escape", run: clearTabStops },
+				{ key: "Escape", run: view => !view.composing && clearTabStops(view) },
 			]),
 		),
 	];

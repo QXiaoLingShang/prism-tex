@@ -5,16 +5,18 @@ import { LatexCatalog } from "../src/data/latexCatalog.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { endEditingEffect } from "../src/editor/editing.ts";
 import {
-	createInlineMathPreviewExtension, inlinePreviewStateField, refreshPreviewEffect,
+	inlinePreviewStateField, refreshPreviewEffect,
 } from "../src/editor/inlineMathPreview.ts";
+import { createEditorExtensions, refreshEditorSettings } from "../src/editor/extensions.ts";
+import { acceptSuggestEntry } from "../src/editor/completion.ts";
 import {
-	acceptSuggestEntry, createVscodeSuggestExtension, dismissSuggestEffect, manualTriggerSuggestEffect,
-	refreshSuggestEffect, vscodeSuggestField,
-} from "../src/editor/vscodeSuggest.ts";
+	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula,
+} from "../src/editor/suggestState.ts";
 import {
-	createTabStopExtension, jumpToNextTabStop, tabStopsField,
+	jumpToNextTabStop, tabStopsField,
 } from "../src/editor/tabStops.ts";
-import type { EditorView } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
+import { testView } from "./editor.ts";
 
 function editing(doc = "$ $", head = 1) {
 	const settings = { ...DEFAULT_SETTINGS };
@@ -23,21 +25,10 @@ function editing(doc = "$ $", head = 1) {
 		getLocale: () => "en" as const,
 		catalog: new LatexCatalog(),
 	};
-	const view = {
-		state: EditorState.create({
-			doc, selection: { anchor: head },
-			extensions: [
-				EditorState.allowMultipleSelections.of(true),
-				createInlineMathPreviewExtension(cfg),
-				createVscodeSuggestExtension(cfg),
-				createTabStopExtension(cfg.getSettings, () => false),
-			],
-		}),
-		dispatch(spec: TransactionSpec) {
-			this.state = this.state.update(spec).state;
-		},
-		focus() {},
-	} as unknown as EditorView;
+	const view = testView(doc, head, [
+		EditorState.allowMultipleSelections.of(true),
+		createEditorExtensions(cfg),
+	]);
 	return {
 		view, settings,
 		type(text: string) {
@@ -55,7 +46,7 @@ test("entering or selecting a finished command previews it without starting comp
 	const e = editing(doc, 4);
 	e.check(false, true);
 	for (const userEvent of ["select.pointer", "select", undefined]) {
-		for (const [anchor, head] of [[3, 3], [6, 6], [2, 9], [9, 2], [0, 8], [9, 9]]) {
+		for (const [anchor, head] of [[3, 3], [6, 6], [2, 9], [9, 2], [0, 8], [9, 9]] as const) {
 			e.view.dispatch({ selection: { anchor, head }, userEvent });
 			e.view.dispatch({ effects: [refreshSuggestEffect.of(null), refreshPreviewEffect.of(null)] });
 			e.check(false, anchor !== 0);
@@ -211,4 +202,109 @@ test("edits away from the caret update the formula and its position", () => {
 	assert.equal(e.view.state.field(inlinePreviewStateField)?.from, 6);
 	e.view.dispatch({ changes: { from: 7, to: 10, insert: " " } });
 	e.check(false, false);
+});
+
+
+function tab(view: EditorView): boolean {
+	return view.state.facet(keymap).flat().some(binding => binding.key === "Tab" && binding.run?.(view));
+}
+
+test("menu and shortcodes preserve spaced and adjacent arguments", () => {
+	for (const input of ["\\frac", "frac", "ff"]) {
+		for (const space of ["", " ", "\t"]) {
+			const e = editing("$" + space + "{a}{b}$");
+			e.type(input);
+			assert.ok(tab(e.view), input);
+			assert.equal(e.view.state.sliceDoc(), "$\\frac" + space + "{a}{b}$");
+			e.check(false, true);
+			assert.equal(e.view.state.field(tabStopsField), null);
+		}
+	}
+});
+
+test("acceptance inserts the snippet and closes the menu in one transaction", () => {
+	const e = editing();
+	e.type("\\fra");
+	const dispatch = e.view.dispatch.bind(e.view);
+	let count = 0;
+	Object.assign(e.view, { dispatch(spec: TransactionSpec) {
+		assert.equal(spec.userEvent, "input.complete");
+		count++;
+		dispatch(spec);
+	} });
+	assert.ok(tab(e.view));
+	assert.equal(count, 1);
+	e.check(false, true);
+	assert.ok(e.view.state.field(tabStopsField));
+});
+
+test("automatic and manual completion leave existing environments and sizes untouched", () => {
+	for (const marked of ["\\begin{bma|rix}x\\end{bmatrix}", "\\begin{bma|}x\\end{bmat}", "\\bmat|3"]) {
+		const doc = "$" + marked + "$";
+		const e = editing(doc.replace("|", ""), doc.indexOf("|"));
+		e.type(marked.includes("begin") ? "t" : "2");
+		const before = e.view.state.sliceDoc();
+		e.check(false, true);
+		e.view.dispatch({ effects: manualTriggerSuggestEffect.of(null) });
+		assert.equal(acceptSuggestEntry(e.view), false);
+		assert.equal(e.view.state.sliceDoc(), before);
+	}
+});
+
+test("a fresh environment inside an existing matrix may still expand", () => {
+	const doc = "$\\begin{matrix}\\begin{}\\end{matrix}$";
+	const e = editing(doc, doc.indexOf("{}") + 1);
+	e.type("bmat2");
+	assert.ok(acceptSuggestEntry(e.view));
+	assert.match(e.view.state.sliceDoc(), /\\end\{bmatrix\}\\end\{matrix\}/);
+});
+
+test("command completion ignores comments and resumes after escaped percent or a newline", () => {
+	for (const prefix of ["x % ", "x \\% ", "x % note\n"]) {
+		const e = editing("$$\n\n$$", 3);
+		e.type(prefix + "\\fra");
+		e.check(prefix !== "x % ", false);
+	}
+});
+
+test("settings refresh preserves a manually opened menu and preview independence", () => {
+	const e = editing("$\\fra$", 5);
+	e.settings.enableAutocomplete = false;
+	e.view.dispatch({ effects: manualTriggerSuggestEffect.of(null) });
+	e.view.dispatch(refreshEditorSettings());
+	e.check(true, true);
+	const math = e.view.state.field(inlinePreviewStateField)!;
+	assert.equal(detailCoversFormula(e.view.state, math), true);
+	e.view.dispatch({ selection: { anchor: 2, head: 4 } });
+	e.check(false, true);
+	assert.equal(detailCoversFormula(e.view.state, math), false);
+});
+
+test("hiding markers updates decorations without discarding navigation", () => {
+	const e = editing();
+	e.type("\\fra");
+	assert.ok(tab(e.view));
+	const marks = () => e.view.state.facet(EditorView.decorations)
+		.reduce((n, d) => n + (typeof d === "function" ? 0 : d.size), 0);
+	assert.equal(marks(), 1);
+	e.settings.showTabStops = false;
+	e.view.dispatch(refreshEditorSettings());
+	assert.equal(marks(), 0);
+	assert.ok(tab(e.view));
+	assert.equal(e.view.state.selection.main.head, 9);
+	e.settings.enableTabStops = false;
+	e.view.dispatch(refreshEditorSettings());
+	assert.equal(e.view.state.field(tabStopsField), null);
+});
+
+test("composition does not fall through to Tab navigation and an external jump clears stale markers", () => {
+	const e = editing();
+	e.type("\\fra");
+	assert.ok(tab(e.view));
+	Object.assign(e.view, { composing: true });
+	assert.equal(tab(e.view), false);
+	assert.equal(e.view.state.selection.main.head, 7);
+	Object.assign(e.view, { composing: false });
+	e.view.dispatch({ selection: { anchor: 3 } });
+	assert.equal(e.view.state.field(tabStopsField), null);
 });

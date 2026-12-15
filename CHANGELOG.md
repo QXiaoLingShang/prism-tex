@@ -6,10 +6,19 @@
 
 ### Changed
 
-- CI and release builds now run the same checks, including Obsidian compatibility checks.
+- Typing in long notes is faster. Completion and live preview share an incremental formula index.
+- CI and release builds now run the same checks, including Obsidian compatibility and test type checking.
 
 ### Fixed
 
+- Command completion and short codes preserve existing arguments, including those separated by spaces.
+- Undoing a completion restores the typed prefix.
+- Completion no longer triggers in LaTeX comments or expands a matrix while editing its name or dimensions.
+- Matrix navigation and column insertion stop before trailing comments. New rows preserve spacing after starred row breaks.
+- Placeholder visibility updates immediately, and leaving a snippet clears stale markers.
+- `Tab` no longer jumps between placeholders during IME composition.
+- Refreshing settings keeps manually opened suggestions visible.
+- Live preview shows the formula source if MathJax fails to load and retries on the next request.
 - Invalid translation overrides fall back to the bundled language pack.
 
 ## [0.4.1] - 2026-12-15

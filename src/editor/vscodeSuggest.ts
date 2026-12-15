@@ -1,41 +1,26 @@
-import {
-	Facet,
-	Prec,
-	RangeSetBuilder,
-	StateEffect,
-	StateField,
-	type EditorState,
-	type Extension,
-	type Transaction,
-} from "@codemirror/state";
+import { RangeSetBuilder, type Extension } from "@codemirror/state";
 import {
 	Decoration,
 	EditorView,
 	ViewPlugin,
 	WidgetType,
-	keymap,
 	type DecorationSet,
 	type PluginValue,
 	type ViewUpdate,
 } from "@codemirror/view";
 import { setIcon } from "obsidian";
-import { shortcutFor, type LatexCatalog, type LatexEntry, type RankedLatexEntry } from "../data/latexCatalog";
+import { shortcutFor, type RankedLatexEntry } from "../data/latexCatalog";
 import type { LatexCategory } from "../data/types";
 import { getEntryDescription, getMessages, translateCategory } from "../i18n";
-import {
-	detectMathContext,
-	matchCompletionTrigger,
-	matchBareToken,
-	type CompletionTriggerMatch,
-	type MathContext,
-} from "../math/mathContext";
+import { completionTemplate, type CompletionTriggerMatch } from "../math/completion";
 import {
 	ensureMathJaxReady,
 	isMathJaxReady,
 	renderCachedPreview,
 } from "../math/mathRenderer";
-import { insertionTemplate } from "../math/environments";
-import type { PrismTexSettings, ResolvedLocale } from "../settings";
+import type { ResolvedLocale } from "../settings";
+import { acceptSuggestEntry, completionKeys } from "./completion";
+import { endEditingEffect } from "./editing";
 import {
 	getNativeBlockPreview,
 	getEditorViewportRect,
@@ -44,35 +29,10 @@ import {
 	type Rect,
 } from "./floatingLayout";
 import { previewPlacement, registerPopupPeek, suggestPlacement } from "./floatingRegistry";
-import { editedAtCaret, endEditingEffect, movedSelection } from "./editing";
-import { applySnippetToView } from "./tabStops";
-
-export interface SuggestEnvConfig {
-	getSettings: () => PrismTexSettings;
-	getLocale: () => ResolvedLocale;
-	catalog: LatexCatalog;
-}
-
-export const suggestConfigFacet = Facet.define<SuggestEnvConfig, SuggestEnvConfig>({
-	combine: (values) => values[values.length - 1]!,
-});
-
-export const manualTriggerSuggestEffect = StateEffect.define<null>();
-export const refreshSuggestEffect = StateEffect.define<null>();
-export const dismissSuggestEffect = StateEffect.define<number>();
-export const selectIndexEffect = StateEffect.define<number>();
-export const toggleDetailEffect = StateEffect.define<null>();
-
-export interface VscodeSuggestState {
-	math?: MathContext;
-	open: boolean;
-	manual: boolean;
-	trigger: CompletionTriggerMatch | null;
-	items: RankedLatexEntry[];
-	selectedIndex: number;
-	detailOverride: boolean | null;
-	dismissedCursor: number | null;
-}
+import { mathIndex } from "./mathContext";
+import {
+	selectIndexEffect, suggestConfigFacet, toggleDetailEffect, vscodeSuggestField, type SuggestEnvConfig,
+} from "./suggestState";
 
 class GhostTextWidget extends WidgetType {
 	constructor(private readonly suffix: string) {
@@ -157,174 +117,33 @@ function appendMatchedLabel(
 	}
 }
 
-function closedSuggest(detailOverride: boolean | null, dismissedCursor: number | null = null): VscodeSuggestState {
-	return { open: false, manual: false, trigger: null, items: [], selectedIndex: 0, detailOverride, dismissedCursor };
-}
-
-function computeSuggestState(
-	state: EditorState,
-	prev: VscodeSuggestState,
-	manual: boolean,
-): VscodeSuggestState {
-	const cfg = state.facet(suggestConfigFacet);
-	const settings = cfg.getSettings();
-	if (!settings.enableAutocomplete && !manual) {
-		return closedSuggest(prev.detailOverride);
+const ghostText = EditorView.decorations.compute([vscodeSuggestField], (state): DecorationSet => {
+	const suggestState = state.field(vscodeSuggestField);
+	if (!suggestState.open) {
+		return Decoration.none;
 	}
-
-	const sel = state.selection.main;
-	if (!sel.empty || state.selection.ranges.length !== 1) {
-		return closedSuggest(prev.detailOverride);
+	const ranked = suggestState.items[suggestState.selectedIndex];
+	if (!ranked) {
+		return Decoration.none;
 	}
-
-	const head = sel.head;
-	if (!manual && prev.dismissedCursor === head) {
-		return closedSuggest(prev.detailOverride, prev.dismissedCursor);
+	const { replaceFrom, replaceTo, mode, query } = suggestState.trigger;
+	const typedLen = replaceTo - replaceFrom;
+	if (typedLen <= 0 || (mode === "command" && typedLen > query.length + 1)) {
+		return Decoration.none;
 	}
-
-	const docText = state.doc.toString();
-	const mathCtx = detectMathContext(docText, head);
-	if (!mathCtx) {
-		return closedSuggest(prev.detailOverride);
-	}
-
-	let trigger = matchCompletionTrigger(
-		docText,
-		head,
-		mathCtx,
-		manual ? false : settings.triggerOnBackslashOnly,
-	);
-
-	if (trigger?.mode === "command" && /[A-Za-z]/.test(docText[head] ?? "")) {
-		// Mid-command edits must not append the untouched suffix to a completion.
-		if (!manual) {
-			return closedSuggest(prev.detailOverride);
-		}
-		while (/[A-Za-z]/.test(docText[trigger.replaceTo] ?? "")) {
-			trigger.replaceTo++;
-		}
-	}
-
-	if (!trigger && manual) {
-		trigger = {
-			mode: "command",
-			query: "",
-			replaceFrom: head,
-			replaceTo: head,
-		};
-	}
-
-	if (!trigger) {
-		return closedSuggest(prev.detailOverride);
-	}
-
-	const items = cfg.catalog.searchWithMatches(
-		trigger.mode,
-		trigger.query,
-		settings.maxSuggestions,
-	);
-	if (items.length === 0) {
-		return closedSuggest(prev.detailOverride);
-	}
-
-	const sameQuery = prev.open && prev.trigger?.mode === trigger.mode &&
-		prev.trigger.query === trigger.query && prev.trigger.replaceFrom === trigger.replaceFrom;
-	const prevSelectedId = sameQuery ? prev.items[prev.selectedIndex]?.entry.id : undefined;
-	const preservedIndex = prevSelectedId
-		? items.findIndex((it) => it.entry.id === prevSelectedId)
-		: -1;
-	const selectedIndex =
-		preservedIndex >= 0
-			? preservedIndex
-			: cfg.catalog.pickPreselectedIndex(items, trigger.mode, trigger.query);
-
-	return {
-		open: true,
-		math: mathCtx,
-		manual,
-		trigger,
-		items,
-		selectedIndex,
-		detailOverride: prev.detailOverride,
-		dismissedCursor: null,
-	};
-}
-
-export const vscodeSuggestField = StateField.define<VscodeSuggestState>({
-	create: () => closedSuggest(null),
-	update(prev, tr: Transaction): VscodeSuggestState {
-		let next = prev;
-		let manualTrigger = false;
-		let forceRecompute = false;
-
-		for (const effect of tr.effects) {
-			if (effect.is(manualTriggerSuggestEffect)) {
-				manualTrigger = true;
-			} else if (effect.is(refreshSuggestEffect)) {
-				forceRecompute = true;
-			} else if (effect.is(dismissSuggestEffect)) {
-				return closedSuggest(prev.detailOverride, effect.value);
-			} else if (effect.is(endEditingEffect)) {
-				return closedSuggest(prev.detailOverride);
-			} else if (effect.is(toggleDetailEffect)) {
-				const cfg = tr.state.facet(suggestConfigFacet);
-				const current = prev.detailOverride ?? cfg.getSettings().showDetailPanel;
-				next = { ...next, detailOverride: !current };
-			} else if (effect.is(selectIndexEffect)) {
-				if (next.items.length > 0) {
-					const clamped =
-						((effect.value % next.items.length) + next.items.length) %
-						next.items.length;
-					next = { ...next, selectedIndex: clamped };
-				}
-			}
-		}
-
-		if (manualTrigger) {
-			return computeSuggestState(tr.state, next, true);
-		}
-		if (tr.docChanged) {
-			// Deleting back into an existing command may refine an open menu,
-			// but should not start a new completion.
-			if (!editedAtCaret(tr) || (tr.isUserEvent("delete") && !next.open)) {
-				return closedSuggest(next.detailOverride);
-			}
-			return computeSuggestState(tr.state, { ...next, dismissedCursor: null }, false);
-		}
-		if (movedSelection(tr)) {
-			return closedSuggest(next.detailOverride);
-		}
-		if (forceRecompute && next.open) {
-			return computeSuggestState(tr.state, next, false);
-		}
-		return next;
-	},
-	provide: (field) =>
-		EditorView.decorations.from(field, (suggestState): DecorationSet => {
-			if (!suggestState.open || !suggestState.trigger) {
-				return Decoration.none;
-			}
-			const ranked = suggestState.items[suggestState.selectedIndex];
-			if (!ranked) {
-				return Decoration.none;
-			}
-			const { replaceFrom, replaceTo, mode, query } = suggestState.trigger;
-			const typedLen = replaceTo - replaceFrom;
-			if (typedLen <= 0 || (mode === "command" && typedLen > query.length + 1)) {
-				return Decoration.none;
-			}
-			return buildGhostDecoration(ranked.entry, suggestState.trigger);
-		}),
+	const suffix = state.sliceDoc(replaceTo, state.doc.lineAt(replaceTo).to);
+	const template = completionTemplate(ranked.entry, suggestState.math.type === "inline", suffix);
+	return buildGhostDecoration(template, suggestState.trigger);
 });
 
 function buildGhostDecoration(
-	entry: LatexEntry,
+	template: string,
 	trigger: CompletionTriggerMatch,
 ): DecorationSet {
-	if (entry.insert.includes("\n") || trigger.mode === "env") {
+	if (template.includes("\n") || trigger.mode === "env") {
 		return Decoration.none;
 	}
-	const rawPreview = formatSnippetDisplay(entry.insert);
+	const rawPreview = formatSnippetDisplay(template);
 	const typedQuery = trigger.mode === "command" ? "\\" + trigger.query : trigger.query;
 
 	if (!typedQuery || !rawPreview.toLowerCase().startsWith(typedQuery.toLowerCase())) {
@@ -346,99 +165,6 @@ function buildGhostDecoration(
 		}),
 	);
 	return builder.finish();
-}
-
-export function isVscodeSuggestOpen(state: EditorState): boolean {
-	return state.field(vscodeSuggestField, false)?.open ?? false;
-}
-
-export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
-	const state = view.state.field(vscodeSuggestField, false);
-	if (!state || !state.open || !state.trigger) {
-		return false;
-	}
-	const targetIdx = index ?? state.selectedIndex;
-	const ranked = state.items[targetIdx];
-	if (!ranked) {
-		return false;
-	}
-
-	const cfg = view.state.facet(suggestConfigFacet);
-	const settings = cfg.getSettings();
-	cfg.catalog.recordUsage(ranked.entry.id, state.trigger.mode, state.trigger.query);
-
-	let template = insertionTemplate(ranked.entry, state.math?.type === "inline");
-	// Completing the name of an existing command must preserve its arguments.
-	if (state.trigger.mode === "command" && state.trigger.query && state.trigger.replaceTo < view.state.doc.length &&
-		/^[{[_^]/.test(view.state.sliceDoc(state.trigger.replaceTo, state.trigger.replaceTo + 1))) {
-		const name = /^\\[A-Za-z]+(?=[{[_^])/.exec(template)?.[0];
-		if (name && name !== "\\begin") {
-			template = name;
-		}
-	}
-	if (state.manual && template === view.state.sliceDoc(state.trigger.replaceFrom, state.trigger.replaceTo)) {
-		view.dispatch({
-			selection: { anchor: state.trigger.replaceTo },
-			effects: dismissSuggestEffect.of(state.trigger.replaceTo),
-		});
-		view.focus();
-		return true;
-	}
-	applySnippetToView(
-		view,
-		state.trigger.replaceFrom,
-		state.trigger.replaceTo,
-		template,
-		settings.enableTabStops,
-	);
-	view.dispatch({ effects: dismissSuggestEffect.of(-1) });
-	view.focus();
-	return true;
-}
-
-function expandQuickInput(view: EditorView): boolean {
-	const { state } = view;
-	const cfg = state.facet(suggestConfigFacet);
-	const settings = cfg.getSettings();
-	const { head, empty } = state.selection.main;
-	if (!settings.enableQuickInput || !empty || state.selection.ranges.length !== 1 ||
-		state.field(vscodeSuggestField).dismissedCursor === head) {
-		return false;
-	}
-	const doc = state.doc.toString();
-	const math = detectMathContext(doc, head);
-	const token = math && matchBareToken(doc, head, math);
-	if (!math || !token) {
-		return false;
-	}
-	const entry = cfg.catalog.quickEntry(token.query);
-	if (!entry) {
-		return false;
-	}
-	applySnippetToView(view, token.replaceFrom, head,
-		insertionTemplate(entry, math.type === "inline"), settings.enableTabStops);
-	view.dispatch({ effects: dismissSuggestEffect.of(-1) });
-	return true;
-}
-
-function moveSuggestSelection(view: EditorView, delta: number): boolean {
-	const state = view.state.field(vscodeSuggestField, false);
-	if (!state || !state.open || state.items.length === 0) {
-		return false;
-	}
-	view.dispatch({ effects: selectIndexEffect.of(state.selectedIndex + delta) });
-	return true;
-}
-
-function setSuggestSelectionEdge(view: EditorView, toEnd: boolean): boolean {
-	const state = view.state.field(vscodeSuggestField, false);
-	if (!state || !state.open || state.items.length === 0) {
-		return false;
-	}
-	view.dispatch({
-		effects: selectIndexEffect.of(toEnd ? state.items.length - 1 : 0),
-	});
-	return true;
 }
 
 function unionRects(a: Rect, b: Rect): Rect {
@@ -507,13 +233,6 @@ class VscodeSuggestViewPlugin implements PluginValue {
 
 		this.view.scrollDOM.addEventListener("scroll", this.onViewportChange, { passive: true });
 		this.ownerWin.addEventListener("resize", this.onViewportChange, { passive: true });
-
-		void ensureMathJaxReady().then(() => {
-			if (!this.destroyed && this.lastOpen) {
-				this.renderDetailPane();
-				this.scheduleLayout();
-			}
-		});
 
 		this.sync();
 	}
@@ -603,11 +322,19 @@ class VscodeSuggestViewPlugin implements PluginValue {
 
 		this.configureEditorTypography();
 		this.syncGhostVisibility(settings.enableGhostText);
+		if (!this.lastOpen && !isMathJaxReady()) {
+			void ensureMathJaxReady().then(ready => {
+				if (ready && !this.destroyed && this.lastOpen && this.lastDetailOpen) {
+					this.renderDetailPane();
+					this.scheduleLayout();
+				}
+			});
+		}
 		this.lastOpen = true;
 		this.rootEl.removeClass("is-hidden");
 
 		const detailOpen = state.detailOverride ?? settings.showDetailPanel;
-		const query = state.trigger?.query ?? "";
+		const query = state.trigger.query;
 
 		if (
 			state.items !== this.lastItemsRef ||
@@ -819,7 +546,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 			return;
 		}
 		const state = this.view.state.field(vscodeSuggestField, false);
-		if (!state || !state.open || !state.trigger) {
+		if (!state?.open) {
 			return;
 		}
 
@@ -957,96 +684,14 @@ class VscodeSuggestViewPlugin implements PluginValue {
 	}
 }
 
-export function triggerSuggestOnView(view: EditorView): boolean {
-	if (isVscodeSuggestOpen(view.state)) {
-		view.dispatch({ effects: toggleDetailEffect.of(null) });
-		return true;
-	}
-	view.dispatch({ effects: manualTriggerSuggestEffect.of(null) });
-	return true;
-}
-
 export function createVscodeSuggestExtension(config: SuggestEnvConfig): Extension {
 	return [
+		mathIndex,
 		suggestConfigFacet.of(config),
 		EditorView.focusChangeEffect?.of((_state, focused) => focused ? null : endEditingEffect.of(null)) ?? [],
 		vscodeSuggestField,
+		ghostText,
 		ViewPlugin.fromClass(VscodeSuggestViewPlugin),
-		Prec.highest(
-			keymap.of([
-				{
-					key: "ArrowDown",
-					run: (view) => moveSuggestSelection(view, 1),
-				},
-				{
-					key: "ArrowUp",
-					run: (view) => moveSuggestSelection(view, -1),
-				},
-				{
-					key: "PageDown",
-					run: (view) => moveSuggestSelection(view, 8),
-				},
-				{
-					key: "PageUp",
-					run: (view) => moveSuggestSelection(view, -8),
-				},
-				{
-					key: "Home",
-					run: (view) => setSuggestSelectionEdge(view, false),
-				},
-				{
-					key: "End",
-					run: (view) => setSuggestSelectionEdge(view, true),
-				},
-				{
-					key: "Tab",
-					run: (view) => {
-						const cfg = view.state.facet(suggestConfigFacet);
-						if (view.composing) {
-							return false;
-						}
-						return isVscodeSuggestOpen(view.state)
-							? cfg.getSettings().tabToAccept && acceptSuggestEntry(view)
-							: expandQuickInput(view);
-					},
-				},
-				{
-					key: "Enter",
-					run: (view) => !view.composing && config.getSettings().enterToAccept && acceptSuggestEntry(view),
-				},
-				{
-					key: "Escape",
-					run: (view) => {
-						if (!isVscodeSuggestOpen(view.state)) {
-							return false;
-						}
-						view.dispatch({
-							effects: dismissSuggestEffect.of(view.state.selection.main.head),
-						});
-						return true;
-					},
-				},
-				{
-					key: "Ctrl-Space",
-					run: (view) => {
-						const docText = view.state.doc.toString();
-						if (!detectMathContext(docText, view.state.selection.main.head)) {
-							return false;
-						}
-						return triggerSuggestOnView(view);
-					},
-				},
-				{
-					key: "Mod-i",
-					run: (view) => {
-						if (!isVscodeSuggestOpen(view.state)) {
-							return false;
-						}
-						view.dispatch({ effects: toggleDetailEffect.of(null) });
-						return true;
-					},
-				},
-			]),
-		),
+		completionKeys(),
 	];
 }

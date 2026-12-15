@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { detectMathContext, matchCompletionTrigger } from "../src/math/mathContext.ts";
+import { detectMathContext } from "../src/math/mathContext.ts";
+import { matchCompletionTrigger } from "../src/math/completion.ts";
 
 test("detects closed inline math when cursor is inside", () => {
 	const doc = "Before $a + \\alpha$ after";
@@ -61,7 +62,7 @@ test("detects multi-line display math blocks", () => {
 test("matches command and environment completion triggers", () => {
 	const docCmd = "Value $\\fr";
 	const ctxCmd = detectMathContext(docCmd, docCmd.length)!;
-	const trigCmd = matchCompletionTrigger(docCmd, docCmd.length, ctxCmd, true);
+	const trigCmd = matchCompletionTrigger(docCmd, docCmd.length, ctxCmd);
 	assert.deepEqual(trigCmd, {
 		mode: "command",
 		query: "fr",
@@ -72,7 +73,7 @@ test("matches command and environment completion triggers", () => {
 	const docEnv = "$$\\begin{cas}$$";
 	const cursorEnv = docEnv.indexOf("cas") + 3;
 	const ctxEnv = detectMathContext(docEnv, cursorEnv)!;
-	const trigEnv = matchCompletionTrigger(docEnv, cursorEnv, ctxEnv, true);
+	const trigEnv = matchCompletionTrigger(docEnv, cursorEnv, ctxEnv);
 	assert.deepEqual(trigEnv, {
 		mode: "env",
 		query: "cas",
@@ -85,12 +86,12 @@ test("ignores escaped LaTeX line breaks `\\\\` but triggers on `\\\\\\al`", () =
 	const docBreak = "$$a \\\\$$";
 	const cursorBreak = docBreak.indexOf("\\\\") + 2;
 	const ctxBreak = detectMathContext(docBreak, cursorBreak)!;
-	assert.equal(matchCompletionTrigger(docBreak, cursorBreak, ctxBreak, true), null);
+	assert.equal(matchCompletionTrigger(docBreak, cursorBreak, ctxBreak), null);
 
 	const docNext = "$$a \\\\\\al$$";
 	const cursorNext = docNext.indexOf("al") + 2;
 	const ctxNext = detectMathContext(docNext, cursorNext)!;
-	assert.deepEqual(matchCompletionTrigger(docNext, cursorNext, ctxNext, true), {
+	assert.deepEqual(matchCompletionTrigger(docNext, cursorNext, ctxNext), {
 		mode: "command",
 		query: "al",
 		replaceFrom: docNext.indexOf("\\al"),

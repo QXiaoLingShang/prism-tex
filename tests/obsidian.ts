@@ -4,4 +4,11 @@ function unavailable(): never {
 }
 
 export { unavailable as setIcon, unavailable as renderMath, unavailable as finishRenderMath,
-	unavailable as loadMathJax, unavailable as Notice };
+	unavailable as Notice };
+
+// Tests may supply a loader without enabling any real rendering.
+export let loadMathJax: () => Promise<void> = unavailable;
+
+export function setMathLoader(loader: () => Promise<void>): void {
+	loadMathJax = loader;
+}

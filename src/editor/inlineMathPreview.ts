@@ -13,9 +13,10 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { Notice, renderMath, setIcon } from "obsidian";
-import { vscodeSuggestField } from "./vscodeSuggest";
+import { detailCoversFormula } from "./suggestState";
+import { mathAt, mathIndex } from "./mathContext";
 import { getMessages } from "../i18n";
-import { detectMathContext, type MathContext } from "../math/mathContext";
+import type { MathContext } from "../math/mathContext";
 import {
 	ensureMathJaxReady,
 	hasMathRenderError,
@@ -52,7 +53,7 @@ function computeActiveMathContext(state: EditorState): MathContext | null {
 	}
 
 	const { from, to } = state.selection.main;
-	const mathCtx = detectMathContext(state.doc.toString(), to);
+	const mathCtx = mathAt(state, to);
 	if (!mathCtx || from < mathCtx.contentFrom || to > mathCtx.contentTo) {
 		return null;
 	}
@@ -94,6 +95,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 	private bodyEl: HTMLElement;
 
 	private currentLatex = "";
+	private loadFailed = false;
 	private currentDisplay = false;
 	private currentClosed = true;
 	private currentLocale: ResolvedLocale | null = null;
@@ -187,11 +189,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 		// The detail pane already previews a standalone command. Keep the
 		// live card for surrounding math and restore it when completion closes.
-		const suggest = this.view.state.field(vscodeSuggestField, false);
-		const trigger = suggest?.trigger;
-		if (suggest?.open && trigger && (suggest.detailOverride ?? cfg.getSettings().showDetailPanel) &&
-			!this.view.state.sliceDoc(mathCtx.contentFrom, trigger.replaceFrom).trim() &&
-			!this.view.state.sliceDoc(trigger.replaceTo, mathCtx.contentTo).trim()) {
+		if (detailCoversFormula(this.view.state, mathCtx)) {
 			this.hide();
 			return;
 		}
@@ -200,6 +198,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		const isDisplay = mathCtx.type === "display";
 
 		if (
+			(this.loadFailed && !this.isVisible) ||
 			latex !== this.currentLatex ||
 			isDisplay !== this.currentDisplay ||
 			mathCtx.closed !== this.currentClosed ||
@@ -237,7 +236,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		this.copyBtn.setAttribute("aria-label", msg.previewCopyTitle);
 		this.copyBtn.setAttribute("title", msg.previewCopyTitle);
 
-		await ensureMathJaxReady();
+		const ready = await ensureMathJaxReady();
 		if (
 			this.destroyed ||
 			latex !== this.currentLatex ||
@@ -251,6 +250,15 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		this.bodyEl.empty();
 		this.cardEl.removeClass("is-error");
 		this.statusEl.empty();
+
+		this.loadFailed = !ready;
+		if (!ready) {
+			this.cardEl.addClass("is-error");
+			this.statusEl.setText(msg.previewRenderError);
+			this.bodyEl.setText(latex);
+			this.scheduleLayout();
+			return;
+		}
 
 		if (!closed) {
 			this.statusEl.setText(msg.previewTyping);
@@ -373,6 +381,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 export function createInlineMathPreviewExtension(config: PreviewEnvConfig): Extension {
 	return [
+		mathIndex,
 		previewConfigFacet.of(config),
 		inlinePreviewStateField,
 		ViewPlugin.fromClass(InlinePreviewOverlayPlugin),

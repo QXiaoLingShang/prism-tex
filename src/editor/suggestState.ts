@@ -1,0 +1,171 @@
+import { Facet, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
+import type { LatexCatalog, RankedLatexEntry } from "../data/latexCatalog";
+import { matchCompletionTrigger, type CompletionTriggerMatch } from "../math/completion";
+import type { MathContext } from "../math/mathContext";
+import type { PrismTexSettings, ResolvedLocale } from "../settings";
+import { editedAtCaret, endEditingEffect, movedSelection } from "./editing";
+import { formulaText, mathAt } from "./mathContext";
+
+export interface SuggestEnvConfig {
+	getSettings: () => PrismTexSettings;
+	getLocale: () => ResolvedLocale;
+	catalog: LatexCatalog;
+}
+
+export const suggestConfigFacet = Facet.define<SuggestEnvConfig, SuggestEnvConfig>({
+	combine: (values) => values[values.length - 1]!,
+});
+
+export const manualTriggerSuggestEffect = StateEffect.define<null>();
+export const refreshSuggestEffect = StateEffect.define<null>();
+export const dismissSuggestEffect = StateEffect.define<number>();
+export const selectIndexEffect = StateEffect.define<number>();
+export const toggleDetailEffect = StateEffect.define<null>();
+
+interface SuggestPreferences {
+	detailOverride: boolean | null;
+	dismissedCursor: number | null;
+}
+
+export type SuggestState = SuggestPreferences & (
+	| { open: false; items: []; selectedIndex: 0 }
+	| {
+		open: true;
+		math: MathContext;
+		manual: boolean;
+		trigger: CompletionTriggerMatch;
+		items: RankedLatexEntry[];
+		selectedIndex: number;
+	}
+);
+
+function closedSuggest(detailOverride: boolean | null, dismissedCursor: number | null = null): SuggestState {
+	return { open: false, items: [], selectedIndex: 0, detailOverride, dismissedCursor };
+}
+
+function computeSuggestState(
+	state: EditorState,
+	prev: SuggestState,
+	manual: boolean,
+): SuggestState {
+	const cfg = state.facet(suggestConfigFacet);
+	const settings = cfg.getSettings();
+	if (!settings.enableAutocomplete && !manual) {
+		return closedSuggest(prev.detailOverride);
+	}
+
+	const sel = state.selection.main;
+	if (!sel.empty || state.selection.ranges.length !== 1) {
+		return closedSuggest(prev.detailOverride);
+	}
+
+	const head = sel.head;
+	if (!manual && prev.dismissedCursor === head) {
+		return closedSuggest(prev.detailOverride, prev.dismissedCursor);
+	}
+
+	const mathCtx = mathAt(state, head);
+	if (!mathCtx) return closedSuggest(prev.detailOverride);
+
+	const source = formulaText(state, mathCtx);
+	const start = mathCtx.contentFrom;
+	const match = matchCompletionTrigger(source, head - start, { backslashOnly: settings.triggerOnBackslashOnly, manual });
+	if (!match) return closedSuggest(prev.detailOverride);
+	const trigger = { ...match, replaceFrom: start + match.replaceFrom, replaceTo: start + match.replaceTo };
+
+	const items = cfg.catalog.searchWithMatches(
+		trigger.mode,
+		trigger.query,
+		settings.maxSuggestions,
+	);
+	if (items.length === 0) {
+		return closedSuggest(prev.detailOverride);
+	}
+
+	const sameQuery = prev.open && prev.trigger.mode === trigger.mode &&
+		prev.trigger.query === trigger.query && prev.trigger.replaceFrom === trigger.replaceFrom;
+	const prevSelectedId = sameQuery ? prev.items[prev.selectedIndex]?.entry.id : undefined;
+	const preservedIndex = prevSelectedId
+		? items.findIndex((it) => it.entry.id === prevSelectedId)
+		: -1;
+	const selectedIndex =
+		preservedIndex >= 0
+			? preservedIndex
+			: cfg.catalog.pickPreselectedIndex(items, trigger.mode, trigger.query);
+
+	return {
+		open: true,
+		math: mathCtx,
+		manual,
+		trigger,
+		items,
+		selectedIndex,
+		detailOverride: prev.detailOverride,
+		dismissedCursor: null,
+	};
+}
+
+export const vscodeSuggestField = StateField.define<SuggestState>({
+	create: () => closedSuggest(null),
+	update(prev, tr: Transaction): SuggestState {
+		let next = prev;
+		let manualTrigger = false;
+		let forceRecompute = false;
+
+		for (const effect of tr.effects) {
+			if (effect.is(manualTriggerSuggestEffect)) {
+				manualTrigger = true;
+			} else if (effect.is(refreshSuggestEffect)) {
+				forceRecompute = true;
+			} else if (effect.is(dismissSuggestEffect)) {
+				return closedSuggest(prev.detailOverride, effect.value);
+			} else if (effect.is(endEditingEffect)) {
+				return closedSuggest(prev.detailOverride);
+			} else if (effect.is(toggleDetailEffect)) {
+				const cfg = tr.state.facet(suggestConfigFacet);
+				const current = prev.detailOverride ?? cfg.getSettings().showDetailPanel;
+				next = { ...next, detailOverride: !current };
+			} else if (effect.is(selectIndexEffect)) {
+				if (next.open) {
+					const clamped =
+						((effect.value % next.items.length) + next.items.length) %
+						next.items.length;
+					next = { ...next, selectedIndex: clamped };
+				}
+			}
+		}
+
+		if (manualTrigger) {
+			return computeSuggestState(tr.state, next, true);
+		}
+		if (tr.docChanged) {
+			// Deleting back into an existing command may refine an open menu,
+			// but should not start a new completion.
+			if (!editedAtCaret(tr) || (tr.isUserEvent("delete") && !next.open)) {
+				return closedSuggest(next.detailOverride);
+			}
+			return computeSuggestState(tr.state, { ...next, dismissedCursor: null }, false);
+		}
+		if (movedSelection(tr)) {
+			return closedSuggest(next.detailOverride);
+		}
+		if (forceRecompute && next.open) {
+			return computeSuggestState(tr.state, next, next.manual);
+		}
+		return next;
+	},
+});
+
+export function isVscodeSuggestOpen(state: EditorState): boolean {
+	return state.field(vscodeSuggestField, false)?.open ?? false;
+}
+
+/** Only the presentation layer suppresses duplicate previews. */
+export function detailCoversFormula(state: EditorState, math: MathContext): boolean {
+	const menu = state.field(vscodeSuggestField, false);
+	if (!menu?.open) return false;
+	const visible = menu.detailOverride ?? state.facet(suggestConfigFacet).getSettings().showDetailPanel;
+	return visible && menu.math.from === math.from &&
+		!state.sliceDoc(math.contentFrom, menu.trigger.replaceFrom).trim() &&
+		!state.sliceDoc(menu.trigger.replaceTo, math.contentTo).trim();
+}

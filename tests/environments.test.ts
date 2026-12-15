@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { LatexCatalog } from "../src/data/latexCatalog.ts";
 import { gridCompletion, insertionTemplate, parseGridQuery } from "../src/math/environments.ts";
-import { detectMathContext, matchCompletionTrigger } from "../src/math/mathContext.ts";
+import { detectMathContext } from "../src/math/mathContext.ts";
+import { matchCompletionTrigger } from "../src/math/completion.ts";
 import { parseSnippetTemplate } from "../src/math/snippetParser.ts";
 
 test("dimension triggers survive digits and preserve the selected matrix delimiters", () => {
@@ -14,7 +15,7 @@ test("dimension triggers survive digits and preserve the selected matrix delimit
 	] as const) {
 		const doc = "$$\\" + query + "$$";
 		const pos = doc.length - 2;
-		const match = matchCompletionTrigger(doc, pos, detectMathContext(doc, pos)!, true)!;
+		const match = matchCompletionTrigger(doc, pos, detectMathContext(doc, pos)!)!;
 		assert.equal(match.query, query);
 		const item = cat.search(match.mode, match.query)[0]!;
 		assert.ok(item.insert.startsWith("\\begin{" + name + "}"));
@@ -30,7 +31,7 @@ test("dimension triggers survive digits and preserve the selected matrix delimit
 test("environment mode replaces the closing brace and supports column specs", () => {
 	const doc = "$\\begin{array3x4}$";
 	const pos = doc.indexOf("}");
-	const trigger = matchCompletionTrigger(doc, pos, detectMathContext(doc, pos)!, true)!;
+	const trigger = matchCompletionTrigger(doc, pos, detectMathContext(doc, pos)!)!;
 	assert.equal(trigger.mode, "env");
 	assert.equal(trigger.replaceTo, pos + 1);
 	const item = new LatexCatalog().search("env", trigger.query)[0]!;
@@ -50,7 +51,7 @@ test("invalid and oversized queries cannot expand or hijack normal commands", ()
 	for (const input of ["\\frac2", "\\\\mat2", "\\bmat3x0"]) {
 		const doc = "$" + input + "$";
 		const head = doc.length - 1;
-		assert.equal(matchCompletionTrigger(doc, head, detectMathContext(doc, head)!, true), null);
+		assert.equal(matchCompletionTrigger(doc, head, detectMathContext(doc, head)!), null);
 	}
 	const large = gridCompletion("bmat12x10", "command")!;
 	assert.equal(parseSnippetTemplate(large.insert).stops.length, 121);
@@ -78,7 +79,7 @@ test("a pending column count offers valid sizes and preserves the closing brace"
 	for (const query of ["bmat3x", "pmat4X", "array2*", "mat1024x"]) {
 		const doc = "$\\begin{" + query + "}$";
 		const head = doc.indexOf("}");
-		const match = matchCompletionTrigger(doc, head, detectMathContext(doc, head)!, true)!;
+		const match = matchCompletionTrigger(doc, head, detectMathContext(doc, head)!)!;
 		assert.equal(match.query, query);
 		assert.equal(match.replaceTo, head + 1);
 		const entries = new LatexCatalog().search(match.mode, match.query);
@@ -88,6 +89,6 @@ test("a pending column count offers valid sizes and preserves the closing brace"
 	for (const input of ["\\cases3x", "\\eye3x", "\\mat0x", "\\mat1025x", "\\\\mat3x"]) {
 		const doc = "$" + input + "$";
 		const head = doc.length - 1;
-		assert.equal(matchCompletionTrigger(doc, head, detectMathContext(doc, head)!, true), null);
+		assert.equal(matchCompletionTrigger(doc, head, detectMathContext(doc, head)!), null);
 	}
 });

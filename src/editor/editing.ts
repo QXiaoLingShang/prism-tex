@@ -7,7 +7,7 @@ export function editedAtCaret(tr: Transaction): boolean {
 	const { main, ranges } = tr.newSelection;
 	if (!tr.docChanged || !main.empty || ranges.length !== 1 ||
 		tr.isUserEvent("undo") || tr.isUserEvent("redo") ||
-		tr.isUserEvent("input.drop") || tr.isUserEvent("input.paste")) {
+		tr.isUserEvent("input.complete") || tr.isUserEvent("input.drop") || tr.isUserEvent("input.paste")) {
 		return false;
 	}
 	let edited = false;

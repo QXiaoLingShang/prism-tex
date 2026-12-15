@@ -1,6 +1,6 @@
 import { finishRenderMath, loadMathJax, renderMath } from "obsidian";
 
-let mathJaxReadyPromise: Promise<void> | null = null;
+let mathJaxReadyPromise: Promise<boolean> | null = null;
 let mathJaxReady = false;
 let flushScheduled = false;
 
@@ -8,18 +8,18 @@ export function isMathJaxReady(): boolean {
 	return mathJaxReady;
 }
 
-export function ensureMathJaxReady(): Promise<void> {
-	if (mathJaxReady) {
-		return Promise.resolve();
-	}
+/** Concurrent views share an attempt. A failed load can be retried on the next request. */
+export function ensureMathJaxReady(): Promise<boolean> {
 	if (!mathJaxReadyPromise) {
-		mathJaxReadyPromise = loadMathJax()
+		mathJaxReadyPromise = Promise.resolve()
+			.then(() => loadMathJax())
 			.then(() => {
 				mathJaxReady = true;
+				return true;
 			})
-			.catch((err) => {
+			.catch(() => {
 				mathJaxReadyPromise = null;
-				throw err;
+				return false;
 			});
 	}
 	return mathJaxReadyPromise;

@@ -1,20 +1,23 @@
-import { EditorState, type TransactionSpec } from "@codemirror/state";
+import { EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { applySnippetToView, createTabStopExtension } from "../src/editor/tabStops.ts";
 
-// Use CodeMirror's real state, effects and position mapping without a DOM.
-export function editor(doc = "", head = doc.length, suggesting = false, settings = DEFAULT_SETTINGS) {
+// Real state, effects, keymaps and position mapping, with no DOM.
+export function testView(doc: string, head: number, extensions: Extension): EditorView {
 	const view = {
-		state: EditorState.create({
-			doc,
-			selection: { anchor: head },
-			extensions: createTabStopExtension(() => settings, () => suggesting),
-		}),
+		state: EditorState.create({ doc, selection: { anchor: head }, extensions }),
 		dispatch(spec: TransactionSpec) {
 			this.state = this.state.update(spec).state;
 		},
-	} as unknown as EditorView;
+		focus() {},
+		composing: false,
+	};
+	return view as unknown as EditorView;
+}
+
+export function editor(doc = "", head = doc.length, suggesting = false, settings = DEFAULT_SETTINGS) {
+	const view = testView(doc, head, createTabStopExtension(() => settings, () => suggesting));
 	return {
 		view,
 		insert(template: string, replaceLength = 0) {

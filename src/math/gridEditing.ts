@@ -1,10 +1,15 @@
-import type { ChangeSpec } from "@codemirror/state";
 import { columnSeparator, isGridName, isPairEnvironment, MAX_CELLS, type GridName } from "./environments";
-import { detectMathContext, isEscaped } from "./mathContext";
 
-interface Cell {
+export type GridAction = "next" | "prev" | "row" | "column" | "exit";
+
+interface Span {
 	from: number;
 	to: number;
+}
+
+interface Cell extends Span {
+	editableEnd: number;
+	commentEnd?: number;
 }
 
 interface Frame {
@@ -12,8 +17,9 @@ interface Frame {
 	from: number;
 	depth: number;
 	cellStart: number;
+	comments: Span[];
 	rows: Cell[][];
-	preamble?: Cell;
+	preamble?: Span;
 }
 
 export interface ActiveGrid {
@@ -24,11 +30,20 @@ export interface ActiveGrid {
 	row: number;
 	col: number;
 	inline: boolean;
-	preamble?: Cell;
+	preamble?: Span;
 }
 
-function finishCell(frame: Frame, end: number): void {
-	frame.rows[frame.rows.length - 1]!.push({ from: frame.cellStart, to: end });
+function finishCell(doc: string, frame: Frame, end: number): void {
+	const cell: Cell = { from: frame.cellStart, to: end, editableEnd: end };
+	// Exclude only trailing comments. A cell can continue on the next line.
+	for (let i = frame.comments.length - 1; i >= 0; i--) {
+		const comment = frame.comments[i]!;
+		if (doc.slice(comment.to, cell.editableEnd).trim()) break;
+		cell.commentEnd ??= comment.to;
+		cell.editableEnd = comment.from;
+	}
+	frame.comments = [];
+	frame.rows[frame.rows.length - 1]!.push(cell);
 }
 
 /** Keep horizontal padding and a trailing comment with the preceding row. */
@@ -39,7 +54,7 @@ function rowBreakEnd(doc: string, afterSeparator: number): number {
 }
 
 function locate(
-	frame: Frame, doc: string, head: number, end: number, inline: boolean, forRowInsertion: boolean,
+	frame: Frame, doc: string, head: number, end: number, inline: boolean, action: GridAction,
 ): ActiveGrid | null {
 	const { from, rows } = frame;
 	const name = frame.name === "align" || frame.name === "align*" ? "aligned" : frame.name;
@@ -55,12 +70,17 @@ function locate(
 		first.from += spec[0].length;
 		frame.preamble = { from: first.from - 1 - spec[1]!.length, to: first.from - 1 };
 	}
+	for (const cells of rows) {
+		for (const [col, cell] of cells.entries()) {
+			cell.editableEnd = editableEnd(doc, cell, name, col);
+		}
+	}
 	for (const [row, cells] of rows.entries()) {
 		// For Enter only, the separator (including \\[length]) and its
 		// trailing spaces and comments belong to the row above, up to the physical newline.
 		const next = rows[row + 1]?.[0];
 		const last = cells[cells.length - 1]!;
-		if (forRowInsertion && next && head >= last.to && head <= next.from) {
+		if (action === "row" && next && head >= last.to && head <= next.from) {
 			return { name, from, to: end, rows, row, col: cells.length - 1, inline, preamble: frame.preamble };
 		}
 		const col = cells.findIndex((cell) => cell.from <= head && head <= cell.to);
@@ -72,29 +92,19 @@ function locate(
 }
 
 /** Read only top-level separators in the innermost environment around the caret. */
-export function activeGrid(doc: string, head: number, forRowInsertion = false): ActiveGrid | null {
-	if (!doc.includes("\\begin{")) {
-		return null;
-	}
-	const math = detectMathContext(doc, head);
-	if (!math) {
-		return null;
-	}
+export function activeGrid(
+	doc: string, head: number, action: GridAction = "next", inline = false,
+): ActiveGrid | null {
+	if (!doc.includes("\\begin{")) return null;
 	const stack: Frame[] = [];
-	const token = /\\(begin|end)\{([a-zA-Z*]+)\}|\\\\(?:\[[^\]\n]*\])?|\\.|[{}&]|%[^\n]*/g;
-	token.lastIndex = math.contentFrom;
-	let limit = math.closed ? math.contentTo : math.to;
-	if (!math.closed && math.type === "inline") {
-		const endOfLine = doc.indexOf("\n", head);
-		limit = endOfLine === -1 ? doc.length : endOfLine;
-	}
+	const token = /\\(begin|end)\{([a-zA-Z*]+)\}|\\\\\*?(?:\[[^\]\n]*\])?|\\.|[{}&]|%[^\n]*/g;
 	let match: RegExpExecArray | null;
-	while ((match = token.exec(doc)) && match.index < limit) {
+	while ((match = token.exec(doc)) !== null) {
 		const frame = stack[stack.length - 1];
 		if (match[1] === "begin") {
 			stack.push({
 				name: match[2]!, from: match.index, cellStart: token.lastIndex,
-				depth: 0, rows: [[]],
+				depth: 0, rows: [[]], comments: [],
 			});
 		} else if (match[1] === "end") {
 			if (!frame || frame.name !== match[2] || frame.depth !== 0) {
@@ -102,21 +112,24 @@ export function activeGrid(doc: string, head: number, forRowInsertion = false): 
 			}
 			stack.pop();
 			if (frame.from <= head && head < token.lastIndex) {
-				finishCell(frame, match.index);
-				return locate(frame, doc, head, token.lastIndex, math.type === "inline", forRowInsertion);
+				finishCell(doc, frame, match.index);
+				return locate(frame, doc, head, token.lastIndex, inline, action);
 			}
 		} else if (frame) {
-			if (match[0] === "{") {
+			if (match[0].startsWith("%")) {
+				frame.comments.push({ from: match.index, to: token.lastIndex });
+			} else if (match[0] === "{") {
 				frame.depth++;
 			} else if (match[0] === "}") {
 				frame.depth--;
 			} else if (!frame.depth && (match[0] === "&" || match[0].startsWith("\\\\"))) {
-				finishCell(frame, match.index);
+				finishCell(doc, frame, match.index);
 				if (match[0] !== "&") {
 					frame.rows.push([]);
 				}
-				frame.cellStart = forRowInsertion && match[0] !== "&"
+				frame.cellStart = match[0] !== "&"
 					? rowBreakEnd(doc, token.lastIndex) : token.lastIndex;
+				token.lastIndex = frame.cellStart;
 			}
 		}
 	}
@@ -124,14 +137,13 @@ export function activeGrid(doc: string, head: number, forRowInsertion = false): 
 }
 
 // A cell's editable end precedes the template's comma, padding and row separator.
-export function cellPosition(doc: string, grid: ActiveGrid, row: number, col: number): number {
-	const cell = grid.rows[row]![col]!;
-	const raw = doc.slice(cell.from, cell.to);
+function editableEnd(doc: string, cell: Cell, name: GridName, col: number): number {
+	const raw = doc.slice(cell.from, cell.editableEnd);
 	let text = raw.trimEnd();
-	if (grid.name === "cases" && !col && text.endsWith(",")) {
+	if (name === "cases" && !col && text.endsWith(",")) {
 		text = text.slice(0, -1).trimEnd();
 	}
-	if (grid.name === "aligned" && col === 1 && text.trim() === "=" && raw[text.length] === " ") {
+	if (name === "aligned" && col === 1 && text.trim() === "=" && raw[text.length] === " ") {
 		return cell.from + text.length + 1;
 	}
 	if (text.length) {
@@ -148,7 +160,7 @@ export function cellPosition(doc: string, grid: ActiveGrid, row: number, col: nu
 }
 
 export interface GridEdit {
-	changes: ChangeSpec;
+	changes: { from: number; insert: string }[];
 	row: number;
 	col: number;
 }
@@ -159,7 +171,7 @@ export function addRow(doc: string, grid: ActiveGrid): GridEdit | null {
 	if (rows.reduce((total, cells) => total + cells.length, width) > MAX_CELLS) {
 		return null;
 	}
-	const first = cellPosition(doc, grid, row, 0);
+	const first = rows[row]![0]!.editableEnd;
 	const line = doc.slice(doc.lastIndexOf("\n", first - 1) + 1, first);
 	const indent = grid.inline ? " " : "\n" + (/^[ \t]*/.exec(line)![0] || "\t");
 	const blank = indent + columnSeparator(name).repeat(width - 1);
@@ -172,21 +184,14 @@ export function addRow(doc: string, grid: ActiveGrid): GridEdit | null {
 		const trailing = row + 2 === rows.length && next.length === 1 &&
 			!rest.trim() && !/\n[ \t]*\n/.test(rest) && (!grid.inline || width > 1);
 		const insert = trailing ? blank : blank + " \\\\";
-		return { changes: { from, insert }, row: row + 1, col: 0 };
+		return { changes: [{ from, insert }], row: row + 1, col: 0 };
 	}
-	const from = cellPosition(doc, grid, row, rows[row]!.length - 1);
-	// A break after an unescaped % would become part of the comment.
 	const last = rows[row]![rows[row]!.length - 1]!;
-	const lineStart = Math.max(last.from, doc.lastIndexOf("\n", from - 1) + 1);
-	for (let i = lineStart; i < from; i++) {
-		if (doc[i] === "%" && !isEscaped(doc, i)) {
-			const beforeComment = lineStart + doc.slice(lineStart, i).trimEnd().length;
-			const changes = [{ from: beforeComment, insert: " \\\\" }, { from, insert: blank }];
-			return { changes, row: row + 1, col: 0 };
-		}
-	}
-	const insert = " \\\\" + blank;
-	return { changes: { from, insert }, row: row + 1, col: 0 };
+	const from = last.editableEnd;
+	const changes = last.commentEnd === undefined
+		? [{ from, insert: " \\\\" + blank }]
+		: [{ from, insert: " \\\\" }, { from: last.commentEnd, insert: blank }];
+	return { changes, row: row + 1, col: 0 };
 }
 
 export function addColumn(doc: string, grid: ActiveGrid): GridEdit | null {
@@ -196,7 +201,7 @@ export function addColumn(doc: string, grid: ActiveGrid): GridEdit | null {
 		rows.some((cells) => cells.length !== width)) {
 		return null;
 	}
-	const changes: ChangeSpec[] = [];
+	const changes: GridEdit["changes"] = [];
 	if (preamble) {
 		const spec = doc.slice(preamble.from, preamble.to);
 		if (!/^[lcr]+$/.test(spec) || spec.length !== width) {
@@ -205,7 +210,20 @@ export function addColumn(doc: string, grid: ActiveGrid): GridEdit | null {
 		changes.push({ from: preamble.from + col + 1, insert: spec[col]! });
 	}
 	for (let i = 0; i < rows.length; i++) {
-		changes.push({ from: cellPosition(doc, grid, i, col), insert: " & " });
+		changes.push({ from: rows[i]![col]!.editableEnd, insert: " & " });
 	}
 	return { changes, row, col: col + 1 };
+}
+
+/** Validate the whole result before the editor commits any of the changes. */
+export function validGridEdit(before: ActiveGrid, after: ActiveGrid, action: "row" | "column"): boolean {
+	if (before.name !== after.name || before.from !== after.from) return false;
+	if (action === "column") {
+		const width = before.rows[0]!.length + 1;
+		return after.rows.length === before.rows.length &&
+			after.rows.every(row => row.length === width) &&
+			(!after.preamble || after.preamble.to - after.preamble.from === width);
+	}
+	const expected = isPairEnvironment(before.name) ? 2 : before.rows[before.row]!.length;
+	return after.rows[before.row + 1]?.length === expected;
 }

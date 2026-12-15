@@ -1,0 +1,89 @@
+import { StateField, type EditorState, type Text, type Transaction } from "@codemirror/state";
+import {
+	detectMathContext, plainLine, sameLineState, scanMathLine, type LineState, type MathContext,
+} from "../math/mathContext";
+
+// ends[n] is the state after line n. Entry 0 is the start of the document.
+// Store no absolute offsets here: typing on one line shifts all later offsets.
+function buildIndex(doc: Text): LineState[] {
+	const ends = [plainLine];
+	for (const line of doc.iterLines()) {
+		ends.push(scanMathLine(line, ends[ends.length - 1]!));
+	}
+	return ends;
+}
+
+function updateIndex(ends: LineState[], tr: Transaction): LineState[] {
+	if (!tr.docChanged) return ends;
+
+	const doc = tr.newDoc;
+	const delta = doc.lines - tr.startState.doc.lines;
+	let first = doc.lines;
+	let last = 1;
+	tr.changes.iterChangedRanges((_from, _to, start, end) => {
+		first = Math.min(first, doc.lineAt(start).number);
+		last = Math.max(last, doc.lineAt(end).number);
+	});
+
+	// Keep old states immutable. Most edits don't even need to copy the array.
+	let next = ends;
+	if (delta) {
+		next = ends.slice(0, first);
+		next.length = doc.lines + 1;
+		for (let n = last + 1; n <= doc.lines; n++) next[n] = ends[n - delta]!;
+	}
+	let carry = ends[first - 1]!;
+	for (let n = first; n <= doc.lines; n++) {
+		carry = scanMathLine(doc.line(n).text, carry);
+		if (next !== ends || !sameLineState(carry, ends[n]!)) {
+			if (next === ends) next = ends.slice();
+			next[n] = carry;
+		}
+		// A transaction may contain several non-adjacent edits.
+		if (n >= last && sameLineState(carry, ends[n - delta]!)) break;
+	}
+	return next;
+}
+
+export const mathIndex = StateField.define<LineState[]>({
+	create: state => buildIndex(state.doc),
+	update: updateIndex,
+});
+
+function readContext(state: EditorState, pos: number): MathContext | null {
+	const { doc } = state;
+	const ends = state.field(mathIndex);
+	const line = doc.lineAt(pos);
+	const before = ends[line.number - 1]!;
+	if (before.fence || (!before.display && !line.text.includes("$"))) return null;
+
+	let first = line.number;
+	let last = first;
+	while (first > 1 && !sameLineState(ends[first - 1]!, plainLine)) first--;
+	while (last < doc.lines && !sameLineState(ends[last]!, plainLine)) last++;
+	const start = first === line.number ? line.from : doc.line(first).from;
+	const text = first === last ? line.text : doc.sliceString(start, doc.line(last).to);
+	const math = detectMathContext(text, pos - start);
+	return math && {
+		...math, from: start + math.from, to: start + math.to,
+		contentFrom: start + math.contentFrom, contentTo: start + math.contentTo,
+	};
+}
+
+// Preview and completion query the same immutable state, including misses in prose.
+const latest = new WeakMap<EditorState, { pos: number; math: MathContext | null }>();
+
+export function mathAt(state: EditorState, pos: number): MathContext | null {
+	const cached = latest.get(state);
+	if (cached?.pos === pos) return cached.math;
+	const math = readContext(state, pos);
+	latest.set(state, { pos, math });
+	return math;
+}
+
+/** Unclosed previews stop at the caret. Structural edits also need the suffix. */
+export function formulaText(state: EditorState, math: MathContext): string {
+	if (math.closed) return math.content;
+	const end = math.type === "inline" ? state.doc.lineAt(math.contentFrom).to : math.to;
+	return state.doc.sliceString(math.contentFrom, end);
+}

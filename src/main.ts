@@ -2,17 +2,9 @@ import { type Modifier, MarkdownView, Notice, Plugin, getLanguage, moment, requi
 import type { EditorView } from "@codemirror/view";
 import { MATRIX_ACTIONS, MATRIX_KEYS } from "./matrixShortcuts";
 import { LatexCatalog } from "./data/latexCatalog";
-import {
-	createInlineMathPreviewExtension,
-	refreshPreviewEffect,
-} from "./editor/inlineMathPreview";
-import { createTabStopExtension, gridKey } from "./editor/tabStops";
-import {
-	createVscodeSuggestExtension,
-	isVscodeSuggestOpen,
-	refreshSuggestEffect,
-	triggerSuggestOnView,
-} from "./editor/vscodeSuggest";
+import { createEditorExtensions, refreshEditorSettings } from "./editor/extensions";
+import { gridKey } from "./editor/tabStops";
+import { triggerSuggestOnView } from "./editor/completion";
 import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n";
 import { clearPreviewCache, ensureMathJaxReady } from "./math/mathRenderer";
 import {
@@ -34,8 +26,8 @@ function getEditorView(view: MarkdownView): EditorView | undefined {
 
 export default class PrismTexPlugin extends Plugin {
 	settings: PrismTexSettings = { ...DEFAULT_SETTINGS };
-	catalog!: LatexCatalog;
-	bindMatrixKeys!: () => void;
+	private catalog!: LatexCatalog;
+	private bindMatrixKeys!: () => void;
 
 	getResolvedLocale(): ResolvedLocale {
 		const obsidianLang = requireApiVersion("1.8.7")
@@ -53,21 +45,11 @@ export default class PrismTexPlugin extends Plugin {
 		this.catalog = new LatexCatalog(this.settings.customCommands);
 		const msg = getMessages(this.getResolvedLocale());
 
-		this.registerEditorExtension([
-			createInlineMathPreviewExtension({
-				getSettings: () => this.settings,
-				getLocale: () => this.getResolvedLocale(),
-			}),
-			createVscodeSuggestExtension({
-				getSettings: () => this.settings,
-				getLocale: () => this.getResolvedLocale(),
-				catalog: this.catalog,
-			}),
-			createTabStopExtension(
-				() => this.settings,
-				(view) => isVscodeSuggestOpen(view.state),
-			),
-		]);
+		this.registerEditorExtension(createEditorExtensions({
+			getSettings: () => this.settings,
+			getLocale: () => this.getResolvedLocale(),
+			catalog: this.catalog,
+		}));
 
 		// Modified shortcuts such as Ctrl+Enter can reach Obsidian before CodeMirror.
 		const unbind: (() => void)[] = [];
@@ -101,9 +83,7 @@ export default class PrismTexPlugin extends Plugin {
 			id: "toggle-inline-math-preview",
 			name: msg.commandTogglePreview,
 			callback: async () => {
-				this.settings.enableInlinePreview = !this.settings.enableInlinePreview;
-				await this.saveSettings();
-				this.refreshActiveEditors();
+				await this.updateSetting("enableInlinePreview", !this.settings.enableInlinePreview);
 				const cur = getMessages(this.getResolvedLocale());
 				new Notice(
 					this.settings.enableInlinePreview
@@ -117,9 +97,7 @@ export default class PrismTexPlugin extends Plugin {
 			id: "toggle-latex-autocomplete",
 			name: msg.commandToggleAutocomplete,
 			callback: async () => {
-				this.settings.enableAutocomplete = !this.settings.enableAutocomplete;
-				await this.saveSettings();
-				this.refreshActiveEditors();
+				await this.updateSetting("enableAutocomplete", !this.settings.enableAutocomplete);
 				const cur = getMessages(this.getResolvedLocale());
 				new Notice(
 					this.settings.enableAutocomplete
@@ -158,22 +136,23 @@ export default class PrismTexPlugin extends Plugin {
 		this.settings = readSettings(loaded);
 	}
 
-	async saveSettings(): Promise<void> {
+	async updateSetting<K extends keyof PrismTexSettings>(key: K, value: PrismTexSettings[K]): Promise<void> {
+		if (this.settings[key] === value) return;
+		this.settings[key] = value;
+		if (key === "customCommands") this.catalog.reload(this.settings.customCommands);
+		if (key === "enableMatrixShortcuts" || MATRIX_KEYS.some(name => name === key)) {
+			this.bindMatrixKeys();
+		} else {
+			this.refreshActiveEditors();
+		}
 		await this.saveData(this.settings);
 	}
 
-	refreshActiveEditors(): void {
+	private refreshActiveEditors(): void {
 		this.app.workspace.iterateAllLeaves((leaf) => {
 			if (leaf.view instanceof MarkdownView) {
 				const cm = getEditorView(leaf.view);
-				if (cm) {
-					cm.dispatch({
-						effects: [
-							refreshPreviewEffect.of(null),
-							refreshSuggestEffect.of(null),
-						],
-					});
-				}
+				cm?.dispatch(refreshEditorSettings());
 			}
 		});
 	}
