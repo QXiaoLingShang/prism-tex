@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- [Architecture overview](https://github.com/QXiaoLingShang/prism-tex/blob/main/docs/architecture.md) and [implementation guide](https://github.com/QXiaoLingShang/prism-tex/blob/main/docs/implementation.md) in Chinese.
+
 ### Changed
 
 - Typing in long notes is faster. Completion and live preview share an incremental formula index.

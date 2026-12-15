@@ -16,3 +16,17 @@ data.json
 # OS
 .DS_Store
 Thumbs.db
+
+# Local review notes
+review/
+reviews/
+.review/
+.reviews/
+review.md
+review[-_.]*.md
+*[-_.]review.md
+*[-_.]review[-_.]*.md
+review.html
+review[-_.]*.html
+*[-_.]review.html
+*[-_.]review[-_.]*.html

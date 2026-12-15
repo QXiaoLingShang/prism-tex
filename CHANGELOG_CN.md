@@ -4,6 +4,10 @@
 
 ## [未发布]
 
+### 新增
+
+- [架构概览](https://github.com/QXiaoLingShang/prism-tex/blob/main/docs/architecture.md)与[实现指南](https://github.com/QXiaoLingShang/prism-tex/blob/main/docs/implementation.md)。
+
 ### 变更
 
 - 补全与实时预览共用增量公式索引，减少长笔记中的输入延迟。
