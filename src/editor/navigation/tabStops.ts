@@ -9,12 +9,12 @@ import {
 	type Transaction,
 } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
-import { matrixAction, matrixChord } from "../matrixShortcuts";
-import type { PrismTexSettings } from "../settings";
-import { activeGrid, addColumn, addRow, validGridEdit, type ActiveGrid, type GridAction } from "../math/gridEditing";
-import { formulaText, mathAt, mathIndex } from "./mathContext";
-import { endEditingEffect, movedSelection } from "./editing";
-import { parseSnippetTemplate } from "../math/snippetParser";
+import { matrixAction, matrixChord } from "../../settings/matrixShortcuts";
+import type { PrismTexSettings } from "../../settings/settings";
+import { activeGrid, addColumn, addRow, validGridEdit, type ActiveGrid, type GridAction } from "../../math/gridEditing";
+import { formulaText, mathAt, mathIndex } from "../mathIndex";
+import { endEditingEffect, movedSelection } from "../editing";
+import { parseSnippetTemplate } from "../../math/snippetParser";
 
 export interface TabStopRange {
 	start?: number;

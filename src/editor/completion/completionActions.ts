@@ -1,14 +1,14 @@
 import { Prec, type Extension } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
-import type { LatexEntry } from "../data/types";
-import { completionTemplate, matchBareToken, type CompletionTriggerMatch } from "../math/completion";
-import type { MathContext } from "../math/mathContext";
-import { formulaText, mathAt } from "./mathContext";
+import type { LatexEntry } from "../../catalog/types";
+import { completionTemplate, matchBareToken, type CompletionTriggerMatch } from "../../math/completionRules";
+import type { MathContext } from "../../math/mathParser";
+import { formulaText, mathAt } from "../mathIndex";
 import {
 	dismissSuggestEffect, isVscodeSuggestOpen, manualTriggerSuggestEffect, selectIndexEffect,
 	suggestConfigFacet, toggleDetailEffect, vscodeSuggestField,
 } from "./suggestState";
-import { applySnippetToView } from "./tabStops";
+import { applySnippetToView } from "../navigation/tabStops";
 
 function insertCompletion(
 	view: EditorView, entry: LatexEntry, math: MathContext, trigger: CompletionTriggerMatch,

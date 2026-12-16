@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { BUILTIN_LATEX_ENTRIES, LatexCatalog } from "../src/data/latexCatalog.ts";
+import { BUILTIN_LATEX_ENTRIES, LatexCatalog } from "../src/catalog/latexCatalog.ts";
 import {
 	detectObsidianLocale,
 	getEntryDescription,
 	getMessages,
 	loadExternalLocaleOverrides,
 	resolveLocale,
-} from "../src/i18n.ts";
+} from "../src/i18n/messages.ts";
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
 	const keys: string[] = [];

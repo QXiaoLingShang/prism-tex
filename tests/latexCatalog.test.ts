@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LatexCatalog, parseCustomCommands } from "../src/data/latexCatalog.ts";
+import { LatexCatalog, parseCustomCommands } from "../src/catalog/latexCatalog.ts";
 
 test("ranks exact and prefix command matches first", () => {
 	const catalog = new LatexCatalog();

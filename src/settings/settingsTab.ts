@@ -7,8 +7,8 @@ import {
 	type SettingDefinitionGroup,
 	type SettingDefinitionItem,
 } from "obsidian";
-import { getMessages } from "./i18n";
-import type PrismTexPlugin from "./main";
+import { getMessages } from "../i18n/messages";
+import type PrismTexPlugin from "../main";
 import { MATRIX_DEFAULTS, MATRIX_KEYS, bindingConflict, displayChord, matrixChord, type MatrixKey } from "./matrixShortcuts";
 import { DEFAULT_SETTINGS, type LanguageSetting, type PreviewPosition, type PrismTexSettings } from "./settings";
 

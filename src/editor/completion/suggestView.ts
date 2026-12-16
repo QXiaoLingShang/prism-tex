@@ -9,27 +9,27 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { setIcon } from "obsidian";
-import { shortcutFor, type RankedLatexEntry } from "../data/latexCatalog";
-import type { LatexCategory } from "../data/types";
-import { getEntryDescription, getMessages, translateCategory } from "../i18n";
-import { completionTemplate, type CompletionTriggerMatch } from "../math/completion";
+import { shortcutFor, type RankedLatexEntry } from "../../catalog/latexCatalog";
+import type { LatexCategory } from "../../catalog/types";
+import { getEntryDescription, getMessages, translateCategory } from "../../i18n/messages";
+import { completionTemplate, type CompletionTriggerMatch } from "../../math/completionRules";
 import {
 	ensureMathJaxReady,
 	isMathJaxReady,
 	renderCachedPreview,
-} from "../math/mathRenderer";
-import type { ResolvedLocale } from "../settings";
-import { acceptSuggestEntry, completionKeys } from "./completion";
-import { endEditingEffect } from "./editing";
+} from "../../ui/mathRenderer";
+import type { ResolvedLocale } from "../../settings/settings";
+import { acceptSuggestEntry, completionKeys } from "./completionActions";
+import { endEditingEffect } from "../editing";
 import {
 	getNativeBlockPreview,
 	getEditorViewportRect,
 	placeDetailPanel,
 	placeSuggestionList,
 	type Rect,
-} from "./floatingLayout";
-import { previewPlacement, registerPopupPeek, suggestPlacement } from "./floatingRegistry";
-import { mathIndex } from "./mathContext";
+} from "../../ui/floatingLayout";
+import { previewPlacement, registerPopupPeek, suggestPlacement } from "../../ui/floatingRegistry";
+import { mathIndex } from "../mathIndex";
 import {
 	selectIndexEffect, suggestConfigFacet, toggleDetailEffect, vscodeSuggestField, type SuggestEnvConfig,
 } from "./suggestState";

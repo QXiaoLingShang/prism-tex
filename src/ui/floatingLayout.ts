@@ -1,4 +1,4 @@
-import type { MathContext } from "../math/mathContext";
+import type { MathContext } from "../math/mathParser";
 import type { EditorView } from "@codemirror/view";
 
 export interface Rect {

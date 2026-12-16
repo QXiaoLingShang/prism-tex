@@ -1,10 +1,10 @@
 import type { DataAdapter } from "obsidian";
-import enLocale from "../locales/en.json";
-import jaLocale from "../locales/ja.json";
-import zhCnLocale from "../locales/zh-CN.json";
-import zhTwLocale from "../locales/zh-TW.json";
-import { LATEX_CATEGORIES, type LatexCategory, type LatexEntry } from "./data/types";
-import type { LanguageSetting, ResolvedLocale } from "./settings";
+import enLocale from "../../locales/en.json";
+import jaLocale from "../../locales/ja.json";
+import zhCnLocale from "../../locales/zh-CN.json";
+import zhTwLocale from "../../locales/zh-TW.json";
+import { LATEX_CATEGORIES, type LatexCategory, type LatexEntry } from "../catalog/types";
+import type { LanguageSetting, ResolvedLocale } from "../settings/settings";
 
 const SETTINGS_KEYS = [
 	"headingGeneral", "languageName", "languageDesc", "languageAuto", "languageZhCn", "languageZhTw",

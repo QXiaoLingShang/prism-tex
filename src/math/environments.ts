@@ -1,4 +1,4 @@
-import type { LatexEntry } from "../data/types";
+import type { LatexEntry } from "../catalog/types";
 
 const names = {
 	mat: "matrix", matrix: "matrix",

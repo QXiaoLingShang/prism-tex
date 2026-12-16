@@ -3,7 +3,7 @@ import test from "node:test";
 import { editor } from "./editor.ts";
 import {
 	clearTabStops, pendingTabStops, jumpToNextTabStop as next, jumpToPrevTabStop as prev, tabStopsField,
-} from "../src/editor/tabStops.ts";
+} from "../src/editor/navigation/tabStops.ts";
 
 test("nested completions restore a matrix after a fraction and a root", () => {
 	const e = editor();

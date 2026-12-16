@@ -1,20 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorSelection, EditorState, type TransactionSpec } from "@codemirror/state";
-import { LatexCatalog } from "../src/data/latexCatalog.ts";
-import { DEFAULT_SETTINGS } from "../src/settings.ts";
+import { LatexCatalog } from "../src/catalog/latexCatalog.ts";
+import { DEFAULT_SETTINGS } from "../src/settings/settings.ts";
 import { endEditingEffect } from "../src/editor/editing.ts";
 import {
 	inlinePreviewStateField, refreshPreviewEffect,
-} from "../src/editor/inlineMathPreview.ts";
+} from "../src/editor/preview/inlineMathPreview.ts";
 import { createEditorExtensions, refreshEditorSettings } from "../src/editor/extensions.ts";
-import { acceptSuggestEntry } from "../src/editor/completion.ts";
+import { acceptSuggestEntry } from "../src/editor/completion/completionActions.ts";
 import {
 	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula,
-} from "../src/editor/suggestState.ts";
+} from "../src/editor/completion/suggestState.ts";
 import {
 	jumpToNextTabStop, tabStopsField,
-} from "../src/editor/tabStops.ts";
+} from "../src/editor/navigation/tabStops.ts";
 import { EditorView, keymap } from "@codemirror/view";
 import { testView } from "./editor.ts";
 

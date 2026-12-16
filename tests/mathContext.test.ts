@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { detectMathContext } from "../src/math/mathContext.ts";
-import { matchCompletionTrigger } from "../src/math/completion.ts";
+import { detectMathContext } from "../src/math/mathParser.ts";
+import { matchCompletionTrigger } from "../src/math/completionRules.ts";
 
 test("detects closed inline math when cursor is inside", () => {
 	const doc = "Before $a + \\alpha$ after";

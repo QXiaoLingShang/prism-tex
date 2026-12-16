@@ -1,6 +1,6 @@
 import { gridCompletion, gridName, gridSuggestions } from "../math/environments";
-import { getAllEntryDescriptions } from "../i18n";
-import type { CompletionMode } from "../math/completion";
+import { getAllEntryDescriptions } from "../i18n/messages";
+import type { CompletionMode } from "../math/completionRules";
 import { BUILTIN_STRUCTURE_ENTRIES } from "./builtinStructures";
 import { BUILTIN_SYMBOL_ENTRIES } from "./builtinSymbols";
 import type { LatexEntry, LatexSearchResult } from "./types";

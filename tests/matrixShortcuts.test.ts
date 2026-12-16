@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bindingConflict, matrixAction, matrixChord, validBinding } from "../src/matrixShortcuts.ts";
-import { DEFAULT_SETTINGS, readSettings } from "../src/settings.ts";
-import { gridKey, tabStopsField } from "../src/editor/tabStops.ts";
+import { bindingConflict, matrixAction, matrixChord, validBinding } from "../src/settings/matrixShortcuts.ts";
+import { DEFAULT_SETTINGS, readSettings } from "../src/settings/settings.ts";
+import { gridKey, tabStopsField } from "../src/editor/navigation/tabStops.ts";
 import { editor } from "./editor.ts";
 
 test("old installs keep defaults and respect previously disabled navigation", () => {

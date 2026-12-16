@@ -1,5 +1,5 @@
-import type { LatexEntry } from "../data/types";
-import { isEscaped } from "./mathContext";
+import type { LatexEntry } from "../catalog/types";
+import { isEscaped } from "./mathParser";
 import { gridName, insertionTemplate, isGridPrefix, parseGridQuery } from "./environments";
 
 export type CompletionMode = "command" | "env" | "bare";

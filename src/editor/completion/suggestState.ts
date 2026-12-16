@@ -1,10 +1,10 @@
 import { Facet, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
-import type { LatexCatalog, RankedLatexEntry } from "../data/latexCatalog";
-import { matchCompletionTrigger, type CompletionTriggerMatch } from "../math/completion";
-import type { MathContext } from "../math/mathContext";
-import type { PrismTexSettings, ResolvedLocale } from "../settings";
-import { editedAtCaret, endEditingEffect, movedSelection } from "./editing";
-import { formulaText, mathAt } from "./mathContext";
+import type { LatexCatalog, RankedLatexEntry } from "../../catalog/latexCatalog";
+import { matchCompletionTrigger, type CompletionTriggerMatch } from "../../math/completionRules";
+import type { MathContext } from "../../math/mathParser";
+import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
+import { editedAtCaret, endEditingEffect, movedSelection } from "../editing";
+import { formulaText, mathAt } from "../mathIndex";
 
 export interface SuggestEnvConfig {
 	getSettings: () => PrismTexSettings;

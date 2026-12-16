@@ -13,27 +13,27 @@ import {
 	type ViewUpdate,
 } from "@codemirror/view";
 import { Notice, renderMath, setIcon } from "obsidian";
-import { detailCoversFormula } from "./suggestState";
-import { mathAt, mathIndex } from "./mathContext";
-import { getMessages } from "../i18n";
-import type { MathContext } from "../math/mathContext";
+import { detailCoversFormula } from "../completion/suggestState";
+import { mathAt, mathIndex } from "../mathIndex";
+import { getMessages } from "../../i18n/messages";
+import type { MathContext } from "../../math/mathParser";
 import {
 	ensureMathJaxReady,
 	hasMathRenderError,
 	scheduleFinishRenderMath,
-} from "../math/mathRenderer";
-import type { PrismTexSettings, ResolvedLocale } from "../settings";
+} from "../../ui/mathRenderer";
+import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
 import {
 	getEditorViewportRect,
 	getNativeBlockPreview,
 	measureRangeRect,
 	placeFloatingRect,
-} from "./floatingLayout";
+} from "../../ui/floatingLayout";
 import {
 	previewPlacement,
 	registerPopupPeek,
 	suggestPlacement,
-} from "./floatingRegistry";
+} from "../../ui/floatingRegistry";
 
 export const refreshPreviewEffect = StateEffect.define<null>();
 

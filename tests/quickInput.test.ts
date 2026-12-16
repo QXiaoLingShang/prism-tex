@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LatexCatalog } from "../src/data/latexCatalog.ts";
-import { detectMathContext } from "../src/math/mathContext.ts";
-import { matchBareToken } from "../src/math/completion.ts";
+import { LatexCatalog } from "../src/catalog/latexCatalog.ts";
+import { detectMathContext } from "../src/math/mathParser.ts";
+import { matchBareToken } from "../src/math/completionRules.ts";
 
 const catalog = new LatexCatalog();
 

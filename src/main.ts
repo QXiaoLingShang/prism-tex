@@ -1,19 +1,19 @@
 import { type Modifier, MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
-import { MATRIX_ACTIONS, MATRIX_KEYS } from "./matrixShortcuts";
-import { LatexCatalog } from "./data/latexCatalog";
+import { MATRIX_ACTIONS, MATRIX_KEYS } from "./settings/matrixShortcuts";
+import { LatexCatalog } from "./catalog/latexCatalog";
 import { createEditorExtensions, refreshEditorSettings } from "./editor/extensions";
-import { gridKey } from "./editor/tabStops";
-import { triggerSuggestOnView } from "./editor/completion";
-import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n";
-import { clearPreviewCache, ensureMathJaxReady } from "./math/mathRenderer";
+import { gridKey } from "./editor/navigation/tabStops";
+import { triggerSuggestOnView } from "./editor/completion/completionActions";
+import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n/messages";
+import { clearPreviewCache, ensureMathJaxReady } from "./ui/mathRenderer";
 import {
 	DEFAULT_SETTINGS,
 	readSettings,
 	type PrismTexSettings,
 	type ResolvedLocale,
-} from "./settings";
-import { PrismTexSettingTab } from "./settingsTab";
+} from "./settings/settings";
+import { PrismTexSettingTab } from "./settings/settingsTab";
 
 function getEditorView(view: MarkdownView): EditorView | undefined {
 	// @ts-expect-error -- Obsidian exposes CodeMirror 6 EditorView on `editor.cm`.

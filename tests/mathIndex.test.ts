@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EditorState } from "@codemirror/state";
-import { mathAt, mathIndex } from "../src/editor/mathContext.ts";
-import { detectMathContext } from "../src/math/mathContext.ts";
+import { mathAt, mathIndex } from "../src/editor/mathIndex.ts";
+import { detectMathContext } from "../src/math/mathParser.ts";
 
 function check(state: EditorState) {
 	const doc = state.sliceDoc();

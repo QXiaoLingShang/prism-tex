@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LatexCatalog } from "../src/data/latexCatalog.ts";
+import { LatexCatalog } from "../src/catalog/latexCatalog.ts";
 import { gridCompletion, insertionTemplate, parseGridQuery } from "../src/math/environments.ts";
-import { detectMathContext } from "../src/math/mathContext.ts";
-import { matchCompletionTrigger } from "../src/math/completion.ts";
+import { detectMathContext } from "../src/math/mathParser.ts";
+import { matchCompletionTrigger } from "../src/math/completionRules.ts";
 import { parseSnippetTemplate } from "../src/math/snippetParser.ts";
 
 test("dimension triggers survive digits and preserve the selected matrix delimiters", () => {

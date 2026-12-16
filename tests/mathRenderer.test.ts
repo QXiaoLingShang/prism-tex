@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ensureMathJaxReady, isMathJaxReady } from "../src/math/mathRenderer.ts";
+import { ensureMathJaxReady, isMathJaxReady } from "../src/ui/mathRenderer.ts";
 import { setMathLoader } from "./obsidian.ts";
 
 test("a failed MathJax load is shared, retryable and cached after success", async () => {

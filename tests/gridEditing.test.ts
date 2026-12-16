@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { activeGrid } from "../src/math/gridEditing.ts";
 import { gridCompletion, insertionTemplate } from "../src/math/environments.ts";
-import { gridKey, jumpToNextTabStop, tabStopsField, pendingTabStops } from "../src/editor/tabStops.ts";
+import { gridKey, jumpToNextTabStop, tabStopsField, pendingTabStops } from "../src/editor/navigation/tabStops.ts";
 import { editor } from "./editor.ts";
 
 function gridEditor(query: string, inline = false) {

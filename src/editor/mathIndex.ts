@@ -1,7 +1,7 @@
 import { StateField, type EditorState, type Text, type Transaction } from "@codemirror/state";
 import {
 	detectMathContext, plainLine, sameLineState, scanMathLine, type LineState, type MathContext,
-} from "../math/mathContext";
+} from "../math/mathParser";
 
 // ends[n] is the state after line n. Entry 0 is the start of the document.
 // Store no absolute offsets here: typing on one line shifts all later offsets.

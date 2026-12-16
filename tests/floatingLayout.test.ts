@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { EditorView } from "@codemirror/view";
-import { detectMathContext } from "../src/math/mathContext.ts";
-import { DEFAULT_SETTINGS } from "../src/settings.ts";
+import { detectMathContext } from "../src/math/mathParser.ts";
+import { DEFAULT_SETTINGS } from "../src/settings/settings.ts";
 import {
 	getEditorViewportRect,
 	getNativeBlockPreview,
@@ -11,7 +11,7 @@ import {
 	placeFloatingRect,
 	rectOverlapArea,
 	type Rect,
-} from "../src/editor/floatingLayout.ts";
+} from "../src/ui/floatingLayout.ts";
 
 const VIEWPORT: Rect = { left: 20, top: 20, right: 1000, bottom: 720 };
 

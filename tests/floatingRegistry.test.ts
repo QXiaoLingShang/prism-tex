@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { EditorView } from "@codemirror/view";
-import { previewPlacement, registerPopupPeek, suggestPlacement } from "../src/editor/floatingRegistry.ts";
+import { previewPlacement, registerPopupPeek, suggestPlacement } from "../src/ui/floatingRegistry.ts";
 
 test("Ctrl peek restores on release, chord, focus loss and disposal", () => {
 	const win = new EventTarget();
