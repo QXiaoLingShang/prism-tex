@@ -14,7 +14,7 @@ export default tseslint.config(
 					allowDefaultProject: [
 						"eslint.config.mjs",
 						"eslint.config.mts",
-						"release-notes.mjs",
+						"scripts/release-notes.mjs",
 					],
 				},
 				tsconfigRootDir: import.meta.dirname,
@@ -23,7 +23,7 @@ export default tseslint.config(
 	},
 	...obsidianmd.configs.recommended,
 	{
-		files: ["release-notes.mjs"],
+		files: ["scripts/release-notes.mjs"],
 		languageOptions: { globals: globals.node },
 		rules: { "obsidianmd/no-nodejs-modules": "off" },
 	},
@@ -35,7 +35,7 @@ export default tseslint.config(
 		"eslint.config.mjs",
 		"eslint.review.config.mjs",
 		"eslint.config.mts",
-		"version-bump.mjs",
+		"scripts/version-bump.mjs",
 		"versions.json",
 		"main.js",
 		"tests",

@@ -12,7 +12,7 @@ function generate(log: string, chinese: string, tag = "1.2.3", version = "1.2.3"
 		writeFileSync(join(cwd, "manifest.json"), JSON.stringify({ version: "1.2.3" }));
 		writeFileSync(join(cwd, "CHANGELOG.md"), log);
 		writeFileSync(join(cwd, "CHANGELOG_CN.md"), chinese);
-		return spawnSync(process.execPath, [resolve("release-notes.mjs"), tag], { cwd, encoding: "utf8" });
+		return spawnSync(process.execPath, [resolve("scripts/release-notes.mjs"), tag], { cwd, encoding: "utf8" });
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}
@@ -67,7 +67,7 @@ test("release tags must agree with both version files", () => {
 });
 
 test("the current plugin version has release notes", () => {
-	const result = spawnSync(process.execPath, ["release-notes.mjs"], { encoding: "utf8" });
+	const result = spawnSync(process.execPath, ["scripts/release-notes.mjs"], { encoding: "utf8" });
 	assert.equal(result.status, 0, result.stderr);
 	assert.ok(result.stdout.trim());
 });

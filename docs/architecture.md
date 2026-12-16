@@ -34,4 +34,4 @@ flowchart TD
 | 候选预览和实时预览如何配合？ | [预览与布局](implementation.md#预览与布局) |
 | 修改后如何检查？ | [开发与验证](implementation.md#开发与验证) |
 
-[术语表](../GLOSSARY.md) · [使用说明](../README_CN.md)
+[术语表](glossary.md) · [使用说明](../README_CN.md)

@@ -30,7 +30,7 @@ jobs:
           cache: "pnpm"
 
       - name: Prepare release notes
-        run: node release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

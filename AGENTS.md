@@ -34,5 +34,5 @@ PrismTeX 是面向桌面端和移动端的 Obsidian LaTeX 插件。先读 [架�
 
 - 在两个未发布标题下方插入 `## [X.Y.Z] - YYYY-MM-DD`，将本次条目归入新版本，保留空的未发布区。
 - 同步更新文末的比较链接。未发布区比较最新标签与 `HEAD`，新版本比较上一标签与新标签。
-- 版本号同步后运行 `node release-notes.mjs X.Y.Z`，确认生成的双语正文只包含本次发布的内容。
+- 版本号同步后运行 `node scripts/release-notes.mjs X.Y.Z`，确认生成的双语正文只包含本次发布的内容。
 - 核对插件清单和包版本。发布标签与清单版本一致，不加 `v`。检查 GitHub Release 的 `main.js`、`manifest.json` 和 `styles.css`。最低版本变更时检查 `versions.json` 的回退版本。
