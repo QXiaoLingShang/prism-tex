@@ -4,6 +4,8 @@
 
 ## [未发布]
 
+## [0.4.3] - 2026-12-16
+
 ### 修复
 
 - 补全列表打开时，`Ctrl+I`（macOS 为 `Cmd+I`）切换详情面板，不再改写公式。列表关闭后恢复编辑器的斜体快捷键。
@@ -107,7 +109,8 @@
 - LaTeX 命令补全与 MathJax 实时预览。
 - 自定义片段与 `Tab`、`Shift+Tab` 占位符跳转。
 
-[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...HEAD
+[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...HEAD
+[0.4.3]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...0.4.3
 [0.4.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...0.4.2
 [0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.3.1...0.4.0
