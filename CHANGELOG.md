@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-16
+
 ### Fixed
 
 - The detail shortcut binding for Obsidian 1.5.7 and later now uses the version guard form recognized by the plugin review scan, so releases pass compatibility checks while older versions keep the existing fallback.
@@ -113,7 +115,8 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
-[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...HEAD
+[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...HEAD
+[0.4.4]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...0.4.4
 [0.4.3]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...0.4.3
 [0.4.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...0.4.2
 [0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1

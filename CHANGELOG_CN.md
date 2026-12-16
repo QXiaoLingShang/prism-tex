@@ -4,6 +4,8 @@
 
 ## [未发布]
 
+## [0.4.4] - 2026-12-16
+
 ### 修复
 
 - 适用于 Obsidian 1.5.7 及以上版本的详情快捷键绑定改用审核扫描可识别的版本保护写法，使发布通过兼容性检查，同时保留旧版本的原有回退行为。
@@ -113,7 +115,8 @@
 - LaTeX 命令补全与 MathJax 实时预览。
 - 自定义片段与 `Tab`、`Shift+Tab` 占位符跳转。
 
-[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...HEAD
+[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...HEAD
+[0.4.4]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...0.4.4
 [0.4.3]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...0.4.3
 [0.4.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...0.4.2
 [0.4.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.0...0.4.1
