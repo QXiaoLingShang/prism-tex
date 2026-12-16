@@ -7,7 +7,7 @@
 ### 变更
 
 - 将插件标记为仅桌面端可用，并把清单描述改为“A VS Code-style LaTeX autocomplete plugin.”
-- 将中英文 README 的 GitHub Issues 反馈入口移至支持章节首段。
+- 在中英文 README 中突出 GitHub Issues 入口，并建议反馈时附上简短的 LaTeX 示例。
 
 ## [0.4.4] - 2026-12-16
 

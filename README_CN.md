@@ -175,9 +175,9 @@ pnpm run build
 
 ## 反馈与支持
 
-如果遇到问题或有改进建议，欢迎在 [GitHub Issues](https://github.com/QXiaoLingShang/prism-tex/issues) 中反馈。
+写公式时遇到了问题，或是有更顺手的输入方式想推荐？欢迎[提个 Issue](https://github.com/QXiaoLingShang/prism-tex/issues)，能贴一小段 LaTeX 举例就更好了。
 
-如果 PrismTeX 对你有帮助，欢迎在 [GitHub](https://github.com/QXiaoLingShang/prism-tex) 上点个 Star ⭐，让更多人发现它。
+喜欢 PrismTeX 的话，也可以[点个 Star](https://github.com/QXiaoLingShang/prism-tex) ⭐，让更多 Obsidian 用户发现它。
 
 ---
 

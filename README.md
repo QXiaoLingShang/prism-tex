@@ -175,9 +175,9 @@ Add one entry per line in **Settings → PrismTeX → Custom commands & snippets
 
 ## Feedback and support
 
-If you encounter a problem or have a suggestion, please let us know on [GitHub Issues](https://github.com/QXiaoLingShang/prism-tex/issues).
+Found a bug or have an idea for PrismTeX? [Open an issue](https://github.com/QXiaoLingShang/prism-tex/issues). A short LaTeX example is always welcome.
 
-If you find PrismTeX useful, [star the project on GitHub](https://github.com/QXiaoLingShang/prism-tex) ⭐ to help others discover it.
+A [star on GitHub](https://github.com/QXiaoLingShang/prism-tex) ⭐ helps other Obsidian users find PrismTeX.
 
 ---
 
