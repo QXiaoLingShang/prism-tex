@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Enabled TypeScript strict mode for the plugin and tests and documented the development workflow.
+
 ## [0.4.2] - 2026-12-16
 
 ### Added

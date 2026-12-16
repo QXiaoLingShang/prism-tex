@@ -1,4 +1,28 @@
-# PrismTeX 提交约定
+# PrismTeX 开发约定
+
+PrismTeX 是面向桌面端和移动端的 Obsidian LaTeX 插件。先读 [架构概览](./docs/architecture.md)，按任务查阅 [实现细节](./docs/implementation.md)。
+
+## 工具与检查
+
+- 从插件仓库根目录运行命令。使用 pnpm 10，CI 覆盖 Node.js 20 和 22。
+- `pnpm install --frozen-lockfile` 安装依赖，`pnpm run dev` 监听构建。重新加载 Obsidian 插件后检查实际行为。
+- `pnpm test` 检查测试类型并运行测试。完整验证用 `pnpm run verify`，包含两组 ESLint、兼容性检查、测试和生产构建。
+
+## 修改代码
+
+- 使用 TypeScript 严格模式，保留数组和索引访问检查。
+- `src/main.ts` 负责插件生命周期和注册。`src/editor/extensions.ts` 统一组合编辑器扩展，生产代码和测试共用同一入口。
+- 公式语法、模板和矩阵规则放在 `src/math/`，词库和排序放在 `src/data/`。编辑器状态、按键、事务和浮窗放在 `src/editor/`。保持文本解析逻辑可脱离 DOM 测试。
+- 补全、预览和导航复用 `mathAt`。区分文档、公式和片段的相对位置，避免在每次键入时重复扫描全文。
+- 设置变更经过 `updateSetting`。新增界面文案同步四份 `locales/*.json`，保留用户语言覆盖路径和已发布的设置键。
+- 保持插件 ID 和命令 ID 稳定。对照 `manifest.json` 的最低版本检查新增 Obsidian 功能，必要时提供兼容路径。运行时代码保持移动端可用。
+- 默认离线处理笔记。仅响应明确的用户操作写入剪贴板。视图销毁或插件卸载时释放监听器、布局任务和按键绑定。
+
+## 验收与文档
+
+- 修复缺陷时补充对应的回归测试。编辑行为核对源码、选区和撤销。涉及输入法、浮窗、焦点或快捷键时，在隔离库复测并说明未验证的场景。
+- 更新公开文档时同步中英文。架构概览保留主流程，具体实现写入实现指南。
+- 审核稿、实验日志和临时测试库保留在仓库外。禁止提交审核稿或在仓库内引用。禁止提交本地 `data.json`、`node_modules/` 和构建产物 `main.js`。
 
 ## 每次提交
 
@@ -11,3 +35,4 @@
 - 在两个未发布标题下方插入 `## [X.Y.Z] - YYYY-MM-DD`，将本次条目归入新版本，保留空的未发布区。
 - 同步更新文末的比较链接。未发布区比较最新标签与 `HEAD`，新版本比较上一标签与新标签。
 - 版本号同步后运行 `node release-notes.mjs X.Y.Z`，确认生成的双语正文只包含本次发布的内容。
+- 核对插件清单和包版本。发布标签与清单版本一致，不加 `v`。检查 GitHub Release 的 `main.js`、`manifest.json` 和 `styles.css`。最低版本变更时检查 `versions.json` 的回退版本。
