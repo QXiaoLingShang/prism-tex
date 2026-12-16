@@ -173,9 +173,11 @@ pnpm run build
 
 </details>
 
-## 支持与反馈
+## 反馈与支持
 
-如果 **PrismTeX** 让你的 Obsidian LaTeX 输入体验更顺畅，欢迎给这个项目点个 ⭐ [Star](https://github.com/QXiaoLingShang/prism-tex) 支持一下！你的认可是持续维护的最大动力，也能让更多人发现它。如有建议或问题，欢迎在 [Issues](https://github.com/QXiaoLingShang/prism-tex/issues) 中反馈。
+如果遇到问题或有改进建议，欢迎在 [GitHub Issues](https://github.com/QXiaoLingShang/prism-tex/issues) 中反馈。
+
+如果 PrismTeX 对你有帮助，欢迎在 [GitHub](https://github.com/QXiaoLingShang/prism-tex) 上点个 Star ⭐，让更多人发现它。
 
 ---
 

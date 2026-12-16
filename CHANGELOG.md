@@ -7,6 +7,7 @@
 ### Changed
 
 - Marked the plugin as desktop-only and updated the manifest description to “A VS Code-style LaTeX autocomplete plugin.”
+- Made the GitHub Issues link easier to find in both READMEs.
 
 ## [0.4.4] - 2026-12-16
 

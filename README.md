@@ -173,9 +173,11 @@ Add one entry per line in **Settings → PrismTeX → Custom commands & snippets
 
 </details>
 
-## Support
+## Feedback and support
 
-If **PrismTeX** makes writing LaTeX in Obsidian smoother for you, consider giving this repository a ⭐ [Star on GitHub](https://github.com/QXiaoLingShang/prism-tex) — it helps more people discover the plugin and keeps development going! Feedback and suggestions are also welcome in [Issues](https://github.com/QXiaoLingShang/prism-tex/issues).
+If you encounter a problem or have a suggestion, please let us know on [GitHub Issues](https://github.com/QXiaoLingShang/prism-tex/issues).
+
+If you find PrismTeX useful, [star the project on GitHub](https://github.com/QXiaoLingShang/prism-tex) ⭐ to help others discover it.
 
 ---
 
