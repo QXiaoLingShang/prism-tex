@@ -4,6 +4,10 @@
 
 ## [未发布]
 
+### 变更
+
+- 将插件标记为仅桌面端可用，并把清单描述改为“A VS Code-style LaTeX autocomplete plugin.”
+
 ## [0.4.4] - 2026-12-16
 
 ### 修复

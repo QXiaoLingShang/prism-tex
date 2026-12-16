@@ -3,8 +3,8 @@
 	"name": "PrismTeX",
 	"version": "0.4.4",
 	"minAppVersion": "1.0.0",
-	"description": "Preview LaTeX commands before inserting them, use Tab to fill in snippets, and see your equation render as you type.",
+	"description": "A VS Code-style LaTeX autocomplete plugin.",
 	"author": "小铃殇 (QXiaoLingShang)",
 	"authorUrl": "https://github.com/QXiaoLingShang",
-	"isDesktopOnly": false
+	"isDesktopOnly": true
 }
