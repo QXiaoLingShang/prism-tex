@@ -49,8 +49,8 @@ export function registerMatrixBindings(plugin: Plugin, settings: PrismTexSetting
 /** A permanent binding masks Obsidian's italic command even when it returns undefined. */
 export function bindDetailShortcut(workspace: Workspace, editor: EditorView): (() => void) | undefined {
 	const view = workspace.getActiveViewOfType(MarkdownView);
-	if (!view || getEditorView(view) !== editor || !requireApiVersion("1.5.7")) return;
-	const scope = view.scope;
+	if (!view || getEditorView(view) !== editor) return;
+	const scope = requireApiVersion("1.5.7") ? view.scope : null;
 	if (!scope) return;
 
 	const handler = scope.register(["Mod"], "i", event => {

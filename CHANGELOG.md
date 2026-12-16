@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The detail shortcut binding for Obsidian 1.5.7 and later now uses the version guard form recognized by the plugin review scan, so releases pass compatibility checks while older versions keep the existing fallback.
+
 ## [0.4.3] - 2026-12-16
 
 ### Fixed
