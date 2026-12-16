@@ -78,12 +78,15 @@ function setSuggestSelectionEdge(view: EditorView, toEnd: boolean): boolean {
 	return true;
 }
 
+export function toggleSuggestDetail(view: EditorView): boolean {
+	if (view.composing || !isVscodeSuggestOpen(view.state)) return false;
+	view.dispatch({ effects: toggleDetailEffect.of(null) });
+	return true;
+}
+
 export function triggerSuggestOnView(view: EditorView): boolean {
 	if (view.composing) return false;
-	if (isVscodeSuggestOpen(view.state)) {
-		view.dispatch({ effects: toggleDetailEffect.of(null) });
-		return true;
-	}
+	if (toggleSuggestDetail(view)) return true;
 	view.dispatch({ effects: manualTriggerSuggestEffect.of(null) });
 	return true;
 }
@@ -154,15 +157,6 @@ export function completionKeys(): Extension {
 				return triggerSuggestOnView(view);
 			},
 		},
-		{
-			key: "Mod-i",
-			run: (view) => {
-				if (view.composing || !isVscodeSuggestOpen(view.state)) {
-					return false;
-				}
-				view.dispatch({ effects: toggleDetailEffect.of(null) });
-				return true;
-			},
-		},
+		{ key: "Mod-i", run: toggleSuggestDetail },
 	]));
 }

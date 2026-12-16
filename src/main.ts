@@ -2,7 +2,7 @@ import { MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } 
 import { MATRIX_KEYS } from "./settings/matrixShortcuts";
 import { LatexCatalog } from "./catalog/latexCatalog";
 import { createEditorExtensions, refreshEditorSettings } from "./editor/extensions";
-import { getEditorView, registerMatrixBindings } from "./editor/obsidianBindings";
+import { bindDetailShortcut, getEditorView, registerMatrixBindings } from "./editor/obsidianBindings";
 import { triggerSuggestOnView } from "./editor/completion/completionActions";
 import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n/messages";
 import { clearPreviewCache, ensureMathJaxReady } from "./ui/mathRenderer";
@@ -39,6 +39,7 @@ export default class PrismTexPlugin extends Plugin {
 			getSettings: () => this.settings,
 			getLocale: () => this.getResolvedLocale(),
 			catalog: this.catalog,
+			bindDetailShortcut: view => bindDetailShortcut(this.app.workspace, view),
 		}));
 
 		this.bindMatrixKeys = registerMatrixBindings(this, this.settings);

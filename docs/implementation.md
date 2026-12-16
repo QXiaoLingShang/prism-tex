@@ -55,6 +55,7 @@
 | Tab | 菜单打开时按配置确认。菜单关闭时依次尝试精确短码、矩阵或片段导航。嵌套片段优先于外层矩阵 |
 | Shift+Tab | 反向导航。输入法组合期间暂停 Tab 和 Shift+Tab 跳转 |
 | Enter | 按配置确认菜单，或在符合条件的矩阵中插行 |
+| Ctrl+I（macOS 为 Cmd+I） | 仅在补全列表打开时切换详情。列表关闭或编辑器销毁时解除绑定，保留宿主的斜体命令 |
 | Esc | 先关闭菜单。没有菜单时清除占位符会话，宿主仍可继续处理 |
 
 带修饰键的[矩阵快捷键](../src/settings/matrixShortcuts.ts) 可能先到达 [Obsidian 活动视图](../src/editor/obsidianBindings.ts)。宿主和 CodeMirror 共用 `gridKey`。

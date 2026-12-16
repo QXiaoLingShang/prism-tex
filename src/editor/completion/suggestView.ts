@@ -17,6 +17,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 	private readonly layout: SuggestionLayout;
 	private readonly detailPanelEl: HTMLElement;
 	private lastOpen = false;
+	private unbindDetailShortcut?: () => void;
 	private detailOpen = false;
 	private rafId: number | null = null;
 	private destroyed = false;
@@ -61,6 +62,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 
 	destroy(): void {
 		this.destroyed = true;
+		this.unbindDetailShortcut?.();
 		this.unregisterPeek();
 		previewPlacement.listen(this.view, null);
 		if (this.rafId !== null) {
@@ -83,12 +85,15 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		if (!state || !state.open || state.items.length === 0 || !this.view.dom.isConnected) {
 			if (this.lastOpen) {
 				this.lastOpen = false;
+				this.unbindDetailShortcut?.();
+				this.unbindDetailShortcut = undefined;
 				this.layout.hide();
 			}
 			return;
 		}
 
 		this.layout.configureEditorTypography();
+		if (!this.lastOpen) this.unbindDetailShortcut = cfg.bindDetailShortcut?.(this.view);
 		if (!this.lastOpen && !isMathJaxReady()) {
 			void ensureMathJaxReady().then(ready => {
 				if (ready && !this.destroyed && this.lastOpen && this.detailOpen) {

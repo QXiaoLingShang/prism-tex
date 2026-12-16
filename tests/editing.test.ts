@@ -307,3 +307,25 @@ test("composition does not fall through to Tab navigation and an external jump c
 	e.view.dispatch({ selection: { anchor: 3 } });
 	assert.equal(e.view.state.field(tabStopsField), null);
 });
+
+test("Mod-i toggles only the open suggestion detail, leaving italic to the host otherwise", () => {
+	const e = editing();
+	e.settings.enableMatrixShortcuts = false;
+	const binding = e.view.state.facet(keymap).flat().find(key => key.key === "Mod-i");
+	assert.ok(binding?.run);
+	assert.equal(binding.run(e.view), false);
+	e.type("\\fra");
+	const { doc, selection } = e.view.state;
+	Object.assign(e.view, { composing: true });
+	assert.equal(binding.run(e.view), false);
+	Object.assign(e.view, { composing: false });
+	for (const expected of [false, true]) {
+		assert.ok(binding.run(e.view));
+		assert.equal(e.view.state.field(vscodeSuggestField).detailOverride, expected);
+		assert.equal(e.view.state.doc, doc);
+		assert.ok(e.view.state.selection.eq(selection));
+		e.check(true, true);
+	}
+	e.view.dispatch({ effects: dismissSuggestEffect.of(selection.main.head) });
+	assert.equal(binding.run(e.view), false);
+});

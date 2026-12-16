@@ -1,7 +1,8 @@
-import { MarkdownView, requireApiVersion, type Modifier, type Plugin } from "obsidian";
+import { MarkdownView, requireApiVersion, type Modifier, type Plugin, type Workspace } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { MATRIX_ACTIONS, MATRIX_KEYS } from "../settings/matrixShortcuts";
 import type { PrismTexSettings } from "../settings/settings";
+import { toggleSuggestDetail } from "./completion/completionActions";
 import { gridKey } from "./navigation/gridNavigation";
 
 export function getEditorView(view: MarkdownView): EditorView | undefined {
@@ -43,4 +44,19 @@ export function registerMatrixBindings(plugin: Plugin, settings: PrismTexSetting
 	plugin.register(clearBindings);
 	plugin.app.workspace.onLayoutReady(bindMatrixKeys);
 	return bindMatrixKeys;
+}
+
+/** A permanent binding masks Obsidian's italic command even when it returns undefined. */
+export function bindDetailShortcut(workspace: Workspace, editor: EditorView): (() => void) | undefined {
+	const view = workspace.getActiveViewOfType(MarkdownView);
+	if (!view || getEditorView(view) !== editor || !requireApiVersion("1.5.7")) return;
+	const scope = view.scope;
+	if (!scope) return;
+
+	const handler = scope.register(["Mod"], "i", event => {
+		if (event.isComposing || event.getModifierState("AltGraph") ||
+			!event.composedPath().includes(editor.contentDOM)) return undefined;
+		return toggleSuggestDetail(editor) ? false : undefined;
+	});
+	return () => scope.unregister(handler);
 }

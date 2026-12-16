@@ -59,7 +59,7 @@ Enable preview avoidance in **Settings → PrismTeX** to keep suggestions clear 
 | `↑` / `↓` | Preview the previous or next suggestion |
 | `Tab` or `Enter` | Accept the selected suggestion |
 | `Tab` / `Shift+Tab` | Move to the next or previous placeholder |
-| `Ctrl+I` (`Cmd+I` on macOS) | Toggle the detail pane |
+| `Ctrl+I` (`Cmd+I` on macOS) | Toggle details while suggestions are open. Otherwise, toggle italics. |
 | Hold `Ctrl` | Temporarily hide popups without losing the selected suggestion |
 | `Esc` | Dismiss suggestions or exit snippet navigation |
 

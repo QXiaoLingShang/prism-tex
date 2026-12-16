@@ -1,4 +1,5 @@
 import { Facet, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import type { LatexCatalog, RankedLatexEntry } from "../../catalog/latexCatalog";
 import { matchCompletionTrigger, type CompletionTriggerMatch } from "../../math/completionRules";
 import type { MathContext } from "../../math/mathParser";
@@ -10,6 +11,7 @@ export interface SuggestEnvConfig {
 	getSettings: () => PrismTexSettings;
 	getLocale: () => ResolvedLocale;
 	catalog: LatexCatalog;
+	bindDetailShortcut?: (view: EditorView) => (() => void) | undefined;
 }
 
 export const suggestConfigFacet = Facet.define<SuggestEnvConfig, SuggestEnvConfig>({

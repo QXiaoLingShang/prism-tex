@@ -11,6 +11,10 @@
 - Separated formula parsing, editor integration, shared UI, settings and translations into dedicated modules.
 - Separated suggestion rendering, snippet navigation, matrix shortcuts and settings controls so each can be tested independently.
 
+### Fixed
+
+- With suggestions open, `Ctrl+I` (`Cmd+I` on macOS) toggles details without inserting italic markup.
+
 ## [0.4.2] - 2026-12-16
 
 ### Added
