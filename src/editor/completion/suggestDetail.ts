@@ -1,0 +1,81 @@
+import type { EditorView } from "@codemirror/view";
+import { setIcon } from "obsidian";
+import { shortcutFor } from "../../catalog/latexCatalog";
+import { getEntryDescription, getMessages, translateCategory } from "../../i18n/messages";
+import { formatSnippetDisplay } from "../../math/snippetParser";
+import { isMathJaxReady, renderCachedPreview } from "../../ui/mathRenderer";
+import { suggestConfigFacet, toggleDetailEffect, vscodeSuggestField } from "./suggestState";
+
+export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): void {
+	const state = view.state.field(vscodeSuggestField, false);
+	const cfg = view.state.facet(suggestConfigFacet);
+	const locale = cfg.getLocale();
+	const msg = getMessages(locale);
+
+	panel.empty();
+	if (!state || !state.open) {
+		return;
+	}
+	const ranked = state.items[state.selectedIndex];
+	if (!ranked) {
+		return;
+	}
+	const { entry } = ranked;
+
+	// VS Code SuggestDetailsWidget anatomy: header (.type + close) + scrollable docs
+	const headerEl = panel.createDiv({ cls: "prismtex-detail-header" });
+	headerEl.createSpan({
+		cls: "prismtex-detail-type",
+		text: formatSnippetDisplay(entry.insert.split("\n", 1)[0] ?? ""),
+	});
+
+	const shortcut = cfg.getSettings().enableQuickInput && shortcutFor(entry);
+	if (shortcut) {
+		headerEl.createSpan({ cls: "prismtex-quick-hint", text: shortcut + " + Tab" });
+	}
+
+	const closeBtn = headerEl.createEl("button", {
+		cls: "prismtex-detail-close clickable-icon",
+		attr: { type: "button", "aria-label": "Close" },
+	});
+	setIcon(closeBtn, "x");
+	closeBtn.addEventListener("click", (evt) => {
+		evt.preventDefault();
+		evt.stopPropagation();
+		view.dispatch({ effects: toggleDetailEffect.of(null) });
+	});
+
+	const docsEl = panel.createDiv({ cls: "prismtex-detail-docs" });
+
+	const sized = entry.id.startsWith("grid-");
+	docsEl.toggleClass("is-grid", sized);
+	const mathBox = docsEl.createDiv({ cls: "prismtex-detail-math" });
+	if (isMathJaxReady()) {
+		try {
+			mathBox.appendChild(renderCachedPreview(entry.preview, entry.mode === "env"));
+		} catch {
+			mathBox.setText(entry.preview);
+		}
+	} else {
+		mathBox.setText(entry.preview);
+	}
+
+	if (sized) {
+		return;
+	}
+
+	const infoRow = docsEl.createDiv({ cls: "prismtex-detail-info-row" });
+	infoRow.createSpan({
+		cls: "prismtex-detail-desc",
+		text: getEntryDescription(entry, locale),
+	});
+	infoRow.createSpan({
+		cls: "prismtex-detail-category",
+		text: translateCategory(entry.category, locale),
+	});
+
+	if (entry.aliases && entry.aliases.length > 0) {
+		const aliasLine = docsEl.createDiv({ cls: "prismtex-detail-aliases" });
+		aliasLine.setText(`${msg.suggestAliasesLabel}: ${entry.aliases.join(", ")}`);
+	}
+}

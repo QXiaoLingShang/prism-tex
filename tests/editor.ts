@@ -1,7 +1,8 @@
 import { EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { DEFAULT_SETTINGS } from "../src/settings/settings.ts";
-import { applySnippetToView, createTabStopExtension } from "../src/editor/navigation/tabStops.ts";
+import { applySnippetToView } from "../src/editor/navigation/tabStops.ts";
+import { createTabStopExtension } from "../src/editor/navigation/navigationKeys.ts";
 
 // Real state, effects, keymaps and position mapping, with no DOM.
 export function testView(doc: string, head: number, extensions: Extension): EditorView {

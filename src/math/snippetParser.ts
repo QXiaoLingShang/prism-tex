@@ -74,3 +74,11 @@ export function parseSnippetTemplate(template: string): ParsedSnippet {
 
 	return { text: output, stops: rawStops };
 }
+
+/** Display placeholders in completion labels without inserting their values. */
+export function formatSnippetDisplay(template: string): string {
+	return template
+		.replace(/\$\{\d+:([^}]*)\}/g, "[$1]")
+		.replace(/\$0/g, "")
+		.replace(/\$\d+/g, "□");
+}

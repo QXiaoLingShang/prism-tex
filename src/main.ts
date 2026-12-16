@@ -1,9 +1,8 @@
-import { type Modifier, MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
-import type { EditorView } from "@codemirror/view";
-import { MATRIX_ACTIONS, MATRIX_KEYS } from "./settings/matrixShortcuts";
+import { MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
+import { MATRIX_KEYS } from "./settings/matrixShortcuts";
 import { LatexCatalog } from "./catalog/latexCatalog";
 import { createEditorExtensions, refreshEditorSettings } from "./editor/extensions";
-import { gridKey } from "./editor/navigation/tabStops";
+import { getEditorView, registerMatrixBindings } from "./editor/obsidianBindings";
 import { triggerSuggestOnView } from "./editor/completion/completionActions";
 import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n/messages";
 import { clearPreviewCache, ensureMathJaxReady } from "./ui/mathRenderer";
@@ -14,15 +13,6 @@ import {
 	type ResolvedLocale,
 } from "./settings/settings";
 import { PrismTexSettingTab } from "./settings/settingsTab";
-
-function getEditorView(view: MarkdownView): EditorView | undefined {
-	// @ts-expect-error -- Obsidian exposes CodeMirror 6 EditorView on `editor.cm`.
-	const cm: unknown = view.editor.cm;
-	if (cm && typeof cm === "object" && "dispatch" in cm && "state" in cm) {
-		return cm as EditorView;
-	}
-	return undefined;
-}
 
 export default class PrismTexPlugin extends Plugin {
 	settings: PrismTexSettings = { ...DEFAULT_SETTINGS };
@@ -51,33 +41,7 @@ export default class PrismTexPlugin extends Plugin {
 			catalog: this.catalog,
 		}));
 
-		// Modified shortcuts such as Ctrl+Enter can reach Obsidian before CodeMirror.
-		const unbind: (() => void)[] = [];
-		const clearBindings = () => unbind.splice(0).forEach(remove => remove());
-		this.bindMatrixKeys = () => {
-			clearBindings();
-			const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-			const scope = requireApiVersion("1.5.7") ? view?.scope : null;
-			if (!view || !scope || !this.settings.enableMatrixShortcuts) return;
-			for (const name of MATRIX_KEYS) {
-				const chord = this.settings[name];
-				const parts = chord.split("+");
-				const key = parts.pop();
-				if (!key || !parts.length) continue;
-				const handler = scope.register(parts as Modifier[], key, (event) => {
-					const cm = getEditorView(view);
-					if (cm && !event.isComposing && !event.getModifierState("AltGraph") &&
-						event.composedPath().includes(cm.contentDOM) && gridKey(cm, MATRIX_ACTIONS[name])) {
-						return false;
-					}
-					return undefined;
-				});
-				unbind.push(() => scope.unregister(handler));
-			}
-		};
-		this.registerEvent(this.app.workspace.on("active-leaf-change", this.bindMatrixKeys));
-		this.register(clearBindings);
-		this.app.workspace.onLayoutReady(this.bindMatrixKeys);
+		this.bindMatrixKeys = registerMatrixBindings(this, this.settings);
 
 		this.addCommand({
 			id: "toggle-inline-math-preview",

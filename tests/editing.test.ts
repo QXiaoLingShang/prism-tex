@@ -6,15 +6,14 @@ import { DEFAULT_SETTINGS } from "../src/settings/settings.ts";
 import { endEditingEffect } from "../src/editor/editing.ts";
 import {
 	inlinePreviewStateField, refreshPreviewEffect,
-} from "../src/editor/preview/inlineMathPreview.ts";
+} from "../src/editor/preview/previewState.ts";
 import { createEditorExtensions, refreshEditorSettings } from "../src/editor/extensions.ts";
 import { acceptSuggestEntry } from "../src/editor/completion/completionActions.ts";
 import {
 	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula,
 } from "../src/editor/completion/suggestState.ts";
-import {
-	jumpToNextTabStop, tabStopsField,
-} from "../src/editor/navigation/tabStops.ts";
+import { jumpToNextTabStop } from "../src/editor/navigation/tabStops.ts";
+import { tabStopsField } from "../src/editor/navigation/tabStopState.ts";
 import { EditorView, keymap } from "@codemirror/view";
 import { testView } from "./editor.ts";
 

@@ -1,28 +1,18 @@
+import type { Extension } from "@codemirror/state";
+import { ViewPlugin, type EditorView, type PluginValue, type ViewUpdate } from "@codemirror/view";
 import {
-	Facet,
-	StateEffect,
-	StateField,
-	type EditorState,
-	type Extension,
-	type Transaction,
-} from "@codemirror/state";
-import {
-	ViewPlugin,
-	type EditorView,
-	type PluginValue,
-	type ViewUpdate,
-} from "@codemirror/view";
+	inlinePreviewStateField, previewConfigFacet, type PreviewEnvConfig,
+} from "./previewState";
 import { Notice, renderMath, setIcon } from "obsidian";
 import { detailCoversFormula } from "../completion/suggestState";
-import { mathAt, mathIndex } from "../mathIndex";
+import { mathIndex } from "../mathIndex";
 import { getMessages } from "../../i18n/messages";
-import type { MathContext } from "../../math/mathParser";
 import {
 	ensureMathJaxReady,
 	hasMathRenderError,
 	scheduleFinishRenderMath,
 } from "../../ui/mathRenderer";
-import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
+import type { ResolvedLocale } from "../../settings/settings";
 import {
 	getEditorViewportRect,
 	getNativeBlockPreview,
@@ -34,58 +24,6 @@ import {
 	registerPopupPeek,
 	suggestPlacement,
 } from "../../ui/floatingRegistry";
-
-export const refreshPreviewEffect = StateEffect.define<null>();
-
-export interface PreviewEnvConfig {
-	getSettings: () => PrismTexSettings;
-	getLocale: () => ResolvedLocale;
-}
-
-const previewConfigFacet = Facet.define<PreviewEnvConfig, PreviewEnvConfig>({
-	combine: (values) => values[values.length - 1]!,
-});
-
-function computeActiveMathContext(state: EditorState): MathContext | null {
-	const settings = state.facet(previewConfigFacet).getSettings();
-	if (!settings.enableInlinePreview || state.selection.ranges.length !== 1) {
-		return null;
-	}
-
-	const { from, to } = state.selection.main;
-	const mathCtx = mathAt(state, to);
-	if (!mathCtx || from < mathCtx.contentFrom || to > mathCtx.contentTo) {
-		return null;
-	}
-	if (mathCtx.type === "display" && !settings.previewBlockMath) {
-		return null;
-	}
-	if (!mathCtx.closed && !settings.previewUnclosedMath) {
-		return null;
-	}
-	if (mathCtx.content.trim().length === 0) {
-		return null;
-	}
-	return mathCtx;
-}
-
-export const inlinePreviewStateField = StateField.define<MathContext | null>({
-	create: computeActiveMathContext,
-	update(prev, tr: Transaction) {
-		// Preview follows the formula, independently of completion and snippet sessions.
-		if (tr.docChanged || tr.effects.some(e => e.is(refreshPreviewEffect))) {
-			return computeActiveMathContext(tr.state);
-		}
-		if (!tr.selection) {
-			return prev;
-		}
-		const { main, ranges } = tr.selection;
-		if (prev?.closed && ranges.length === 1 && main.from >= prev.contentFrom && main.to <= prev.contentTo) {
-			return prev;
-		}
-		return computeActiveMathContext(tr.state);
-	},
-});
 
 class InlinePreviewOverlayPlugin implements PluginValue {
 	private cardEl: HTMLElement;

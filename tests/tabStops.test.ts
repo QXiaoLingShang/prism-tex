@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { editor } from "./editor.ts";
-import {
-	clearTabStops, pendingTabStops, jumpToNextTabStop as next, jumpToPrevTabStop as prev, tabStopsField,
-} from "../src/editor/navigation/tabStops.ts";
+import { clearTabStops, jumpToNextTabStop as next, jumpToPrevTabStop as prev } from "../src/editor/navigation/tabStops.ts";
+import { pendingTabStops, tabStopsField } from "../src/editor/navigation/tabStopState.ts";
 
 test("nested completions restore a matrix after a fraction and a root", () => {
 	const e = editor();
@@ -126,4 +125,20 @@ test("clicking an outer stop dismisses the entire inner session", () => {
 	e.view.dispatch({ selection: { anchor: outer.stops[1]!.from }, userEvent: "select.pointer" });
 	assert.equal(e.view.state.field(tabStopsField)?.parent, null);
 	assert.equal(e.view.state.field(tabStopsField)?.activeIndex, 1);
+});
+
+test("backtracking at a child's first stop leaves both sessions intact", () => {
+	const e = editor();
+	e.insert("[$1,$2,$3]$0");
+	e.type("a");
+	assert.ok(next(e.view));
+	e.insert("($1+$2)");
+	assert.equal(prev(e.view), false);
+	assert.equal(e.text(), "[a,(|+),]");
+	assert.ok(next(e.view));
+	assert.ok(prev(e.view));
+	assert.equal(e.text(), "[a,(|+),]");
+	assert.ok(next(e.view));
+	assert.ok(next(e.view));
+	assert.equal(e.text(), "[a,(+),|]");
 });

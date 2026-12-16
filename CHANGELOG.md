@@ -9,6 +9,7 @@
 - Enabled TypeScript strict mode for the plugin and tests and documented the development workflow.
 - Moved release scripts to `scripts/` and the glossary to `docs/`.
 - Separated formula parsing, editor integration, shared UI, settings and translations into dedicated modules.
+- Separated suggestion rendering, snippet navigation, matrix shortcuts and settings controls so each can be tested independently.
 
 ## [0.4.2] - 2026-12-16
 

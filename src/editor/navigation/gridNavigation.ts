@@ -1,0 +1,115 @@
+import { EditorSelection } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { activeGrid, addColumn, addRow, validGridEdit, type ActiveGrid, type GridAction } from "../../math/gridEditing";
+import { formulaText, mathAt } from "../mathIndex";
+import {
+	mapSession, setTabStopsEffect, suggestOpenCheckFacet, tabStopSettingsGetterFacet,
+	tabStopsField, type TabStopRange, type TabStopSession,
+} from "./tabStopState";
+
+/** A nested fraction/root owns Tab until its final stop. The grid then resumes. */
+export function gridKey(view: EditorView, action: GridAction): boolean {
+	const { state } = view;
+	const selection = state.selection.main;
+	const settings = state.facet(tabStopSettingsGetterFacet)();
+	const navigation = action === "next" || action === "prev";
+	if (view.composing || !(navigation ? settings.enableTabStops : settings.enableMatrixShortcuts) ||
+		!selection.empty || state.selection.ranges.length !== 1 ||
+		(action !== "exit" && state.facet(suggestOpenCheckFacet)(view))) {
+		return false;
+	}
+	const math = mathAt(state, selection.head);
+	if (!math) return false;
+	const offset = math.contentFrom;
+	const doc = formulaText(state, math);
+	const grid = activeGrid(doc, selection.head - offset, action, math.type === "inline");
+	if (!grid) {
+		return false;
+	}
+
+	let parent = state.field(tabStopsField);
+	if (action !== "exit" && parent && parent.boundsFrom > offset + grid.from && parent.boundsTo < offset + grid.to) {
+		return false;
+	}
+	while (parent && parent.boundsFrom >= offset + grid.from && parent.boundsTo <= offset + grid.to) {
+		parent = parent.parent;
+	}
+	const exit = () => {
+		view.dispatch({
+			selection: { anchor: offset + grid.to },
+			effects: setTabStopsEffect.of(parent),
+			scrollIntoView: true,
+		});
+		return true;
+	};
+	if (action === "exit") {
+		return exit();
+	}
+
+	if (action === "row" || action === "column") {
+		const edit = action === "row" ? addRow(doc, grid) : addColumn(doc, grid);
+		if (!edit) {
+			return false;
+		}
+		const changes = state.changes(edit.changes.map(({ from, insert }) => ({ from: offset + from, insert })));
+		const end = changes.mapPos(offset + doc.length, 1);
+		const updated = changes.apply(state.doc).sliceString(offset, end);
+		const after = activeGrid(updated, changes.mapPos(selection.head, -1) - offset, action, grid.inline);
+		const target = after?.rows[edit.row]?.[edit.col];
+		if (!after || !target || !validGridEdit(grid, after, action)) return false;
+		const pos = offset + target.editableEnd;
+		const newSelection = EditorSelection.single(pos);
+		const outer = mapSession(parent, { changes, newSelection, docChanged: true });
+		view.dispatch({
+			changes, selection: newSelection,
+			effects: setTabStopsEffect.of(settings.enableTabStops ? gridSession(offset, updated, after, edit.row, edit.col, outer) : null),
+			userEvent: "input",
+			scrollIntoView: true,
+		});
+		return true;
+	}
+
+	let { row, col } = grid;
+	if (action === "next") {
+		if (++col === grid.rows[row]!.length) {
+			col = 0;
+			row++;
+		}
+		if (row === grid.rows.length) {
+			return exit();
+		}
+	} else if (--col < 0) {
+		if (row === 0) {
+			return true;
+		}
+		col = grid.rows[--row]!.length - 1;
+	}
+	view.dispatch({
+		selection: { anchor: offset + grid.rows[row]![col]!.editableEnd },
+		effects: setTabStopsEffect.of(gridSession(offset, doc, grid, row, col, parent)),
+		scrollIntoView: true,
+	});
+	return true;
+}
+
+function gridSession(
+	offset: number, doc: string, grid: ActiveGrid, row: number, col: number, parent: TabStopSession | null,
+): TabStopSession {
+	const stops: TabStopRange[] = [];
+	let activeIndex = 0;
+	for (const [r, cells] of grid.rows.entries()) {
+		for (let c = 0; c < cells.length; c++) {
+			if (r === row && c === col) {
+				activeIndex = stops.length;
+			}
+			const cell = cells[c]!;
+			const pos = offset + cell.editableEnd;
+			const raw = doc.slice(cell.from, cell.editableEnd);
+			const value = grid.name === "aligned" && c === 1 ? raw.replace(/^\s*=/, "") : raw;
+			const start = pos - value.trimStart().length;
+			stops.push({ from: pos, to: pos, tabIndex: stops.length + 1, start, filled: start < pos });
+		}
+	}
+	stops.push({ from: offset + grid.to, to: offset + grid.to, tabIndex: 0 });
+	return { stops, activeIndex, boundsFrom: offset + grid.from, boundsTo: offset + grid.to, parent };
+}
