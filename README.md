@@ -179,4 +179,4 @@ If **PrismTeX** makes writing LaTeX in Obsidian smoother for you, consider givin
 
 ---
 
-[Developer guide (Chinese)](./docs/architecture.md) · [MIT](./LICENSE)
+[Developer guide](./docs/en/architecture.md) · [MIT](./LICENSE)

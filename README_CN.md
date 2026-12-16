@@ -179,4 +179,4 @@ pnpm run build
 
 ---
 
-[开发架构与验证指南](./docs/architecture.md) · [MIT](./LICENSE)
+[开发指南](./docs/architecture.md) · [MIT](./LICENSE)

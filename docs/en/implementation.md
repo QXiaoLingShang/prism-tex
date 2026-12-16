@@ -1,0 +1,91 @@
+# PrismTeX implementation guide
+
+[简体中文](../implementation.md) · [Architecture](architecture.md) · [Glossary](glossary.md)
+
+## Plugin and settings
+
+The [plugin entry point](../../src/main.ts) loads settings, translations and the catalog, then calls [createEditorExtensions](../../src/editor/extensions.ts). The plugin and editor state tests use the same extension order to preserve key precedence.
+
+| Owner | State | Lifetime |
+| --- | --- | --- |
+| Plugin instance | Settings, catalog and matrix shortcuts | Switching active views releases the previous view’s shortcuts. |
+| CodeMirror state | Line index, active formula, completion and placeholder sessions | Transactions produce new states. Previous states remain readable. |
+| Editor view | Popups, layout frames and listeners | Each window manages its own views. Destroying a view releases its resources. |
+| Shared modules | Translations, MathJax loading and suggestion previews | Unloading the plugin clears the preview cache. |
+
+For a new setting, update [defaults and loading](../../src/settings/settings.ts), [control definitions](../../src/settings/settingGroups.ts) and [all four translations](../../locales/). The [locale loader](../../src/i18n/messages.ts) also reads overrides from `locales/<locale>.json` in the installed plugin directory.
+
+The [settings tab](../../src/settings/settingsTab.ts) and command palette call `updateSetting`. Custom command edits reload the catalog. Changing [matrix shortcuts](../../src/settings/matrixKeyControl.ts) rebinds the active view. Other settings refresh each Markdown editor in one transaction. The plugin then saves the settings.
+
+## Formula detection
+
+The [line index](../../src/editor/mathIndex.ts) and [full parser](../../src/math/mathParser.ts) share `scanMathLine`, which tracks display math and fenced code at the end of each line.
+
+- **Updates** start at the earliest edit. After the final edit, scanning stops when the outgoing state matches the original. Line counts align the old and new indexes after insertions or deletions.
+- **Queries** inspect the current line first. For display math, the parser finds the surrounding block and reads that slice. `mathAt` reuses the last query for a given editor state, including misses in prose.
+- **Unclosed formulas** preview up to the caret. Completion and matrix edits use `formulaText` when they need the suffix.
+
+Changing a fence near the start of a note or editing a long unclosed block can still require a large scan.
+
+### Offsets
+
+Offsets count UTF-16 code units. Ranges exclude the end position.
+
+| Data | Origin | Conversion to document offsets |
+| --- | --- | --- |
+| Active formula, selection and completion session | Document start | Use directly. |
+| Token matches and cells | Formula content start | Add `contentFrom`. |
+| Snippet placeholders | Expanded snippet start | Add the insertion position, then map subsequent edits through CodeMirror. |
+
+## Completion and insertion
+
+1. [Editor events](../../src/editor/editing.ts) distinguish typing, selection changes, paste and undo. [Trigger rules](../../src/math/completionRules.ts) recognize commands, environments and short codes while protecting comments, partial environment names and dimensions.
+2. The [catalog](../../src/catalog/latexCatalog.ts) ranks candidates. The [completion session](../../src/editor/completion/suggestState.ts) tracks the replacement range, results and selection. Refreshing settings preserves a manual trigger.
+3. [Completion actions](../../src/editor/completion/completionActions.ts) select templates for suggestions and short codes. Built-in commands preserve existing arguments. Custom templates expand as written. Identical replacements only move the caret and close the list.
+4. The [snippet parser](../../src/math/snippetParser.ts) returns text and placeholder positions. [Insertion](../../src/editor/navigation/tabStops.ts) applies text, selection and placeholders in one `input.complete` transaction. A single undo restores the original input.
+
+## Navigation and matrices
+
+[Navigation keys](../../src/editor/navigation/navigationKeys.ts) coordinate [matrix actions](../../src/editor/navigation/gridNavigation.ts) and snippet navigation. Both use the [placeholder session](../../src/editor/navigation/tabStopState.ts). Hiding markers preserves navigation. Disabling navigation clears the session.
+
+| Default key | Behavior |
+| --- | --- |
+| `Tab` | Accept a suggestion if enabled. With the list closed, try an exact short code, then matrix or snippet navigation. A nested snippet takes precedence over its matrix. |
+| `Shift+Tab` | Move backward in the current snippet or matrix. Both directions pause during IME composition. |
+| `Enter` | Accept a suggestion if enabled or insert a row in a supported matrix. |
+| `Ctrl+I` (`Cmd+I` on macOS) | Toggle details while the list is open. Otherwise the editor handles italics. |
+| `Esc` | Dismiss the list first. With the list closed, clear the placeholder session and let the host continue. |
+
+**Shortcut lifetime** spans the [host bindings](../../src/editor/obsidianBindings.ts) and the [suggestion view](../../src/editor/completion/suggestView.ts). Obsidian may handle modified keys before CodeMirror. On Obsidian 1.5.7 or later, PrismTeX temporarily binds the detail shortcut when the active view exposes a key scope. Closing the list or destroying the view removes that binding so italics continue to work. CodeMirror registers the same action. Disabling matrix shortcuts leaves the detail shortcut available.
+
+The [matrix parser](../../src/math/gridEditing.ts) finds cells in the innermost environment at the caret. Navigation, markers and column insertion use the same editable end. In `3 & 4 % note`, the second cell ends immediately after `4`. Row insertion preserves separators, spacing and comments. Structural edits must pass local row width and column specification checks before dispatch.
+
+## Preview and layout
+
+The [suggestion view](../../src/editor/completion/suggestView.ts) coordinates [ghost text](../../src/editor/completion/ghostText.ts), the [list](../../src/editor/completion/suggestList.ts), the [detail pane](../../src/editor/completion/suggestDetail.ts) and [menu layout](../../src/editor/completion/suggestLayout.ts).
+
+[Preview state](../../src/editor/preview/previewState.ts) derives content from the formula and selection. The [preview view](../../src/editor/preview/inlineMathPreview.ts) renders it. When the detail pane covers the entire formula, `detailCoversFormula` suppresses the duplicate card. Closing the list lets live preview resume.
+
+Both popups share [layout calculations](../../src/ui/floatingLayout.ts) and record [positions per view](../../src/ui/floatingRegistry.ts). The [MathJax renderer](../../src/ui/mathRenderer.ts) shares loading and caches up to 300 suggestion previews by source and display mode. A failed load falls back to source text and allows retry on the next request. Check that the view and formula are still current before applying asynchronous results.
+
+## Development and verification
+
+From the plugin root, install dependencies with pnpm 10 using `pnpm install --frozen-lockfile`. Run `pnpm run dev` for watch builds. Reload the plugin in Obsidian to test the result.
+
+| Area | Automated tests | Checks in an isolated vault |
+| --- | --- | --- |
+| Detection | [Full scan](../../tests/mathContext.test.ts), [incremental comparison](../../tests/mathIndex.test.ts) | Multiline paste, unclosed formulas and edits to early fences |
+| Completion and snippets | [Editing](../../tests/editing.test.ts), [short codes](../../tests/quickInput.test.ts), [placeholders](../../tests/tabStops.test.ts) | Acceptance, undo, nested navigation and IME composition |
+| Matrices | [Structural edits](../../tests/gridEditing.test.ts), [shortcuts](../../tests/matrixShortcuts.test.ts) | Trailing comments, nested environments and key conflicts |
+| Preview and settings | [Rendering](../../tests/mathRenderer.test.ts), [placement](../../tests/floatingRegistry.test.ts), [controls](../../tests/settingGroups.test.ts), [locales](../../tests/i18n.test.ts) | Multiple windows, rendering failures, plugin reload and language switching |
+
+To check the detail shortcut, type `\fra` inside math and toggle details twice. Verify that the source and selection stay intact. Press `Esc`, select some prose and use the same shortcut to apply italics.
+
+For performance comparisons, keep the Obsidian version, note and visible UI consistent. Measure prose, inline math, display math and an open suggestion list separately. Report warmups, sample count, median and P95. Measure synchronous dispatch and final paint separately.
+
+## Releases
+
+1. Match the versions in [package.json](../../package.json) and [manifest.json](../../manifest.json). If the minimum Obsidian version changes, check the fallback mapping in [versions.json](../../versions.json).
+2. Archive the [English](../../CHANGELOG.md) and [Chinese](../../CHANGELOG_CN.md) entries and leave the unreleased sections empty. Preview the bilingual notes with `node scripts/release-notes.mjs X.Y.Z`, substituting the target version.
+3. Run `pnpm run verify` for both ESLint passes, compatibility, test types, tests and the production build. After merging, check [CI on main](../../.github/workflows/ci.yml).
+4. When publishing, push a tag on the verified main commit matching the manifest version without a leading `v`. The [release workflow](../../.github/workflows/release.yml) attests and uploads `main.js`, `manifest.json` and `styles.css`.

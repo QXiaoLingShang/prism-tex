@@ -1,33 +1,35 @@
-# PrismTeX 实现细节
+# PrismTeX 实现指南
 
-[返回架构概览](architecture.md)
+[English](en/implementation.md) · [架构概览](architecture.md) · [术语表](glossary.md)
 
 ## 插件与设置
 
-[插件入口](../src/main.ts) 加载设置、语言包和词库，通过 [createEditorExtensions](../src/editor/extensions.ts) 为每个编辑器注册预览、补全和导航扩展。生产环境和编辑器状态测试使用同一组扩展，按键优先级保持一致。
+[插件入口](../src/main.ts) 加载设置、翻译和词库，再调用 [createEditorExtensions](../src/editor/extensions.ts)。插件和编辑器状态测试共用相同的扩展顺序，确保快捷键优先级一致。
 
-[设置页](../src/settings/settingsTab.ts) 复用[控件定义](../src/settings/settingGroups.ts)和[快捷键录制控件](../src/settings/matrixKeyControl.ts)。设置页和命令面板都调用 `updateSetting`。修改自定义命令时先重载词库。矩阵快捷键变化时重新绑定活动视图，其他设置变化则向各 Markdown 编辑器发送一次刷新事务，最后保存配置。
-
-| 状态归属 | 管理的数据 | 生命周期 |
+| 作用范围 | 维护的状态 | 更新与清理 |
 | --- | --- | --- |
-| 插件实例 | [设置](../src/settings/settings.ts)、词库、快捷键 | 活动视图切换时解除旧按键绑定 |
-| 编辑器状态 | 行索引、当前公式、补全和占位符会话 | 事务生成新状态，旧状态仍可读取 |
-| 编辑器视图 | 浮窗、布局帧、事件监听器 | 销毁视图时释放，多个窗口各自维护 |
-| 共享模块 | [语言包](../src/i18n/messages.ts)、MathJax 加载任务、候选预览缓存 | 插件卸载时清空预览缓存 |
+| 插件实例 | 设置、词库、矩阵快捷键 | 切换活动视图时解除旧视图的快捷键绑定 |
+| CodeMirror 编辑器状态 | 行索引、当前公式、补全和占位符会话 | 事务产生新状态，旧状态仍可读取 |
+| 编辑器视图 | 浮窗、布局帧、事件监听器 | 每个窗口独立维护，视图销毁时释放 |
+| 共享模块 | 语言包、MathJax 加载任务、候选预览缓存 | 插件卸载时清空预览缓存 |
+
+新增设置时，先修改[默认值和读取逻辑](../src/settings/settings.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/messages.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
+
+[设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。自定义命令变化时重载词库。[矩阵按键](../src/settings/matrixKeyControl.ts)变化时重绑活动视图。其他设置通过一次事务刷新每个 Markdown 编辑器，最后保存配置。
 
 ## 公式识别
 
-[行索引](../src/editor/mathIndex.ts) 记录每行结束时是否处于块公式或代码围栏中。索引与全文识别共用 [scanMathLine](../src/math/mathParser.ts)。
+[行索引](../src/editor/mathIndex.ts) 与[全文解析器](../src/math/mathParser.ts) 共用 `scanMathLine`，记录每行结束时的块公式和代码围栏状态。
 
-- **更新**从最早修改的行开始。越过最后一处改动且行末状态与原文一致时停止。增删行时按行数差对齐新旧索引。
-- **查询**先检查当前行。跨行公式向两侧找到块边界，再解析局部文本。`mathAt` 为同一编辑器状态复用最近一次位置查询，包括正文中的空结果。
-- **未闭合公式**只预览到光标。矩阵编辑或补全需要检查光标右侧内容时，使用 `formulaText`。
+- **更新**从最早修改的行开始。处理完最后一处修改后，行末状态与原文一致即可停止。增删行时按行数差对齐新旧索引。
+- **查询**先检查当前行。块公式向两侧查找边界，再解析局部文本。`mathAt` 在同一编辑器状态中复用最近一次位置查询，包括正文中的空结果。
+- **未闭合公式**只预览到光标。补全和矩阵编辑需要右侧文本时使用 `formulaText`。
 
 文首围栏变化或很长的未闭合块仍可能触发大范围扫描。
 
 ### 位置换算
 
-所有偏移都以 UTF-16 代码单元计，范围采用左闭右开区间。
+偏移以 UTF-16 代码单元计，范围采用左闭右开区间。
 
 | 数据 | 位置起点 | 转换为文档位置 |
 | --- | --- | --- |
@@ -37,50 +39,53 @@
 
 ## 补全与插入
 
-[编辑事件](../src/editor/editing.ts) 区分键入、选区移动、粘贴和撤销。[补全会话](../src/editor/completion/suggestState.ts) 保存触发范围、候选列表和选中项。[菜单视图](../src/editor/completion/suggestView.ts) 协调[行内提示](../src/editor/completion/ghostText.ts)、[候选列表](../src/editor/completion/suggestList.ts)、[候选详情](../src/editor/completion/suggestDetail.ts)和[浮窗布局](../src/editor/completion/suggestLayout.ts)。设置刷新时，手动打开的菜单保留手动触发来源。
-
-1. [触发规则](../src/math/completionRules.ts) 识别命令、环境和短码。注释内不触发，环境名称或尺寸数字中间不展开模板。
-2. [词库](../src/catalog/latexCatalog.ts) 匹配并排序候选。关闭菜单后按 Tab 可以直接展开完整匹配的短码。
-3. [确认操作](../src/editor/completion/completionActions.ts) 为菜单和短码选择插入模板。已有参数前允许水平空白。自定义模板保留作者定义。
-4. [模板解析](../src/math/snippetParser.ts) 生成文本和占位符。[片段插入](../src/editor/navigation/tabStops.ts) 用一次 `input.complete` 事务更新文本、选区和占位符。撤销一次即可恢复原输入。
-
-如果替换前后的文本相同，确认操作只移动光标并关闭菜单。
+1. [编辑事件](../src/editor/editing.ts) 区分键入、选区移动、粘贴和撤销。[触发规则](../src/math/completionRules.ts) 识别命令、环境和短码，排除注释及环境名称或尺寸中间的误触发。
+2. [词库](../src/catalog/latexCatalog.ts) 匹配并排序候选。[补全会话](../src/editor/completion/suggestState.ts) 保存触发范围、候选列表和选中项。刷新设置时保留手动触发来源。
+3. [确认操作](../src/editor/completion/completionActions.ts) 为菜单和短码选择插入模板。内置命令保留已有参数，自定义模板按原定义展开。替换文本相同时只移动光标并关闭菜单。
+4. [模板解析](../src/math/snippetParser.ts) 生成文本和占位符。[片段插入](../src/editor/navigation/tabStops.ts) 用一次 `input.complete` 事务提交文本、选区和占位符，撤销一次即可恢复原输入。
 
 ## 导航与矩阵
 
-[导航按键](../src/editor/navigation/navigationKeys.ts) 在[矩阵操作](../src/editor/navigation/gridNavigation.ts)与[片段跳转](../src/editor/navigation/tabStops.ts)之间分派。两者共用[占位符会话](../src/editor/navigation/tabStopState.ts)，文档变化时统一映射位置。隐藏占位标记后仍可跳转，关闭占位符导航才会清除会话。
+[按键分派](../src/editor/navigation/navigationKeys.ts) 协调[矩阵操作](../src/editor/navigation/gridNavigation.ts)与片段跳转。两者共用[占位符会话](../src/editor/navigation/tabStopState.ts)。隐藏标记后仍可跳转，关闭占位符导航会清除会话。
 
 | 默认按键 | 处理顺序 |
 | --- | --- |
-| Tab | 菜单打开时按配置确认。菜单关闭时依次尝试精确短码、矩阵或片段导航。嵌套片段优先于外层矩阵 |
-| Shift+Tab | 反向导航。输入法组合期间暂停 Tab 和 Shift+Tab 跳转 |
-| Enter | 按配置确认菜单，或在符合条件的矩阵中插行 |
-| Ctrl+I（macOS 为 Cmd+I） | 仅在补全列表打开时切换详情。列表关闭或编辑器销毁时解除绑定，保留宿主的斜体命令 |
-| Esc | 先关闭菜单。没有菜单时清除占位符会话，宿主仍可继续处理 |
+| `Tab` | 列表打开时按设置确认。列表关闭时依次尝试完整短码、矩阵或片段导航。矩阵内的嵌套片段优先 |
+| `Shift+Tab` | 在当前片段或矩阵内反向导航。输入法组词期间暂停双向跳转 |
+| `Enter` | 按设置确认补全，或在符合条件的矩阵中插行 |
+| `Ctrl+I`（macOS 为 `Cmd+I`） | 列表打开时切换详情，其他情况交给编辑器处理斜体 |
+| `Esc` | 先关闭列表。没有列表时清除占位符会话，宿主仍可继续处理 |
 
-带修饰键的[矩阵快捷键](../src/settings/matrixShortcuts.ts) 可能先到达 [Obsidian 活动视图](../src/editor/obsidianBindings.ts)。宿主和 CodeMirror 共用 `gridKey`。
+**快捷键的生命周期**由[宿主绑定](../src/editor/obsidianBindings.ts)和[菜单视图](../src/editor/completion/suggestView.ts)共同管理。Obsidian 可能先于 CodeMirror 处理组合键。自 1.5.7 起，插件在活动视图提供按键作用域时临时绑定详情键。列表关闭或视图销毁时立即解绑，避免拦截正文斜体。CodeMirror 也注册了相同的切换操作。关闭矩阵快捷键不会禁用详情键。
 
-[矩阵解析](../src/math/gridEditing.ts) 在光标所在的最内层环境中识别单元格。导航、占位标记和加列共用单元格的可写末端。例如在 `3 & 4 % note` 中，第二格的可写末端紧跟 `4`。插行保留已有分隔符、行距和注释。结构变更先在局部文本中验证，行宽或列定义检查失败时取消提交。
+[矩阵解析](../src/math/gridEditing.ts) 在光标所在的最内层环境中识别单元格。跳转、占位标记和加列共用可写末端。例如 `3 & 4 % note` 的第二格止于 `4` 之后。插行保留分隔符、行距和注释。结构修改先在局部文本中验证，行宽或列定义检查失败时取消提交。
 
 ## 预览与布局
 
-[预览状态](../src/editor/preview/previewState.ts) 根据当前公式和选区计算内容，[预览视图](../src/editor/preview/inlineMathPreview.ts) 负责渲染。当候选详情已经覆盖整条公式时，`detailCoversFormula` 隐藏重复卡片。菜单关闭后，卡片可以直接恢复。
+[菜单视图](../src/editor/completion/suggestView.ts) 协调[行内提示](../src/editor/completion/ghostText.ts)、[候选列表](../src/editor/completion/suggestList.ts)、[详情面板](../src/editor/completion/suggestDetail.ts)和[菜单布局](../src/editor/completion/suggestLayout.ts)。
 
-两个浮窗共用[布局计算](../src/ui/floatingLayout.ts)，按视图分别记录[浮窗位置](../src/ui/floatingRegistry.ts)。异步结果写入前需确认视图仍存在且内容仍然匹配。
+[预览状态](../src/editor/preview/previewState.ts) 根据公式和选区计算内容，[预览视图](../src/editor/preview/inlineMathPreview.ts) 负责渲染。详情面板已覆盖整条公式时，`detailCoversFormula` 抑制重复卡片。关闭列表后可恢复实时预览。
 
-[MathJax 渲染器](../src/ui/mathRenderer.ts) 共享加载任务，按公式内容和显示模式缓存最多 300 条候选预览。加载失败时实时预览显示源码和错误提示，候选详情回退为文本。下一次加载请求可重试。
+两个浮窗共用[布局计算](../src/ui/floatingLayout.ts)，按视图记录[浮窗位置](../src/ui/floatingRegistry.ts)。[MathJax 渲染器](../src/ui/mathRenderer.ts) 共享加载任务，按内容和显示模式缓存最多 300 条候选预览。加载失败时预览回退为源码，下一次请求可重试。异步回写前需检查视图和公式是否仍然有效。
 
 ## 开发与验证
 
-在插件根目录运行 `pnpm install --frozen-lockfile` 安装依赖。`pnpm run dev` 监听构建，重新加载 Obsidian 中的插件即可使用新产物。
+在插件根目录使用 pnpm 10 运行 `pnpm install --frozen-lockfile`。`pnpm run dev` 监听构建，重新加载 Obsidian 插件后检查实际行为。
 
-| 修改范围 | 自动化测试 | 桌面检查 |
+| 修改范围 | 自动化测试 | 隔离库检查 |
 | --- | --- | --- |
-| 公式识别 | [全文识别](../tests/mathContext.test.ts)、[增量对照](../tests/mathIndex.test.ts) | 跨行粘贴、未闭合公式、文首围栏变化 |
-| 补全与片段 | [编辑事务](../tests/editing.test.ts)、[短码](../tests/quickInput.test.ts)、[占位符](../tests/tabStops.test.ts) | 确认、撤销、再次输入、输入法组合 |
+| 公式识别 | [全文解析](../tests/mathContext.test.ts)、[增量对照](../tests/mathIndex.test.ts) | 跨行粘贴、未闭合公式、修改文首围栏 |
+| 补全与片段 | [编辑事务](../tests/editing.test.ts)、[短码](../tests/quickInput.test.ts)、[占位符](../tests/tabStops.test.ts) | 确认、撤销、嵌套跳转、输入法组词 |
 | 矩阵 | [结构编辑](../tests/gridEditing.test.ts)、[快捷键](../tests/matrixShortcuts.test.ts) | 行尾注释、嵌套环境、按键冲突 |
-| 预览与设置 | [渲染恢复](../tests/mathRenderer.test.ts)、[浮窗位置](../tests/floatingRegistry.test.ts)、[语言包](../tests/i18n.test.ts) | 双窗口、渲染失败、视图销毁和语言切换 |
+| 预览与设置 | [渲染恢复](../tests/mathRenderer.test.ts)、[浮窗位置](../tests/floatingRegistry.test.ts)、[设置分组](../tests/settingGroups.test.ts)、[语言包](../tests/i18n.test.ts) | 双窗口、渲染失败、重载插件和语言切换 |
 
-`pnpm test` 检查测试类型并运行测试。`pnpm run verify` 还会执行两套 ESLint、兼容性检查和生产构建。
+验证详情键时，在公式中输入 `\fra`，连续两次切换详情，确认源码和选区不变。按 `Esc` 收起列表，再选中正文按同一快捷键，确认能应用斜体。
 
-比较输入性能时，固定 Obsidian 版本和笔记内容，分别测量正文、行内公式、块公式与菜单可见时的编辑耗时。记录预热次数、样本数、中位数和 P95，区分同步事务耗时和最终绘制时间。
+比较性能时固定 Obsidian 版本、笔记和界面状态，分别记录正文、行内公式、块公式与菜单可见时的输入耗时。报告预热次数、样本数、中位数和 P95，区分同步事务耗时和最终绘制时间。
+
+## 发布
+
+1. 同步 [package.json](../package.json) 和 [manifest.json](../manifest.json) 的版本。最低 Obsidian 版本变化时，核对 [versions.json](../versions.json) 的回退映射。
+2. 归档[英文日志](../CHANGELOG.md)和[中文日志](../CHANGELOG_CN.md)，保留空的未发布区。将 `X.Y.Z` 换成目标版本，运行 `node scripts/release-notes.mjs X.Y.Z` 预览双语发布说明。
+3. 运行 `pnpm run verify`，检查两套 ESLint、兼容性、测试类型、自动化测试和生产构建。合并后确认 [main 分支 CI](../.github/workflows/ci.yml) 通过。
+4. 正式发布时，在已验证的主分支提交上推送与清单一致的标签，省略 `v` 前缀。[发布工作流](../.github/workflows/release.yml) 生成构建证明并上传 `main.js`、`manifest.json` 和 `styles.css`。

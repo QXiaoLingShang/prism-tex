@@ -4,16 +4,14 @@
 
 ## [Unreleased]
 
-### Changed
-
-- Enabled TypeScript strict mode for the plugin and tests and documented the development workflow.
-- Moved release scripts to `scripts/` and the glossary to `docs/`.
-- Separated formula parsing, editor integration, shared UI, settings and translations into dedicated modules.
-- Separated suggestion rendering, snippet navigation, matrix shortcuts and settings controls so each can be tested independently.
-
 ### Fixed
 
-- With suggestions open, `Ctrl+I` (`Cmd+I` on macOS) toggles details without inserting italic markup.
+- `Ctrl+I` (`Cmd+I` on macOS) toggles details without changing the formula while suggestions are open. Closing the list restores the editor’s italic shortcut.
+
+### Changed
+
+- Reorganized the editor, settings and shared UI modules and enabled TypeScript strict mode for the plugin and tests.
+- Moved release scripts to `scripts/` and updated the English and Chinese developer guides in `docs/`.
 
 ## [0.4.2] - 2026-12-16
 
