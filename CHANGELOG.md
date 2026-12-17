@@ -13,6 +13,7 @@
 
 ### Changed
 
+- Built-in descriptions now come from locale files. Category keys use English names and still accept existing translation overrides.
 - Marked the plugin as desktop-only and updated the manifest description to “A VS Code-style LaTeX autocomplete plugin.”
 - Updated both READMEs to highlight GitHub Issues and encourage short LaTeX examples in feedback.
 - Short codes now use fixed targets independent of menu history. Suggestions show the active bindings after custom commands load.

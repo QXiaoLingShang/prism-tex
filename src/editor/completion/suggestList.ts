@@ -11,23 +11,23 @@ import {
 
 function getKindMeta(category: LatexCategory): { symbol: string; cls: string } {
 	switch (category) {
-		case "结构":
+		case "structure":
 			return { symbol: "⌘", cls: "is-struct" };
-		case "希腊字母":
+		case "greek":
 			return { symbol: "α", cls: "is-greek" };
-		case "运算符":
+		case "operator":
 			return { symbol: "∑", cls: "is-operator" };
-		case "关系逻辑":
+		case "relation":
 			return { symbol: "≈", cls: "is-relation" };
-		case "函数":
+		case "function":
 			return { symbol: "ƒ", cls: "is-function" };
-		case "修饰":
+		case "accent":
 			return { symbol: "x̂", cls: "is-accent" };
-		case "箭头":
+		case "arrow":
 			return { symbol: "→", cls: "is-arrow" };
-		case "环境":
+		case "environment":
 			return { symbol: "{}", cls: "is-env" };
-		case "自定义":
+		case "custom":
 			return { symbol: "★", cls: "is-custom" };
 	}
 }

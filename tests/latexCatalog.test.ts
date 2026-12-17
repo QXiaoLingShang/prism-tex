@@ -24,11 +24,11 @@ test("returns environment completions for env mode", () => {
 test("parses and prioritizes custom commands", () => {
 	const custom = "# comment\n\\R = \\mathbb{R}$0 | 实数集\n\\myop = \\operatorname{$1}$0 | 自定义算子";
 	const catalog = new LatexCatalog(custom);
-	assert.equal(catalog.search("command", "", 500).filter(e => e.category === "自定义").length, 2);
+	assert.equal(catalog.search("command", "", 500).filter(e => e.category === "custom").length, 2);
 	assert.equal(catalog.search("command", "R")[0]?.label, "\\R");
 	const results = catalog.search("command", "myop", 5);
 	assert.equal(results[0]?.label, "\\myop");
-	assert.equal(results[0]?.category, "自定义");
+	assert.equal(results[0]?.category, "custom");
 });
 
 test("boosts frequently used commands on shared prefix", () => {

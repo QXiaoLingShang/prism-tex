@@ -92,7 +92,7 @@ test("a pasted environment is one block-only rule even with assignments, comment
 	assert.equal(catalog.quickEntry("demo")?.description, "rows");
 	assert.equal(catalog.quickEntry("next")?.insert, "Y");
 	assert.equal(catalog.issue, undefined);
-	assert.equal(catalog.search("command", "", 500).filter(e => e.category === "自定义").length, 2);
+	assert.equal(catalog.search("command", "", 500).filter(e => e.category === "custom").length, 2);
 	const inline = input(raw);
 	inline.type("demo");
 	assert.equal(inline.tab(), false);

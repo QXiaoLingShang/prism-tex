@@ -210,7 +210,7 @@ export class LatexCatalog {
 			if (entry === shortcut) {
 				matchScore = 490;
 			} else if (lowerName === q) {
-				matchScore = name === rawQuery ? (entry.category === "自定义" ? 670 : 580) : 400;
+				matchScore = name === rawQuery ? (entry.category === "custom" ? 670 : 580) : 400;
 				matchIndices = contiguousIndices(nameStartOffset, q.length);
 			} else if (lowerName.startsWith(q)) {
 				matchScore = 300 - (lowerName.length - q.length);

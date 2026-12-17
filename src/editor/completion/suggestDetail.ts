@@ -33,7 +33,7 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 
 	if (cfg.getSettings().enableQuickInput) {
 		const shortcut = cfg.catalog.shortcutsFor(entry, inline).join(" / ");
-		const example = entry.grid && entry.category === "环境" ? gridExample(entry.grid) : "";
+		const example = entry.grid && entry.category === "environment" ? gridExample(entry.grid) : "";
 		const hint = shortcut || (example && "↳ " + example);
 		if (hint) headerEl.createSpan({ cls: "prismtex-quick-hint", text: hint + " + Tab" });
 	}

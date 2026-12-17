@@ -94,7 +94,7 @@ export function gridCompletion(query: string, mode: "env" | "command"): LatexEnt
 		insert: gridBody(spec, false) + "$0",
 		preview: gridBody(spec, true),
 		description: spec.name + " · " + spec.rows + " × " + spec.cols,
-		category: "环境",
+		category: "environment",
 		mode,
 	};
 }
@@ -139,7 +139,7 @@ export function gridSuggestions(query: string, mode: "env" | "command"): LatexEn
 
 // Inline math cannot span Markdown lines.
 export function insertionTemplate(entry: LatexEntry, inline: boolean): string {
-	return inline && entry.category === "环境"
+	return inline && entry.category === "environment"
 		? entry.insert.replace(/\n\t?/g, " ")
 		: entry.insert;
 }

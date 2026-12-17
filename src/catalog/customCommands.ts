@@ -25,7 +25,7 @@ export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] 
 		const quickName = original ? original.quickName ?? original.id : isQuickName(name) && name;
 		const entry: LatexEntry = {
 			id, label, insert, preview: "", description, blockOnly,
-			category: "自定义", mode: "command", priority: 105, quickName,
+			category: "custom", mode: "command", priority: 105, quickName,
 			grid: original?.grid, aliases: original?.aliases,
 		};
 		const parsed = compiledSnippet(entry);

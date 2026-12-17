@@ -70,7 +70,7 @@ test("supports runtime external locale JSON overrides via DataAdapter", async ()
 	const fakeFiles = new Map<string, string>([
 		[
 			".obsidian/plugins/prism-tex/locales/en.json",
-			JSON.stringify({ ui: { previewTitle: "Custom live math", settings: { keyClear: "Unbind" } } }),
+			JSON.stringify({ categories: { "结构": "Layout", "箭头": "Old", arrow: "Arrows" }, ui: { previewTitle: "Custom live math", settings: { keyClear: "Unbind" } } }),
 		],
 	]);
 	const fakeAdapter = {
@@ -79,6 +79,8 @@ test("supports runtime external locale JSON overrides via DataAdapter", async ()
 	};
 
 	await loadExternalLocaleOverrides(".obsidian/plugins/prism-tex", fakeAdapter as never);
+	assert.equal(getMessages("en").categories.structure, "Layout");
+	assert.equal(getMessages("en").categories.arrow, "Arrows");
 	assert.equal(getMessages("en").previewTitle, "Custom live math");
 	assert.equal(getMessages("en").previewTyping, "Typing");
 	assert.equal(getMessages("en").settings.keyClear, "Unbind");

@@ -107,15 +107,15 @@
 		}
 	},
 	"categories": {
-		"结构": "Struct",
-		"希腊字母": "Greek",
-		"运算符": "Operator",
-		"关系逻辑": "Relation",
-		"函数": "Function",
-		"修饰": "Accent",
-		"箭头": "Arrow",
-		"环境": "Env",
-		"自定义": "Custom"
+		"structure": "Struct",
+		"greek": "Greek",
+		"operator": "Operator",
+		"relation": "Relation",
+		"function": "Function",
+		"accent": "Accent",
+		"arrow": "Arrow",
+		"environment": "Env",
+		"custom": "Custom"
 	},
 	"entries": {
 		"frac": "Fraction",

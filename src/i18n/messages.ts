@@ -108,13 +108,22 @@ function withOverrides(locale: ResolvedLocale, value: unknown): LocaleBundle {
 	const base = DEFAULT_BUNDLES[locale];
 	const overrides = isRecord(value) ? value : {};
 	const ui = isRecord(overrides.ui) ? overrides.ui : {};
+	// Older translation files keyed categories by their Simplified Chinese labels.
+	const categories: Record<string, unknown> = { ...base.categories };
+	if (isRecord(overrides.categories)) {
+		for (const key of LATEX_CATEGORIES) {
+			const legacy = DEFAULT_BUNDLES["zh-CN"].categories[key];
+			const source: string = key in overrides.categories ? key : legacy;
+			if (source in overrides.categories) categories[key] = overrides.categories[source];
+		}
+	}
 	return readBundle({
 		ui: {
 			...base.ui,
 			...ui,
 			settings: { ...base.ui.settings, ...(isRecord(ui.settings) ? ui.settings : {}) },
 		},
-		categories: { ...base.categories, ...(isRecord(overrides.categories) ? overrides.categories : {}) },
+		categories,
 		entries: { ...base.entries, ...(isRecord(overrides.entries) ? overrides.entries : {}) },
 	}, locale);
 }
@@ -183,17 +192,17 @@ export function translateCategory(category: LatexCategory, locale: ResolvedLocal
 }
 
 export function getEntryDescription(entry: LatexEntry, locale: ResolvedLocale): string {
-	if (entry.category === "自定义") {
+	if (entry.category === "custom") {
 		return entry.description || getMessages(locale).customDefaultDesc;
 	}
 	const bundle = activeBundles[locale] ?? activeBundles.en;
-	return bundle.entries[entry.id] ?? activeBundles.en.entries[entry.id] ?? entry.description;
+	return bundle.entries[entry.id] ?? activeBundles.en.entries[entry.id] ?? entry.description ?? entry.label;
 }
 
 export function getAllEntryDescriptions(entry: LatexEntry): string[] {
-	const out = new Set<string>([entry.description]);
+	const out = new Set(entry.description ? [entry.description] : []);
 	for (const bundle of Object.values(activeBundles)) {
-		const desc = entry.category === "自定义" ? (entry.description || bundle.ui.customDefaultDesc) : bundle.entries[entry.id];
+		const desc = entry.category === "custom" ? (entry.description || bundle.ui.customDefaultDesc) : bundle.entries[entry.id];
 		if (desc) {
 			out.add(desc);
 		}

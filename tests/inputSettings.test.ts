@@ -79,7 +79,7 @@ test("saved and newly entered rules use the same grammar without format metadata
 		assert.equal(catalog.quickEntry("abs")?.insert, "|x|$0");
 		assert.equal(catalog.quickEntry("steps")?.insert, "\\begin{aligned}\nx = y\n\\end{aligned}$0");
 		assert.equal(catalog.quickEntry("steps", true), undefined);
-		assert.equal(catalog.search("command", "", 500).filter(e => e.category === "自定义").length, 2);
+		assert.equal(catalog.search("command", "", 500).filter(e => e.category === "custom").length, 2);
 	}
 });
 
