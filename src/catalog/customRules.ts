@@ -1,42 +1,11 @@
 import { isEscaped } from "../math/mathParser";
 
-export interface CustomRule {
+interface CustomRule {
 	line: number;
 	name: string;
 	insert: string;
 	description: string;
 	blockOnly: boolean;
-}
-
-/** Released 0.4.x settings split each physical line at the first pipe.
- * Keep this adapter read-only until the user accepts the new interpretation. */
-export function* legacyRules(raw: string): Generator<CustomRule> {
-	for (const [index, source] of raw.split(/\r?\n/).entries()) {
-		const rule = source.trim();
-		const eq = rule.indexOf("=");
-		if (rule.startsWith("#") || eq < 1) continue;
-		const name = rule.slice(0, eq).trim().replace(/^\\/, "");
-		const body = rule.slice(eq + 1);
-		const bar = body.indexOf("|");
-		const insert = (bar < 0 ? body : body.slice(0, bar)).trim();
-		const description = bar < 0 ? "" : body.slice(bar + 1).trim();
-		if (name && insert) yield { line: index + 1, name, insert, description, blockOnly: false };
-	}
-}
-
-export function ruleChanges(original: string, draft: string) {
-	const before = new Map(Array.from(legacyRules(original), rule => [rule.line, rule]));
-	const after = new Map(Array.from(customRules(draft), rule => [rule.line, rule]));
-	const changes = [];
-	for (const line of new Set([...before.keys(), ...after.keys()])) {
-		const oldRule = before.get(line);
-		const newRule = after.get(line);
-		if (oldRule?.insert !== newRule?.insert || oldRule?.name !== newRule?.name ||
-			oldRule?.description !== newRule?.description || oldRule?.blockOnly !== newRule?.blockOnly) {
-			changes.push({ line, oldRule, newRule });
-		}
-	}
-	return changes.sort((a, b) => a.line - b.line);
 }
 
 /** A field editor must round-trip spaces, pipes and lines containing assignments. */
@@ -49,12 +18,9 @@ export function literalRule(name: string, value: string): string | null {
 	return "\\" + key + ' = """\n' + body + '\n"""';
 }
 
-/** Outside TeX groups, a spaced pipe separates the optional description.
- * Keep the original compact form when there is just one unpaired separator. */
+/** Only a spaced top-level pipe separates the optional description. */
 function splitDescription(body: string, start = 0): [string, string] {
 	let depth = 0;
-	let compact = -1;
-	let bars = 0;
 	for (let i = start; i < body.length; i++) {
 		const c = body[i]!;
 		if (c === "\\") {
@@ -67,12 +33,7 @@ function splitDescription(body: string, start = 0): [string, string] {
 			if (/\s/.test(body[i - 1] ?? "") && (i + 1 === body.length || /\s/.test(body[i + 1]!))) {
 				return [body.slice(0, i).trimEnd(), body.slice(i + 1).trim()];
 			}
-			bars++;
-			compact = i;
 		}
-	}
-	if (bars === 1 && compact > 0 && compact < body.length - 1) {
-		return [body.slice(0, compact).trimEnd(), body.slice(compact + 1).trim()];
 	}
 	return [body, ""];
 }

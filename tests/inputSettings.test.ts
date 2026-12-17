@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { keymap } from "@codemirror/view";
 import { LatexCatalog } from "../src/catalog/latexCatalog.ts";
-import { literalRule, ruleChanges } from "../src/catalog/customRules.ts";
+import { literalRule } from "../src/catalog/customRules.ts";
 import { createEditorExtensions } from "../src/editor/extensions.ts";
 import { DEFAULT_SETTINGS, EXAMPLE_COMMANDS, readSettings } from "../src/settings/settings.ts";
-import { initialCatalog, inputDraft, originalInput, SettingsWriter } from "../src/settings/settingsWriter.ts";
+import { initialCatalog, SettingsWriter } from "../src/settings/settingsWriter.ts";
 import { testView } from "./editor.ts";
 
 function draft(commands = "", keys = "") {
-	return inputDraft(DEFAULT_SETTINGS, commands, keys);
+	return { customCommands: commands, customShortcuts: keys };
 }
 
 test("personal short codes rebind, disable and restore individual targets and hints", () => {
@@ -38,14 +38,18 @@ test("block-only bindings never insert a different definition inline", () => {
 	assert.deepEqual(catalog.shortcutsFor(catalog.quickEntry("fr")!, true), ["fr"]);
 });
 
-test("diagnostics identify conflicting lines and reject partial, reserved and chained bindings", () => {
-	const catalog = new LatexCatalog(draft("dv = D", "# comment\nqq = frac\n\nqq = sqrt\nbmat2x3 = dv\nff = qq\ndv = sqrt\nsin = sqrt\nxx ="));
-	assert.equal(catalog.valid, false);
-	assert.deepEqual(catalog.shortcutIssues, [
-		{ line: 4, code: "duplicate", previousLine: 2 },
-		{ line: 5, code: "reserved" }, { line: 6, code: "unknown" },
-		{ line: 7, code: "conflict" }, { line: 8, code: "conflict" }, { line: 9, code: "invalid" },
-	]);
+test("the first invalid rule identifies its section and physical line", () => {
+	const catalog = new LatexCatalog(draft("# note\nbad =\nother =", "xx = missing"));
+	assert.deepEqual(catalog.issue, { field: "commands", line: 2, code: "invalid" });
+	catalog.reload(draft("dv = D", "# comment\nqq = frac\n\nqq = sqrt\nff = missing"));
+	assert.deepEqual(catalog.issue, { field: "shortcuts", line: 4, code: "conflict" });
+	for (const [rule, code] of [
+		["bmat2x3 = dv", "conflict"], ["ff = qq", "unknown"], ["dv = sqrt", "conflict"],
+		["sin = sqrt", "conflict"], ["xx =", "invalid"],
+	] as const) {
+		catalog.reload(draft("dv = D", rule));
+		assert.deepEqual(catalog.issue, { field: "shortcuts", line: 1, code });
+	}
 	for (const raw of ["x =", "x = $0$0", "bmat2x3 = X", "foo = a\nfoo = b"]) {
 		assert.equal(new LatexCatalog(draft(raw)).valid, false);
 	}
@@ -65,28 +69,21 @@ test("explicit spellings work in the production keymap without capturing ordinar
 	}
 });
 
-test("legacy migration compares physical lines, keeps comments and restores the original exactly", () => {
+test("saved and newly entered rules use the same grammar without format metadata", () => {
 	const raw = "# note\r\n\r\nabs = |x|$0 | norm\r\nsteps = \\begin{aligned}\r\nx = y\r\n\\end{aligned}$0";
-	const settings = readSettings({ customCommands: raw });
-	assert.equal(settings.inputFormat, "legacy");
-	const catalog = new LatexCatalog(settings);
-	assert.equal(catalog.quickEntry("abs"), undefined);
-	assert.equal(catalog.search("command", "x")[0]?.insert, "y");
-	const changes = ruleChanges(raw, raw);
-	assert.deepEqual(changes.map(item => item.line), [3, 4, 5]);
-	assert.equal(changes[0]?.newRule?.insert, "|x|$0");
-	const next = inputDraft(settings, raw, "qq = frac");
-	catalog.reload(next);
-	assert.ok(catalog.valid);
-	assert.equal(catalog.quickEntry("abs")?.insert, "|x|$0");
-	assert.equal(catalog.quickEntry("steps", true), undefined);
-	const edited = inputDraft(next, "foo = OK", "");
-	assert.equal(edited.originalCommands, raw);
-	assert.deepEqual(originalInput(edited), { ...next, inputFormat: "legacy", customShortcuts: "" });
-	assert.equal(settings.customCommands, raw);
+	const saved = { customCommands: raw, inputFormat: "legacy", originalCommands: "ignored" };
+	const settings = readSettings(saved);
+	assert.deepEqual(settings, { ...DEFAULT_SETTINGS, customCommands: raw });
+	for (const catalog of [new LatexCatalog(settings), new LatexCatalog(raw)]) {
+		assert.ok(catalog.valid);
+		assert.equal(catalog.quickEntry("abs")?.insert, "|x|$0");
+		assert.equal(catalog.quickEntry("steps")?.insert, "\\begin{aligned}\nx = y\n\\end{aligned}$0");
+		assert.equal(catalog.quickEntry("steps", true), undefined);
+		assert.equal(catalog.search("command", "", 500).filter(e => e.category === "自定义").length, 2);
+	}
 });
 
-test("an empty legacy list remains empty, examples are opt-in and quoted spaces survive", () => {
+test("an empty list remains empty, examples are opt-in and quoted spaces survive", () => {
 	for (const settings of [readSettings(null), readSettings({ customCommands: "" })]) {
 		assert.equal(new LatexCatalog(settings).quickEntry("pd"), undefined);
 	}
@@ -147,8 +144,11 @@ test("separate body field preserves literal whitespace, bars and assignment line
 	assert.equal(literalRule("x", 'a\n"""\nb'), null);
 });
 
-test("replacing a built-in reports the exact definition while a personal variant stays separate", () => {
-	const catalog = new LatexCatalog(draft("# commands\nfrac = F\nfrac{}{} = G\nalpha = A"));
-	assert.deepEqual(catalog.overrides, [{ line: 3, target: "frac" }, { line: 4, target: "alpha" }]);
-	assert.ok(catalog.valid);
+test("intentional overrides and menu-only commands need no diagnostic", () => {
+	const catalog = new LatexCatalog(draft("# commands\nfrac = F\nfrac{}{} = G\nalpha = A\n中文 = H"));
+	assert.equal(catalog.issue, undefined);
+	assert.equal(catalog.quickEntry("ff")?.insert, "G");
+	assert.equal(catalog.quickEntry("frac")?.insert, "F");
+	assert.equal(catalog.quickEntry("@a")?.insert, "A");
+	assert.equal(catalog.search("command", "中文")[0]?.insert, "H");
 });

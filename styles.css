@@ -477,24 +477,14 @@ button.prismtex-status-action {
 }
 
 .prismtex-template-preview,
-.prismtex-input-preview code,
-.prismtex-input-changes pre {
+.prismtex-input-preview code {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 	font-size: var(--font-ui-small);
 }
 
-.prismtex-input-changes {
-	max-height: 12em;
-	overflow: auto;
-}
-
 .prismtex-input-error {
 	color: var(--text-error);
-}
-
-.prismtex-input-info {
-	color: var(--text-muted);
 }
 
 .prismtex-preview-card.prismtex-peeking,

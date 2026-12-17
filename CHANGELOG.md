@@ -7,7 +7,7 @@
 ### Added
 
 - Multiline custom snippets for display math, including pasted LaTeX environments and quoted blocks.
-- A rule editor with separate short codes, literal template fields, target previews and line diagnostics. Review and restore legacy rules during migration.
+- A rule editor with separate short codes, literal template fields, target previews and a single line of feedback.
 - 17 commands for named operators, boxed expressions, math fonts, trigonometric and hyperbolic functions, limits and spacing.
 - An optional converter for templates numbered from $0, with a preview and diagnostics for unsupported fields.
 
@@ -17,7 +17,7 @@
 - Updated both READMEs to highlight GitHub Issues and encourage short LaTeX examples in feedback.
 - Short codes now use fixed targets independent of menu history. Suggestions show the active bindings after custom commands load.
 - Tab now moves past full command names in placeholders and matrix cells. Short codes, custom bindings and sized matrices still expand there.
-- Custom input takes effect after a successful save. New installations can insert the five examples on demand.
+- Saved and new rules use one format. Separate descriptions with ` | ` to keep `x|y` literal. Rules take effect after saving. Examples are optional.
 
 ### Fixed
 

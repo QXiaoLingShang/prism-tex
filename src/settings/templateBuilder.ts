@@ -1,20 +1,10 @@
 import { literalRule } from "../catalog/customRules";
 import type { SettingsMessages } from "../i18n/messages";
-import { convertZeroBased, type TemplateIssue } from "../math/zeroBasedTemplate";
+import { convertZeroBased } from "../math/zeroBasedTemplate";
 import { parseSnippetTemplate } from "../math/snippetParser";
 
-export function templateIssue(issue: TemplateIssue, s: SettingsMessages): string {
-	switch (issue) {
-		case "nested-placeholder": return s.nestedField;
-		case "choice-placeholder": return s.choiceField;
-		case "repeated-index": return s.repeatedField;
-		case "unsupported-variable": return s.variableField;
-		default: return s.inputPlaceholder;
-	}
-}
-
 export function templateBuilder(
-	root: HTMLElement, s: SettingsMessages, commands: HTMLTextAreaElement, update: () => void,
+	root: HTMLElement, s: SettingsMessages, commands: HTMLTextAreaElement, updateStatus: () => void, update: () => void,
 ) {
 	const panel = root.createEl("details");
 	panel.createEl("summary", { text: s.addTemplate });
@@ -27,9 +17,8 @@ export function templateBuilder(
 	body.rows = 3;
 	body.spellcheck = false;
 	const preview = panel.createEl("pre", { cls: "prismtex-template-preview" });
-	const error = panel.createDiv({ cls: "prismtex-input-error", attr: { "aria-live": "polite" } });
 	const add = panel.createEl("button", { text: s.addTemplate });
-	const pending = () => !!(name.value || body.value);
+	let message = "";
 	let rule: string | null = null;
 
 	function refresh() {
@@ -42,17 +31,14 @@ export function templateBuilder(
 		preview.hidden = !value || !!issue;
 		preview.setText("template" in converted && !issue
 			? converted.template + "\n→ " + converted.parsed.display : "");
-		error.setText(issue ? templateIssue(issue, s) : name.value && value && !rule ? s.inputInvalid : "");
+		if (issue) message = s.inputPlaceholder;
+		else if (name.value && value && !rule) message = s.inputInvalid;
+		else message = name.value || value ? s.pendingTemplate : "";
 	}
 
-	// Editing the body only changes its preview. Rebuild the draft catalog
-	// when a rule is added or the pending state changes.
-	let wasPending = false;
 	function changed() {
 		refresh();
-		if (wasPending === pending()) return;
-		wasPending = pending();
-		update();
+		updateStatus();
 	}
 
 	name.addEventListener("input", changed);
@@ -65,9 +51,10 @@ export function templateBuilder(
 		name.value = body.value = "";
 		mode.value = "native";
 		panel.open = false;
-		changed();
+		refresh();
+		update();
 		commands.scrollTop = commands.scrollHeight;
 	});
 	refresh();
-	return { panel, pending };
+	return { panel, get message() { return message; } };
 }

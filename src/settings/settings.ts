@@ -1,3 +1,4 @@
+import type { CatalogInput } from "../catalog/types";
 import { MATRIX_DEFAULTS, MATRIX_KEYS, validBinding, type MatrixBindings } from "./matrixShortcuts";
 
 export type LanguageSetting = "auto" | "zh-CN" | "zh-TW" | "en" | "ja";
@@ -15,14 +16,7 @@ export const EXAMPLE_COMMANDS = [
 	"\\pd = \\frac{\\partial $1}{\\partial $2}$0 | Partial derivative",
 ].join("\n");
 
-export interface InputSettings {
-	customCommands: string;
-	customShortcuts: string;
-	inputFormat: "legacy" | "v2";
-	originalCommands: string | null;
-}
-
-export interface PrismTexSettings extends MatrixBindings, InputSettings {
+export interface PrismTexSettings extends MatrixBindings, CatalogInput {
 	enableMatrixShortcuts: boolean;
 	showTabStops: boolean;
 	enterToAccept: boolean;
@@ -65,15 +59,16 @@ export const DEFAULT_SETTINGS: PrismTexSettings = {
 	maxSuggestions: 30,
 	customCommands: "",
 	customShortcuts: "",
-	inputFormat: "v2",
-	originalCommands: null,
 };
+
 export function readSettings(saved: Partial<PrismTexSettings> | null): PrismTexSettings {
-	const settings = { ...DEFAULT_SETTINGS, ...saved };
-	if (saved?.customCommands !== undefined && saved.inputFormat === undefined) settings.inputFormat = "legacy";
-	if (typeof settings.customCommands !== "string" || typeof settings.customShortcuts !== "string" ||
-		(settings.inputFormat !== "legacy" && settings.inputFormat !== "v2") ||
-		(settings.originalCommands !== null && typeof settings.originalCommands !== "string")) {
+	const settings = { ...DEFAULT_SETTINGS };
+	for (const key of Object.keys(settings) as (keyof PrismTexSettings)[]) {
+		if (saved && Object.prototype.hasOwnProperty.call(saved, key)) {
+			Object.assign(settings, { [key]: saved[key] });
+		}
+	}
+	if (typeof settings.customCommands !== "string" || typeof settings.customShortcuts !== "string") {
 		throw new Error("Unreadable input settings");
 	}
 	// Older versions gated all matrix operations on tab stops.

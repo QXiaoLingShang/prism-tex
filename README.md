@@ -177,7 +177,7 @@ Configure **Short codes** separately, one per line.
 
 Use the target ID on the right. When names overlap, `frac` targets the original definition and `custom:frac` targets a separate personal variant. Single letters expand only when explicitly bound.
 
-Test a spelling to preview its target and template. Select **Apply** to save. On upgrade, review the parsing changes before applying. The first migration backs up the original rules. Restoring them clears custom short codes.
+Use spaces around ` | ` to separate a description. `x|y` stays in the formula. Test a spelling, then select **Apply** to save.
 
 <details>
 <summary>Convert templates numbered from $0</summary>

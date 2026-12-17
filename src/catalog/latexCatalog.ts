@@ -1,10 +1,10 @@
-import { compileBindings, DEFAULT_SHORTCUTS, type CatalogInput, type CatalogSource } from "./bindings";
+import { compileBindings, DEFAULT_SHORTCUTS, type CatalogSource } from "./bindings";
 import { gridCompletion, gridSuggestions } from "../math/environments";
 import { getAllEntryDescriptions } from "../i18n/messages";
 import type { CompletionMode } from "../math/completionRules";
 import { BUILTIN_STRUCTURE_ENTRIES } from "./builtinStructures";
 import { BUILTIN_SYMBOL_ENTRIES } from "./builtinSymbols";
-import type { LatexEntry, LatexSearchResult } from "./types";
+import type { CatalogInput, LatexEntry, LatexSearchResult } from "./types";
 
 export type { LatexCategory, LatexEntry, LatexSearchResult } from "./types";
 
@@ -97,20 +97,12 @@ export class LatexCatalog {
 		return this.generation;
 	}
 
-	get issues() {
-		return this.bindings.issues;
-	}
-
-	get overrides() {
-		return this.bindings.overrides;
-	}
-
-	get shortcutIssues() {
-		return this.bindings.shortcutIssues;
+	get issue() {
+		return this.bindings.issue;
 	}
 
 	get valid() {
-		return !this.shortcutIssues.length && this.issues.every(issue => issue.code === "menu-only");
+		return !this.issue;
 	}
 
 	acceptsName(inline: boolean) {

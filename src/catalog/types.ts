@@ -30,3 +30,13 @@ export interface LatexSearchResult {
 	entry: LatexEntry;
 	score: number;
 }
+
+export interface CatalogInput {
+	customCommands: string;
+	customShortcuts: string;
+}
+
+export interface RuleIssue {
+	line: number;
+	code: "invalid" | "conflict" | "unknown" | "placeholder";
+}

@@ -1,3 +1,4 @@
+import type { CatalogInput } from "./catalog/types";
 import { MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
 import { MATRIX_KEYS } from "./settings/matrixShortcuts";
 import { LatexCatalog } from "./catalog/latexCatalog";
@@ -10,7 +11,6 @@ import {
 	DEFAULT_SETTINGS,
 	readSettings,
 	type PrismTexSettings,
-	type InputSettings,
 	type ResolvedLocale,
 } from "./settings/settings";
 import { initialCatalog, SettingsWriter } from "./settings/settingsWriter";
@@ -113,11 +113,11 @@ export default class PrismTexPlugin extends Plugin {
 		clearPreviewCache();
 	}
 
-	async updateSetting<K extends Exclude<keyof PrismTexSettings, keyof InputSettings>>(
+	async updateSetting<K extends Exclude<keyof PrismTexSettings, keyof CatalogInput>>(
 		key: K, value: PrismTexSettings[K],
 	): Promise<void>;
-	async updateSetting(key: "input", value: InputSettings): Promise<void>;
-	async updateSetting(key: keyof PrismTexSettings | "input", value: PrismTexSettings[keyof PrismTexSettings] | InputSettings): Promise<void> {
+	async updateSetting(key: "input", value: CatalogInput): Promise<void>;
+	async updateSetting(key: keyof PrismTexSettings | "input", value: PrismTexSettings[keyof PrismTexSettings] | CatalogInput): Promise<void> {
 		if (key === "input" && value && typeof value === "object") {
 			if (!this.writer) throw new Error("Settings are read-only");
 			await this.writer.save(value);

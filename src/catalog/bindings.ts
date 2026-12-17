@@ -1,7 +1,7 @@
 import { isQuickName, isShortcutKey } from "../math/completionRules";
 import { defaultGridQuery, gridCompletion, gridName, isGridPrefix, parseGridQuery } from "../math/environments";
 import { readCustomCommands } from "./customCommands";
-import type { LatexEntry } from "./types";
+import type { CatalogInput, LatexEntry, RuleIssue } from "./types";
 
 export interface CatalogSource {
 	entries: readonly LatexEntry[];
@@ -14,18 +14,6 @@ export const DEFAULT_SHORTCUTS: CatalogSource["shortcuts"] = [
 	["oo", "infty"], ["@a", "alpha"], ["@b", "beta"], ["@g", "gamma"], ["@t", "theta"], ["@p", "pi"],
 ];
 
-export interface CatalogInput {
-	customCommands: string;
-	customShortcuts: string;
-	inputFormat: "legacy" | "v2";
-}
-
-export interface ShortcutIssue {
-	line: number;
-	code: "invalid" | "duplicate" | "reserved" | "unknown" | "conflict";
-	previousLine?: number;
-}
-
 /** Resolve targets by ID, never by alias, translated label or current menu rank. */
 function readShortcuts(raw: string, entries: readonly LatexEntry[]) {
 	const targets = new Map<string, string | null>();
@@ -37,8 +25,7 @@ function readShortcuts(raw: string, entries: readonly LatexEntry[]) {
 		const key = entry.quickName ?? entry.id;
 		if (key) direct.add(key);
 	}
-	const issues: ShortcutIssue[] = [];
-	const seen = new Map<string, number>();
+	let issue: RuleIssue | undefined;
 	for (const [index, source] of raw.split(/\r\n?|\n/).entries()) {
 		const rule = source.trim();
 		if (!rule || rule.startsWith("#")) continue;
@@ -47,36 +34,38 @@ function readShortcuts(raw: string, entries: readonly LatexEntry[]) {
 		const key = match?.[1];
 		const name = match?.[2];
 		if (!key || !name) {
-			issues.push({ line, code: "invalid" });
+			issue ??= { line, code: "invalid" };
 			continue;
 		}
-		const previousLine = seen.get(key);
-		seen.set(key, line);
 		const target = commands.get(name) ?? commands.get("custom:" + name);
-		if (previousLine) issues.push({ line, code: "duplicate", previousLine });
-		else if (gridName(key) || parseGridQuery(key) || isGridPrefix(key)) issues.push({ line, code: "reserved" });
-		else if (!isShortcutKey(key)) issues.push({ line, code: "invalid" });
-		else if (name === "-") targets.set(key, null);
-		else if (direct.has(key) || (commands.has("custom:" + key) && commands.get("custom:" + key) !== target)) {
-			issues.push({ line, code: "conflict" });
-		} else if (!target) issues.push({ line, code: "unknown" });
-		else targets.set(key, target.id);
+		const custom = commands.get("custom:" + key);
+		const taken = name !== "-" && (direct.has(key) || (custom && custom !== target));
+		if (taken || targets.has(key) || gridName(key) || parseGridQuery(key) || isGridPrefix(key)) {
+			issue ??= { line, code: "conflict" };
+		} else if (!isShortcutKey(key)) {
+			issue ??= { line, code: "invalid" };
+		} else if (name === "-") {
+			targets.set(key, null);
+		} else if (!target) {
+			issue ??= { line, code: "unknown" };
+		} else {
+			targets.set(key, target.id);
+		}
 	}
-	return { targets, issues };
+	return { targets, issue };
 }
 
 export function compileBindings(source: CatalogSource, input: string | CatalogInput = "") {
-	const config = typeof input === "string" ? { customCommands: input, customShortcuts: "", inputFormat: "v2" } : input;
-	const custom = readCustomCommands(config.customCommands, source.entries, config.inputFormat === "legacy");
+	const config = typeof input === "string" ? { customCommands: input, customShortcuts: "" } : input;
+	const custom = readCustomCommands(config.customCommands, source.entries);
 	const shortcuts = readShortcuts(config.customShortcuts, [...source.entries, ...custom.entries]);
 	const display = buildIndex(source, custom.entries, shortcuts.targets);
 	const inline = custom.entries.some(entry => entry.blockOnly)
 		? buildIndex(source, custom.entries.filter(entry => !entry.blockOnly), shortcuts.targets)
 		: display;
 	return {
-		issues: custom.issues,
-		overrides: custom.overrides,
-		shortcutIssues: shortcuts.issues,
+		issue: custom.issue ? { ...custom.issue, field: "commands" }
+			: shortcuts.issue && { ...shortcuts.issue, field: "shortcuts" },
 		has: (id: string) => display.has(id) || inline.has(id),
 		forMath: (isInline: boolean) => isInline ? inline : display,
 	};
@@ -101,7 +90,7 @@ function buildIndex(source: CatalogSource, customEntries: readonly LatexEntry[],
 	}
 
 	for (const entry of source.entries) register(entry, false);
-	// A legacy name-only variant wins over the default signature, regardless of line order.
+	// A name-only variant wins over the default signature, regardless of line order.
 	for (const entry of customEntries) if (definitions.has(entry.id)) register(entry, true);
 	for (const entry of customEntries) if (!definitions.has(entry.id)) register(entry, true);
 

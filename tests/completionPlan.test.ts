@@ -80,7 +80,8 @@ test("description separators leave absolute values, norms and conditional probab
 		assert.equal(catalog.quickEntry("demo")?.insert, body + "$0");
 		assert.equal(catalog.quickEntry("demo")?.description, "note | details");
 	}
-	assert.equal(new LatexCatalog("demo=x|legacy").quickEntry("demo")?.description, "legacy");
+	assert.equal(new LatexCatalog("demo=x|y").quickEntry("demo")?.insert, "x|y");
+	assert.equal(new LatexCatalog("demo=x | note").quickEntry("demo")?.description, "note");
 });
 
 test("a pasted environment is one block-only rule even with assignments, comments and nested groups", () => {
@@ -90,7 +91,7 @@ test("a pasted environment is one block-only rule even with assignments, comment
 	assert.equal(catalog.quickEntry("demo")?.insert, body);
 	assert.equal(catalog.quickEntry("demo")?.description, "rows");
 	assert.equal(catalog.quickEntry("next")?.insert, "Y");
-	assert.deepEqual(catalog.issues, []);
+	assert.equal(catalog.issue, undefined);
 	assert.equal(catalog.search("command", "", 500).filter(e => e.category === "自定义").length, 2);
 	const inline = input(raw);
 	inline.type("demo");
@@ -121,7 +122,7 @@ test("invalid templates do not install broken targets or partially strip placeho
 	for (const body of ["${1:\\frac{a}{b}", "${1:foo ${2:x}}", "${1|x,y|}", "$0a$0", "$1$2$0", "($1)".repeat(1025), '"""\na\nb']) {
 		const catalog = new LatexCatalog("demo = OK\ndemo = " + body);
 		assert.equal(catalog.quickEntry("demo")?.insert, "OK");
-		assert.equal(catalog.issues[0]?.line, 2);
+		assert.equal(catalog.issue?.line, 2);
 	}
 	const bad = new LatexCatalog("demo = \\begin{aligned}\nx &= $1\n\\safe = OK");
 	assert.equal(bad.quickEntry("demo"), undefined);
@@ -190,7 +191,7 @@ test("incomplete blocks cannot swallow the following explicit rule", () => {
 		const catalog = new LatexCatalog("broken = " + start + "\nx &= $1\n\\safe = OK");
 		assert.equal(catalog.quickEntry("safe")?.insert, "OK");
 		assert.equal(catalog.quickEntry("broken"), undefined);
-		assert.equal(catalog.issues[0]?.line, 1);
+		assert.equal(catalog.issue?.line, 1);
 	}
 });
 

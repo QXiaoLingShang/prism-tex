@@ -74,7 +74,7 @@ test("menu history can promote a variant without changing its default or short c
 	assert.equal(catalog.quickEntry("begin"), undefined);
 });
 
-test("exact legacy signatures inherit bindings while a name-only variant stays independent", () => {
+test("exact signatures inherit bindings while a name-only variant stays independent", () => {
 	const catalog = new LatexCatalog("\\alpha = A\n\\frac{}{} = G");
 	assert.equal(catalog.quickEntry("@a")?.insert, "A");
 	for (const key of ["frac", "ff", "fr"]) assert.equal(catalog.quickEntry(key)?.insert, "G");
@@ -97,20 +97,15 @@ test("user spelling hides only the shadowed hint and reload restores it", () => 
 	assert.equal(catalog.quickEntry("ff")?.id, "frac");
 });
 
-test("legacy diagnostics preserve source lines, last valid rule and reserved grid syntax", () => {
+test("duplicate definitions block saving without hiding the draft preview", () => {
 	const catalog = new LatexCatalog("# comment\nfoo = X\n\\foo = Y\nbroken\nbmat2x3 = C\nbar_2 = A");
-	assert.deepEqual(catalog.issues, [
-		{ line: 3, previousLine: 2, code: "duplicate" },
-		{ line: 4, code: "invalid" },
-		{ line: 5, code: "reserved" },
-		{ line: 6, code: "menu-only" },
-	]);
+	assert.deepEqual(catalog.issue, { field: "commands", line: 3, code: "conflict" });
 	assert.equal(catalog.quickEntry("foo")?.insert, "Y");
 	assert.equal(catalog.quickEntry("bmat2x3")?.id, "grid-bmat2x3");
 	assert.equal(catalog.quickEntry("bar")?.id, "bar");
 	const id = catalog.quickEntry("foo")?.id;
 	catalog.reload("foo = Z");
-	assert.deepEqual(catalog.issues, []);
+	assert.equal(catalog.issue, undefined);
 	assert.equal(catalog.quickEntry("foo")?.id, id);
 	assert.equal(catalog.quickEntry("foo")?.insert, "Z");
 });
@@ -141,7 +136,7 @@ test("default grid sizes agree across synonyms and the middle of * dimensions st
 	assert.equal(matchBareToken("ff*3", 2)?.query, "ff");
 });
 
-test("two legacy signatures for the same name are deterministic in either order", () => {
+test("two signatures for the same name are deterministic in either order", () => {
 	const rules = ["frac = F", "frac{}{} = G"];
 	for (const raw of [rules.join("\n"), rules.reverse().join("\n")]) {
 		const catalog = new LatexCatalog(raw);

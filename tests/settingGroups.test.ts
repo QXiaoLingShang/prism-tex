@@ -12,7 +12,7 @@ test("settings include each standard control once and localize matrix shortcuts"
 		const items = groups.flatMap(group => group.items);
 		assert.equal(groups.find(group => group.id === "custom")?.items[0]?.name, labels.customCommandsName);
 		const controls = items.flatMap(item => "control" in item ? [item.control.key] : []);
-		assert.deepEqual([...controls, ...MATRIX_KEYS, "customCommands", "customShortcuts", "inputFormat", "originalCommands"].sort(), Object.keys(DEFAULT_SETTINGS).sort());
+		assert.deepEqual([...controls, ...MATRIX_KEYS, "customCommands", "customShortcuts"].sort(), Object.keys(DEFAULT_SETTINGS).sort());
 		const shortcuts = groups.find(group => group.id === "matrix")!.items.filter(item => !("control" in item));
 		assert.deepEqual(shortcuts.map(item => item.name), MATRIX_KEYS.map(key => labels[key]));
 	}
