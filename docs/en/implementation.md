@@ -62,11 +62,13 @@ The [insertion plan](../../src/math/completionPlan.ts) reuses parsed results per
 
 ## Navigation and matrices
 
-[Navigation keys](../../src/editor/navigation/navigationKeys.ts) coordinate [matrix actions](../../src/editor/navigation/gridNavigation.ts) and snippet navigation. Both use the [placeholder session](../../src/editor/navigation/tabStopState.ts). Hiding markers preserves navigation. Disabling navigation clears the session.
+[Navigation keys](../../src/editor/navigation/navigationKeys.ts) handle menu acceptance, direct expansion and navigation. The [typed range](../../src/editor/editing.ts) tracks continuous typing. Automatic bare suggestions and direct expansion require the whole word to fall within that range. Cursor movement, paste, undo, blur and snippet insertion reset it. Manual completion and live preview work independently.
+
+Each [session](../../src/editor/navigation/tabStopState.ts) follows numbered fields for authored templates or cells for generated and handwritten matrices. Finishing a nested snippet resumes its parent. [Matrix actions](../../src/editor/navigation/gridNavigation.ts) rebuild the cells after row or column insertion. The enclosing template treats the matrix as one filled field. Hiding markers preserves navigation. Disabling navigation clears the session.
 
 | Default key | Behavior |
 | --- | --- |
-| `Tab` | Accept a suggestion if enabled. With the list closed, try an exact short code, then matrix or snippet navigation. A nested snippet takes precedence over its matrix. |
+| `Tab` | With the list open, accept only if enabled. During navigation, only short codes, custom bindings and complete grid sizes expand first. Elsewhere, full names also expand. |
 | `Shift+Tab` | Move backward in the current snippet or matrix. Both directions pause during IME composition. |
 | `Enter` | Accept a suggestion if enabled or insert a row in a supported matrix. |
 | `Ctrl+I` (`Cmd+I` on macOS) | Toggle details while the list is open. Otherwise the editor handles italics. |

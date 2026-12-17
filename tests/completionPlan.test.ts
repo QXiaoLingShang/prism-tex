@@ -5,6 +5,7 @@ import { BUILTIN_LATEX_ENTRIES, LatexCatalog } from "../src/catalog/latexCatalog
 import { createEditorExtensions } from "../src/editor/extensions.ts";
 import { acceptSuggestEntry } from "../src/editor/completion/completionActions.ts";
 import { planAt, vscodeSuggestField } from "../src/editor/completion/suggestState.ts";
+import { gridKey } from "../src/editor/navigation/gridNavigation.ts";
 import { tabStopsField } from "../src/editor/navigation/tabStopState.ts";
 import { prepareCompletion } from "../src/math/completionPlan.ts";
 import { parseSnippetTemplate } from "../src/math/snippetParser.ts";
@@ -18,7 +19,7 @@ function input(raw: string, doc = "$¦$") {
 	}));
 	return {
 		view, catalog,
-		type(text: string) { view.dispatch(view.state.replaceSelection(text)); },
+		type(text: string) { view.dispatch({ ...view.state.replaceSelection(text), userEvent: "input.type" }); },
 		tab() { return view.state.facet(keymap).flat().some(key => key.key === "Tab" && key.run?.(view)); },
 		text() {
 			const { from, to } = view.state.selection.main;
@@ -190,5 +191,75 @@ test("incomplete blocks cannot swallow the following explicit rule", () => {
 		assert.equal(catalog.quickEntry("safe")?.insert, "OK");
 		assert.equal(catalog.quickEntry("broken"), undefined);
 		assert.equal(catalog.issues[0]?.line, 1);
+	}
+});
+
+test("numbered fields control both directions across a matrix boundary", () => {
+	const e = input("foo = \\begin{matrix}$2 & $1\\end{matrix}+$3$0");
+	const back = () => e.view.state.facet(keymap).flat().some(key => key.key === "Shift-Tab" && key.run?.(e.view));
+	e.type("foo");
+	assert.ok(e.tab());
+	e.type("a");
+	assert.ok(e.tab());
+	assert.equal(e.text(), "$\\begin{matrix}¦ & a\\end{matrix}+$");
+	assert.ok(back());
+	assert.equal(e.text(), "$\\begin{matrix} & a¦\\end{matrix}+$");
+	e.tab();
+	e.type("b");
+	assert.ok(e.tab());
+	assert.equal(e.text(), "$\\begin{matrix}b & a\\end{matrix}+¦$");
+	e.type("c");
+	assert.ok(e.tab());
+	assert.equal(e.text(), "$\\begin{matrix}b & a\\end{matrix}+c¦$");
+	assert.equal(e.view.state.field(tabStopsField), null);
+});
+
+test("aligned templates skip unnumbered cells while generated tables visit every cell", () => {
+	for (const query of ["align", "align2"]) {
+		const e = input("");
+		e.type(query);
+		e.tab();
+		e.type("x");
+		e.tab();
+		e.type("y");
+		e.tab();
+		assert.ok(e.text().includes(query === "align" ? "\\\\ &= ¦" : "\\\\ ¦ &="), e.text());
+	}
+});
+
+test("short codes, personal bindings and sized grids can nest without ordinary words stealing Tab", () => {
+	const e = input("dv = D$0");
+	for (const word of ["ff", "in", "mat1x2", "dv", "pi", "sq", "sin"]) {
+		e.type(word);
+		assert.ok(e.tab(), word);
+	}
+	assert.equal(e.text(), "$\\frac{in}{\\begin{matrix} Dpi & \\sqrt{sin}¦ \\end{matrix}}$");
+	assert.ok(e.tab());
+	assert.ok(e.tab());
+	assert.equal(e.text(), "$\\frac{in}{\\begin{matrix} Dpi & \\sqrt{sin} \\end{matrix}}¦$");
+	assert.equal(e.view.state.field(tabStopsField), null);
+});
+
+test("handwritten matrices navigate on complete words and still allow explicit commands", () => {
+	const e = input("", "$\\begin{matrix}¦ & \\end{matrix}$");
+	e.type("pi");
+	assert.ok(e.tab());
+	assert.equal(e.text(), "$\\begin{matrix}pi & ¦\\end{matrix}$");
+	e.type("\\alpha");
+	assert.ok(e.tab());
+	assert.ok(e.tab());
+	assert.equal(e.text(), "$\\begin{matrix}pi & \\alpha\\end{matrix}¦$");
+});
+
+test("explicit exit and row insertion discard superseded fields but preserve the enclosing template", () => {
+	for (const row of [true, false]) {
+		const e = input("foo = \\begin{matrix}$1 & $2\\end{matrix}+$3$0");
+		e.type("foo");
+		e.tab();
+		e.type("x");
+		if (row) assert.ok(gridKey(e.view, "row"));
+		assert.ok(gridKey(e.view, "exit"));
+		assert.ok(e.tab());
+		assert.ok(e.text().endsWith("\\end{matrix}+¦$"), e.text());
 	}
 });

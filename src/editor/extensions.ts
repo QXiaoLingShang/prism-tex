@@ -1,7 +1,7 @@
 import type { Extension, TransactionSpec } from "@codemirror/state";
 import { createInlineMathPreviewExtension } from "./preview/inlineMathPreview";
 import { isVscodeSuggestOpen, refreshSuggestEffect, type SuggestEnvConfig } from "./completion/suggestState";
-import { createTabStopExtension } from "./navigation/navigationKeys";
+import { createTabStopExtension, tabKeys } from "./navigation/navigationKeys";
 import { refreshTabStopsEffect } from "./navigation/tabStopState";
 import { refreshPreviewEffect } from "./preview/previewState";
 import { createVscodeSuggestExtension } from "./completion/suggestView";
@@ -9,6 +9,7 @@ import { createVscodeSuggestExtension } from "./completion/suggestView";
 /** Keep the production and state-test extension order and key precedence identical. */
 export function createEditorExtensions(config: SuggestEnvConfig): Extension {
 	return [
+		tabKeys,
 		createInlineMathPreviewExtension(config),
 		createVscodeSuggestExtension(config),
 		createTabStopExtension(config.getSettings, view => isVscodeSuggestOpen(view.state)),

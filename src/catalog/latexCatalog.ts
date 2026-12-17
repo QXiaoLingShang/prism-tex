@@ -161,8 +161,8 @@ export class LatexCatalog {
 		return 0;
 	}
 
-	quickEntry(query: string, inline = false): LatexEntry | undefined {
-		return this.bindings.forMath(inline).resolve(query);
+	quickEntry(query: string, inline = false, scope: "all" | "nested" = "all"): LatexEntry | undefined {
+		return this.bindings.forMath(inline).resolve(query, scope);
 	}
 
 	search(mode: CompletionMode, rawQuery: string, limit = 25): LatexEntry[] {

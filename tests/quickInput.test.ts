@@ -58,3 +58,10 @@ test("short code scanning resets between edits and skips escaped delimiters and 
 		assert.equal(expand("$$\nx % \\text{\n+ff|\n$$"), "frac");
 	}
 });
+
+test("metadata arguments stay literal while their math siblings still accept short codes", () => {
+	for (const name of ["href", "tag", "tag*", "eqref", "class", "cssId", "style", "color"]) {
+		assert.equal(expand("$\\" + name + "{ff|}{x}$"), null);
+		assert.equal(expand("$\\" + name + "{id}{ff|}$"), "frac");
+	}
+});

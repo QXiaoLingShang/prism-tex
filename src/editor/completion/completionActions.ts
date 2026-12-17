@@ -3,6 +3,7 @@ import { keymap, type EditorView } from "@codemirror/view";
 import type { LatexEntry } from "../../catalog/types";
 import { matchBareToken, type CompletionTriggerMatch } from "../../math/completionRules";
 import type { MathContext } from "../../math/mathParser";
+import { typedFrom } from "../editing";
 import { formulaText, mathAt } from "../mathIndex";
 import {
 	dismissSuggestEffect, isVscodeSuggestOpen, manualTriggerSuggestEffect, planAt, selectIndexEffect,
@@ -28,7 +29,7 @@ function insertCompletion(
 		return true;
 	}
 	const settings = state.facet(suggestConfigFacet).getSettings();
-	applySnippetToView(view, from, to, parsed, settings.enableTabStops);
+	applySnippetToView(view, from, to, parsed, settings.enableTabStops, entry.navigation);
 	return true;
 }
 
@@ -49,12 +50,13 @@ export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
 	return true;
 }
 
-function expandQuickInput(view: EditorView): boolean {
+export function expandQuickInput(view: EditorView, scope: "all" | "nested"): boolean {
 	const { state } = view;
 	const cfg = state.facet(suggestConfigFacet);
 	const settings = cfg.getSettings();
 	const { head, empty } = state.selection.main;
-	if (!settings.enableQuickInput || !empty || state.selection.ranges.length !== 1 ||
+	const from = state.field(typedFrom);
+	if (from === null || !settings.enableQuickInput || !empty || state.selection.ranges.length !== 1 ||
 		state.field(vscodeSuggestField).dismissedCursor === head) {
 		return false;
 	}
@@ -62,8 +64,8 @@ function expandQuickInput(view: EditorView): boolean {
 	if (!math) return false;
 	const offset = math.contentFrom;
 	const token = matchBareToken(formulaText(state, math), head - offset);
-	if (!token) return false;
-	const entry = cfg.catalog.quickEntry(token.query, math.type === "inline");
+	if (!token || offset + token.replaceFrom < from) return false;
+	const entry = cfg.catalog.quickEntry(token.query, math.type === "inline", scope);
 	if (!entry) return false;
 	return insertCompletion(view, entry, math, { ...token, replaceFrom: offset + token.replaceFrom, replaceTo: head });
 }
@@ -126,18 +128,6 @@ export function completionKeys(): Extension {
 		{
 			key: "End",
 			run: (view) => setSuggestSelectionEdge(view, true),
-		},
-		{
-			key: "Tab",
-			run: (view) => {
-				const cfg = view.state.facet(suggestConfigFacet);
-				if (view.composing) {
-					return false;
-				}
-				return isVscodeSuggestOpen(view.state)
-					? cfg.getSettings().tabToAccept && acceptSuggestEntry(view)
-					: expandQuickInput(view);
-			},
 		},
 		{
 			key: "Enter",

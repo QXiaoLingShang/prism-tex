@@ -62,11 +62,13 @@
 
 ## 导航与矩阵
 
-[按键分派](../src/editor/navigation/navigationKeys.ts) 协调[矩阵操作](../src/editor/navigation/gridNavigation.ts)与片段跳转。两者共用[占位符会话](../src/editor/navigation/tabStopState.ts)。隐藏标记后仍可跳转，关闭占位符导航会清除会话。
+[按键分派](../src/editor/navigation/navigationKeys.ts)统一处理菜单确认、直接展开和跳转。[连续输入范围](../src/editor/editing.ts)从键入事务中计算。自动裸词候选和直接展开要求整个词都在范围内。移动光标、粘贴、撤销、失焦或插入片段会中断记录。手动补全和实时预览独立运行。
+
+[占位符会话](../src/editor/navigation/tabStopState.ts)按层记录跳转方式。模板按字段编号跳转，动态生成和手写的矩阵按格跳转。子片段结束后恢复父级。[矩阵操作](../src/editor/navigation/gridNavigation.ts)增行或增列后重新解析单元格，外层模板将矩阵视为一个已填字段。隐藏标记保留导航，关闭导航清除会话。
 
 | 默认按键 | 处理顺序 |
 | --- | --- |
-| `Tab` | 列表打开时按设置确认。列表关闭时依次尝试完整短码、矩阵或片段导航。矩阵内的嵌套片段优先 |
+| `Tab` | 列表打开时仅按设置确认。导航中只有短码、自定义绑定和完整矩阵尺寸可优先展开。其他位置也允许完整命令名 |
 | `Shift+Tab` | 在当前片段或矩阵内反向导航。输入法组词期间暂停双向跳转 |
 | `Enter` | 按设置确认补全，或在符合条件的矩阵中插行 |
 | `Ctrl+I`（macOS 为 `Cmd+I`） | 列表打开时切换详情，其他情况交给编辑器处理斜体 |

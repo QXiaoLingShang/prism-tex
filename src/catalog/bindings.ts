@@ -32,6 +32,7 @@ function buildIndex(source: CatalogSource, customEntries: readonly LatexEntry[])
 	const definitions = new Map<string, LatexEntry>();
 	const direct = new Map<string, LatexEntry>();
 	const shortcuts = new Map<string, LatexEntry>();
+	const customKeys = new Set<string>();
 	const reverse = new Map<string, string[]>();
 
 	function register(entry: LatexEntry, override: boolean) {
@@ -42,6 +43,7 @@ function buildIndex(source: CatalogSource, customEntries: readonly LatexEntry[])
 		if (!isQuickName(key)) throw new Error("Invalid command binding: " + key);
 		if (!override && direct.has(key)) throw new Error("Duplicate command: " + key);
 		direct.set(key, entry);
+		if (override) customKeys.add(key);
 	}
 
 	for (const entry of source.entries) register(entry, false);
@@ -89,7 +91,11 @@ function buildIndex(source: CatalogSource, customEntries: readonly LatexEntry[])
 		shortcut: (key: string) => shortcuts.get(key),
 		shortcutsFor: (entry: LatexEntry): readonly string[] => reverse.get(entry.id) ?? [],
 		gridDefault,
-		resolve(query: string): LatexEntry | undefined {
+		resolve(query: string, scope: "all" | "nested"): LatexEntry | undefined {
+			// Only explicit shortcuts, personal bindings and sized grids interrupt navigation.
+			if (scope === "nested" && !customKeys.has(query)) {
+				return shortcuts.get(query) ?? gridCompletion(query, "command") ?? undefined;
+			}
 			const exact = direct.get(query) ?? shortcuts.get(query) ?? gridDefault(query, "command");
 			if (exact) return exact;
 			return gridCompletion(defaultGridQuery(query) ?? query, "command") ?? undefined;

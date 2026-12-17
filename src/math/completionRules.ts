@@ -40,7 +40,7 @@ export function matchBareToken(
 
 	let depth = 0;
 	let literalDepth = 0;
-	const tokens = /\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|ref|url)\s*\{|\\.|%[^\n]*|[{}]/g;
+	const tokens = /\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|(?:eq)?ref|url|href|tag\*?|color|class|style|cssId)\s*\{|\\.|%[^\n]*|[{}]/g;
 	let token: RegExpExecArray | null;
 	while ((token = tokens.exec(before)) !== null) {
 		const part = token[0];

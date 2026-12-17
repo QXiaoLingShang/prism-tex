@@ -14,6 +14,7 @@ export function testView(doc: string, head: number, extensions: Extension): Edit
 		},
 		focus() {},
 		composing: false,
+		hasFocus: true,
 	};
 	return view as unknown as EditorView;
 }

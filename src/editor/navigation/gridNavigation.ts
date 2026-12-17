@@ -1,4 +1,4 @@
-import { EditorSelection } from "@codemirror/state";
+import { EditorSelection, type EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { activeGrid, addColumn, addRow, validGridEdit, type ActiveGrid, type GridAction } from "../../math/gridEditing";
 import { formulaText, mathAt } from "../mathIndex";
@@ -7,8 +7,24 @@ import {
 	tabStopsField, type TabStopRange, type TabStopSession,
 } from "./tabStopState";
 
+interface GridTarget {
+	doc: string;
+	offset: number;
+	grid: ActiveGrid;
+}
+
+export function gridAtCaret(state: EditorState, action: GridAction): GridTarget | null {
+	const head = state.selection.main.head;
+	const math = mathAt(state, head);
+	if (!math) return null;
+	const offset = math.contentFrom;
+	const doc = formulaText(state, math);
+	const grid = activeGrid(doc, head - offset, action, math.type === "inline");
+	return grid && { doc, offset, grid };
+}
+
 /** A nested fraction/root owns Tab until its final stop. The grid then resumes. */
-export function gridKey(view: EditorView, action: GridAction): boolean {
+export function gridKey(view: EditorView, action: GridAction, resolved?: GridTarget): boolean {
 	const { state } = view;
 	const selection = state.selection.main;
 	const settings = state.facet(tabStopSettingsGetterFacet)();
@@ -18,21 +34,20 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		(action !== "exit" && state.facet(suggestOpenCheckFacet)(view))) {
 		return false;
 	}
-	const math = mathAt(state, selection.head);
-	if (!math) return false;
-	const offset = math.contentFrom;
-	const doc = formulaText(state, math);
-	const grid = activeGrid(doc, selection.head - offset, action, math.type === "inline");
-	if (!grid) {
-		return false;
-	}
-
+	const context = resolved ?? gridAtCaret(state, action);
+	if (!context) return false;
+	const { doc, offset, grid } = context;
 	let parent = state.field(tabStopsField);
 	if (action !== "exit" && parent && parent.boundsFrom > offset + grid.from && parent.boundsTo < offset + grid.to) {
 		return false;
 	}
 	while (parent && parent.boundsFrom >= offset + grid.from && parent.boundsTo <= offset + grid.to) {
 		parent = parent.parent;
+	}
+	// A grid can be part of a larger authored template. After a structural
+	// change or explicit exit, retain only the fields outside that grid.
+	if (parent && parent.kind === "snippet") {
+		parent = resumeOutsideGrid(parent, offset + grid.from, offset + grid.to);
 	}
 	const exit = () => {
 		view.dispatch({
@@ -80,7 +95,7 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		}
 	} else if (--col < 0) {
 		if (row === 0) {
-			return true;
+			return false;
 		}
 		col = grid.rows[--row]!.length - 1;
 	}
@@ -90,6 +105,23 @@ export function gridKey(view: EditorView, action: GridAction): boolean {
 		scrollIntoView: true,
 	});
 	return true;
+}
+
+function resumeOutsideGrid(session: TabStopSession, from: number, to: number): TabStopSession | null {
+	const inside = (stop: TabStopRange) => stop.from > from && stop.to < to;
+	const current = session.stops[session.activeIndex];
+	if (!current || !inside(current)) return session;
+
+	// Treat the edited grid as one filled field, just like a nested insertion.
+	const before = session.stops.slice(0, session.activeIndex).filter(stop => !inside(stop));
+	const after = session.stops.slice(session.activeIndex + 1).filter(stop => !inside(stop));
+	if (!after.length || (after.length === 1 && after[0]?.tabIndex === 0 && after[0].from === to)) {
+		return session.parent;
+	}
+	const activeIndex = before.length;
+	const anchor = { tabIndex: current.tabIndex, start: from, from: to, to, filled: true };
+	const stops = [...before, anchor, ...after];
+	return { ...session, stops, activeIndex };
 }
 
 function gridSession(
@@ -111,5 +143,5 @@ function gridSession(
 		}
 	}
 	stops.push({ from: offset + grid.to, to: offset + grid.to, tabIndex: 0 });
-	return { stops, activeIndex, boundsFrom: offset + grid.from, boundsTo: offset + grid.to, parent };
+	return { kind: "grid", stops, activeIndex, boundsFrom: offset + grid.from, boundsTo: offset + grid.to, parent };
 }

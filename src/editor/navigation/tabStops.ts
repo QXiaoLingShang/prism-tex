@@ -59,6 +59,7 @@ export function applySnippetToView(
 	replaceTo: number,
 	parsed: ParsedSnippet,
 	enableTabStops: boolean,
+	kind: TabStopSession["kind"] = "snippet",
 ): void {
 	const firstStop = parsed.stops[0];
 	const anchor = firstStop ? replaceFrom + firstStop.from : replaceFrom + parsed.text.length;
@@ -80,6 +81,7 @@ export function applySnippetToView(
 	const hasMoreStops = enableTabStops && absStops.length > 1;
 	const session: TabStopSession | null = hasMoreStops
 		? {
+			kind,
 			parent: null,
 			stops: absStops,
 			activeIndex: 0,

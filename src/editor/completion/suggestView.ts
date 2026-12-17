@@ -2,7 +2,7 @@ import type { Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from "@codemirror/view";
 import { previewPlacement, registerPopupPeek } from "../../ui/floatingRegistry";
 import { ensureMathJaxReady, isMathJaxReady } from "../../ui/mathRenderer";
-import { endEditingEffect } from "../editing";
+import { endEditingEffect, typedFrom } from "../editing";
 import { mathIndex } from "../mathIndex";
 import { completionKeys } from "./completionActions";
 import { ghostText } from "./ghostText";
@@ -131,6 +131,7 @@ export function createVscodeSuggestExtension(config: SuggestEnvConfig): Extensio
 		mathIndex,
 		suggestConfigFacet.of(config),
 		EditorView.focusChangeEffect?.of((_state, focused) => focused ? null : endEditingEffect.of(null)) ?? [],
+		typedFrom,
 		vscodeSuggestField,
 		ghostText,
 		ViewPlugin.fromClass(VscodeSuggestViewPlugin),

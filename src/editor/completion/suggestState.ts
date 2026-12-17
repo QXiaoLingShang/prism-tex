@@ -6,7 +6,7 @@ import type { LatexCatalog, RankedLatexEntry } from "../../catalog/latexCatalog"
 import { matchCompletionTrigger, type CompletionTriggerMatch } from "../../math/completionRules";
 import type { MathContext } from "../../math/mathParser";
 import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
-import { editedAtCaret, endEditingEffect, movedSelection } from "../editing";
+import { editedAtCaret, endEditingEffect, movedSelection, typedFrom } from "../editing";
 import { formulaText, mathAt } from "../mathIndex";
 
 export interface SuggestEnvConfig {
@@ -77,6 +77,11 @@ function computeSuggestState(
 	const match = matchCompletionTrigger(source, head - start, { backslashOnly: settings.triggerOnBackslashOnly, manual });
 	if (!match) return closedSuggest(prev.detailOverride);
 	const trigger = { ...match, replaceFrom: start + match.replaceFrom, replaceTo: start + match.replaceTo };
+
+	if (!manual && trigger.mode === "bare") {
+		const from = state.field(typedFrom);
+		if (from === null || trigger.replaceFrom < from) return closedSuggest(prev.detailOverride);
+	}
 
 	const items = cfg.catalog.searchWithMatches(
 		trigger.mode,

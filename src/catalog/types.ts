@@ -19,6 +19,8 @@ export interface LatexEntry {
 	/** Direct command name defaults to the stable ID. Variants can opt out. */
 	quickName?: string | false;
 	grid?: GridName;
+	/** Generated tables navigate by cell, authored templates by field number. */
+	navigation?: "grid" | "snippet";
 	blockOnly?: boolean;
 	/** Keep an existing argument list when inserting a command signature. */
 	preserveArguments?: boolean;

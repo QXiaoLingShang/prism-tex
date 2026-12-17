@@ -89,6 +89,7 @@ export function gridCompletion(query: string, mode: "env" | "command"): LatexEnt
 	}
 	return {
 		id: "grid-" + query,
+		navigation: "grid",
 		label: mode === "env" ? query : "\\" + query,
 		insert: gridBody(spec, false) + "$0",
 		preview: gridBody(spec, true),

@@ -65,7 +65,9 @@ Enable preview avoidance in **Settings → PrismTeX** to keep suggestions clear 
 
 ## Quick input
 
-Type a shortcut inside math and press `Tab`. Full command names such as `sum`, `sin`, and `Gamma` also work without a backslash. Type `\` to browse suggestions.
+Type `ff` and press `Tab` to insert a fraction. In the numerator, type `sq` and press `Tab` to nest a square root.
+
+Full names like `sin` and `Gamma` also expand directly. In a placeholder or matrix cell, `Tab` leaves these names unchanged and moves on. Type `\sin` there to use the suggestion list.
 
 | Shortcut | Command |
 | --- | --- |
@@ -143,7 +145,7 @@ Under **Settings → PrismTeX → Matrix shortcuts**, disable matrix editing sho
 
 To use `Enter` for line breaks, clear the row binding or change it to `Shift+Enter`.
 
-While the suggestion list is open, it takes priority. You can toggle `Tab` and `Enter` confirmation, quick input, placeholder navigation and markers independently.
+With the list open, disabling `Tab` confirmation leaves the key to the editor. Disabling quick input only affects direct expansion while the list is closed.
 
 <details>
 <summary>Rebind, clear and restore the row shortcut</summary>

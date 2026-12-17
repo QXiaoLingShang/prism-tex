@@ -13,6 +13,7 @@
 - Marked the plugin as desktop-only and updated the manifest description to “A VS Code-style LaTeX autocomplete plugin.”
 - Updated both READMEs to highlight GitHub Issues and encourage short LaTeX examples in feedback.
 - Short codes now use fixed targets independent of menu history. Suggestions show the active bindings after custom commands load.
+- Tab now moves past full command names in placeholders and matrix cells. Short codes, custom bindings and sized matrices still expand there.
 
 ### Fixed
 
@@ -20,6 +21,8 @@
 - Matrix names and their abbreviations use the same default size. Tab no longer expands a partial dimension before the `*` separator.
 - Custom snippets preserve paired vertical bars, escaped dollar signs and TeX groups in placeholder defaults. Completion and hints now share one parser.
 - Function completion reuses existing arguments. No-op expansions release Tab, and top-level snippets can exit past trailing delimiters without `$0`.
+- Tab no longer expands existing, pasted or undone text, link destinations or equation tags.
+- Templates containing matrices now follow numbered fields and resume at the next outer field after structural edits.
 
 ## [0.4.4] - 2026-12-16
 

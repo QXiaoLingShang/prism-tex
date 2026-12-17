@@ -12,6 +12,7 @@ export interface TabStopRange {
 }
 
 export interface TabStopSession {
+	kind: "snippet" | "grid";
 	parent: TabStopSession | null;
 	stops: TabStopRange[];
 	activeIndex: number;
