@@ -1,5 +1,12 @@
 import type { LatexEntry } from "./types";
 
+const sharedEnvironments = {
+	cases: { insert: "\\begin{cases}\n\t$1, & $2 \\\\\n\t$3, & $4\n\\end{cases}$0", preview: "\\begin{cases} a, & x > 0 \\\\ b, & x \\le 0 \\end{cases}" },
+	aligned: { insert: "\\begin{aligned}\n\t$1 &= $2 \\\\\n\t&= $3\n\\end{aligned}$0", preview: "\\begin{aligned} y &= ax + b \\\\ &= c \\end{aligned}" },
+	pmatrix: { insert: "\\begin{pmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{pmatrix}$0", preview: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}" },
+	bmatrix: { insert: "\\begin{bmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{bmatrix}$0", preview: "\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}" },
+};
+
 export const BUILTIN_STRUCTURE_ENTRIES: LatexEntry[] = [
 	// 结构与模板 / Structures
 	{
@@ -48,6 +55,7 @@ export const BUILTIN_STRUCTURE_ENTRIES: LatexEntry[] = [
 	},
 	{
 		id: "sqrtn",
+		quickName: false,
 		label: "\\sqrt[]{}",
 		insert: "\\sqrt[$1]{$2}$0",
 		preview: "\\sqrt[n]{x}",
@@ -147,6 +155,7 @@ export const BUILTIN_STRUCTURE_ENTRIES: LatexEntry[] = [
 	},
 	{
 		id: "left-paren",
+		quickName: "left",
 		label: "\\left(\\right)",
 		insert: "\\left($1\\right)$0",
 		preview: "\\left(\\frac{a}{b}\\right)",
@@ -158,6 +167,7 @@ export const BUILTIN_STRUCTURE_ENTRIES: LatexEntry[] = [
 	},
 	{
 		id: "left-bracket",
+		quickName: false,
 		label: "\\left[\\right]",
 		insert: "\\left[$1\\right]$0",
 		preview: "\\left[\\frac{a}{b}\\right]",
@@ -169,6 +179,7 @@ export const BUILTIN_STRUCTURE_ENTRIES: LatexEntry[] = [
 	},
 	{
 		id: "left-brace",
+		quickName: false,
 		label: "\\left\\{\\right\\}",
 		insert: "\\left\\{$1\\right\\}$0",
 		preview: "\\left\\{\\frac{a}{b}\\right\\}",
@@ -180,6 +191,7 @@ export const BUILTIN_STRUCTURE_ENTRIES: LatexEntry[] = [
 	},
 	{
 		id: "left-abs",
+		quickName: false,
 		label: "\\left|\\right|",
 		insert: "\\left|$1\\right|$0",
 		preview: "\\left|\\frac{a}{b}\\right|",
@@ -272,29 +284,29 @@ export const BUILTIN_STRUCTURE_ENTRIES: LatexEntry[] = [
 	{ id: "min", label: "\\min", insert: "\\min_{$1}$0", preview: "\\min_{x}", description: "最小值", category: "函数", mode: "command", priority: 80 },
 	{ id: "sup", label: "\\sup", insert: "\\sup_{$1}$0", preview: "\\sup_{x}", description: "上确界", category: "函数", mode: "command", priority: 72 },
 	{ id: "inf", label: "\\inf", insert: "\\inf_{$1}$0", preview: "\\inf_{x}", description: "下确界", category: "函数", mode: "command", priority: 72 },
-	{ id: "argmax", label: "\\arg\\max", insert: "\\arg\\max_{$1}$0", preview: "\\arg\\max_{\\theta}", description: "argmax 算子", category: "函数", mode: "command", priority: 76 },
-	{ id: "argmin", label: "\\arg\\min", insert: "\\arg\\min_{$1}$0", preview: "\\arg\\min_{\\theta}", description: "argmin 算子", category: "函数", mode: "command", priority: 76 },
+	{ id: "argmax", quickName: false, label: "\\arg\\max", insert: "\\arg\\max_{$1}$0", preview: "\\arg\\max_{\\theta}", description: "argmax 算子", category: "函数", mode: "command", priority: 76 },
+	{ id: "argmin", quickName: false, label: "\\arg\\min", insert: "\\arg\\min_{$1}$0", preview: "\\arg\\min_{\\theta}", description: "argmin 算子", category: "函数", mode: "command", priority: 76 },
 	{ id: "det", label: "\\det", insert: "\\det($1)$0", preview: "\\det(A)", description: "行列式", category: "函数", mode: "command", priority: 74 },
 	{ id: "dim", label: "\\dim", insert: "\\dim($1)$0", preview: "\\dim(V)", description: "维数", category: "函数", mode: "command", priority: 66 },
 	{ id: "gcd", label: "\\gcd", insert: "\\gcd($1, $2)$0", preview: "\\gcd(a, b)", description: "最大公约数", category: "函数", mode: "command", priority: 66 },
 	{ id: "pmod", label: "\\pmod{}", insert: "\\pmod{$1}$0", preview: "a \\equiv b \\pmod{m}", description: "同余模", category: "函数", mode: "command", priority: 68 },
 
 	// 环境命令入口 (\begin)
-	{ id: "begin-cases", label: "\\begin{cases}", insert: "\\begin{cases}\n\t$1, & $2 \\\\\n\t$3, & $4\n\\end{cases}$0", preview: "\\begin{cases} a, & x > 0 \\\\ b, & x \\le 0 \\end{cases}", description: "分段函数环境", category: "环境", mode: "command", aliases: ["cases", "fenduan"], priority: 86 },
-	{ id: "begin-aligned", label: "\\begin{aligned}", insert: "\\begin{aligned}\n\t$1 &= $2 \\\\\n\t&= $3\n\\end{aligned}$0", preview: "\\begin{aligned} y &= ax + b \\\\ &= c \\end{aligned}", description: "多行对齐公式", category: "环境", mode: "command", aliases: ["aligned", "align", "duiqi"], priority: 85 },
-	{ id: "begin-pmatrix", label: "\\begin{pmatrix}", insert: "\\begin{pmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{pmatrix}$0", preview: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}", description: "圆括号矩阵", category: "环境", mode: "command", aliases: ["pmatrix", "matrix", "juzhen"], priority: 84 },
-	{ id: "begin-bmatrix", label: "\\begin{bmatrix}", insert: "\\begin{bmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{bmatrix}$0", preview: "\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}", description: "方括号矩阵", category: "环境", mode: "command", aliases: ["bmatrix", "matrix", "juzhen"], priority: 84 },
+	{ id: "begin-cases", grid: "cases", quickName: false, label: "\\begin{cases}", ...sharedEnvironments.cases, description: "分段函数环境", category: "环境", mode: "command", aliases: ["cases", "fenduan"], priority: 86 },
+	{ id: "begin-aligned", grid: "aligned", quickName: false, label: "\\begin{aligned}", ...sharedEnvironments.aligned, description: "多行对齐公式", category: "环境", mode: "command", aliases: ["aligned", "align", "duiqi"], priority: 85 },
+	{ id: "begin-pmatrix", grid: "pmatrix", quickName: false, label: "\\begin{pmatrix}", ...sharedEnvironments.pmatrix, description: "圆括号矩阵", category: "环境", mode: "command", aliases: ["pmatrix", "matrix", "juzhen"], priority: 84 },
+	{ id: "begin-bmatrix", grid: "bmatrix", quickName: false, label: "\\begin{bmatrix}", ...sharedEnvironments.bmatrix, description: "方括号矩阵", category: "环境", mode: "command", aliases: ["bmatrix", "matrix", "juzhen"], priority: 84 },
 
 	// \begin{...} 环境直接补全 (mode: "env")
-	{ id: "env-cases", label: "cases", insert: "\\begin{cases}\n\t$1, & $2 \\\\\n\t$3, & $4\n\\end{cases}$0", preview: "\\begin{cases} a, & x > 0 \\\\ b, & x \\le 0 \\end{cases}", description: "分段函数", category: "环境", mode: "env", aliases: ["fenduan"], priority: 95 },
-	{ id: "env-aligned", label: "aligned", insert: "\\begin{aligned}\n\t$1 &= $2 \\\\\n\t&= $3\n\\end{aligned}$0", preview: "\\begin{aligned} y &= ax + b \\\\ &= c \\end{aligned}", description: "多行对齐", category: "环境", mode: "env", aliases: ["align"], priority: 94 },
+	{ id: "env-cases", grid: "cases", label: "cases", ...sharedEnvironments.cases, description: "分段函数", category: "环境", mode: "env", aliases: ["fenduan"], priority: 95 },
+	{ id: "env-aligned", grid: "aligned", label: "aligned", ...sharedEnvironments.aligned, description: "多行对齐", category: "环境", mode: "env", aliases: ["align"], priority: 94 },
 	{ id: "env-align-star", label: "align*", insert: "\\begin{align*}\n\t$1 &= $2 \\\\\n\t&= $3\n\\end{align*}$0", preview: "\\begin{aligned} f(x) &= x^2 \\\\ &= 4 \\end{aligned}", description: "无编号多行对齐", category: "环境", mode: "env", priority: 85 },
-	{ id: "env-pmatrix", label: "pmatrix", insert: "\\begin{pmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{pmatrix}$0", preview: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}", description: "圆括号矩阵", category: "环境", mode: "env", aliases: ["matrix"], priority: 92 },
-	{ id: "env-bmatrix", label: "bmatrix", insert: "\\begin{bmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{bmatrix}$0", preview: "\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}", description: "方括号矩阵", category: "环境", mode: "env", aliases: ["matrix"], priority: 90 },
-	{ id: "env-vmatrix", label: "vmatrix", insert: "\\begin{vmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{vmatrix}$0", preview: "\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix}", description: "行列式（竖线矩阵）", category: "环境", mode: "env", aliases: ["det"], priority: 82 },
-	{ id: "env-Bmatrix", label: "Bmatrix", insert: "\\begin{Bmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{Bmatrix}$0", preview: "\\begin{Bmatrix} a & b \\\\ c & d \\end{Bmatrix}", description: "花括号矩阵", category: "环境", mode: "env", priority: 70 },
-	{ id: "env-matrix", label: "matrix", insert: "\\begin{matrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{matrix}$0", preview: "\\begin{matrix} a & b \\\\ c & d \\end{matrix}", description: "无边框矩阵", category: "环境", mode: "env", priority: 75 },
+	{ id: "env-pmatrix", grid: "pmatrix", label: "pmatrix", ...sharedEnvironments.pmatrix, description: "圆括号矩阵", category: "环境", mode: "env", aliases: ["matrix"], priority: 92 },
+	{ id: "env-bmatrix", grid: "bmatrix", label: "bmatrix", ...sharedEnvironments.bmatrix, description: "方括号矩阵", category: "环境", mode: "env", aliases: ["matrix"], priority: 90 },
+	{ id: "env-vmatrix", grid: "vmatrix", label: "vmatrix", insert: "\\begin{vmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{vmatrix}$0", preview: "\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix}", description: "行列式（竖线矩阵）", category: "环境", mode: "env", aliases: ["det"], priority: 82 },
+	{ id: "env-Bmatrix", grid: "Bmatrix", label: "Bmatrix", insert: "\\begin{Bmatrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{Bmatrix}$0", preview: "\\begin{Bmatrix} a & b \\\\ c & d \\end{Bmatrix}", description: "花括号矩阵", category: "环境", mode: "env", priority: 70 },
+	{ id: "env-matrix", grid: "matrix", label: "matrix", insert: "\\begin{matrix}\n\t$1 & $2 \\\\\n\t$3 & $4\n\\end{matrix}$0", preview: "\\begin{matrix} a & b \\\\ c & d \\end{matrix}", description: "无边框矩阵", category: "环境", mode: "env", priority: 75 },
 	{ id: "env-gather-star", label: "gather*", insert: "\\begin{gather*}\n\t$1 \\\\\n\t$2\n\\end{gather*}$0", preview: "\\begin{gathered} a = b \\\\ c = d \\end{gathered}", description: "居中多行公式", category: "环境", mode: "env", priority: 76 },
 	{ id: "env-split", label: "split", insert: "\\begin{split}\n\t$1 &= $2 \\\\\n\t&= $3\n\\end{split}$0", preview: "\\begin{aligned} f(x) &= a + b \\\\ &= c \\end{aligned}", description: "拆行公式", category: "环境", mode: "env", priority: 72 },
-	{ id: "env-array", label: "array", insert: "\\begin{array}{${1:cc}}\n\t$2 & $3 \\\\\n\t$4 & $5\n\\end{array}$0", preview: "\\begin{array}{cc} a & b \\\\ c & d \\end{array}", description: "自定义列对齐阵列", category: "环境", mode: "env", priority: 74 },
+	{ id: "env-array", grid: "array", label: "array", insert: "\\begin{array}{${1:cc}}\n\t$2 & $3 \\\\\n\t$4 & $5\n\\end{array}$0", preview: "\\begin{array}{cc} a & b \\\\ c & d \\end{array}", description: "自定义列对齐阵列", category: "环境", mode: "env", priority: 74 },
 ];

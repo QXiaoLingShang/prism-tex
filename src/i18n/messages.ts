@@ -179,7 +179,7 @@ export function translateCategory(category: LatexCategory, locale: ResolvedLocal
 
 export function getEntryDescription(entry: LatexEntry, locale: ResolvedLocale): string {
 	if (entry.category === "自定义") {
-		return entry.description;
+		return entry.description || getMessages(locale).customDefaultDesc;
 	}
 	const bundle = activeBundles[locale] ?? activeBundles.en;
 	return bundle.entries[entry.id] ?? activeBundles.en.entries[entry.id] ?? entry.description;
@@ -188,7 +188,7 @@ export function getEntryDescription(entry: LatexEntry, locale: ResolvedLocale): 
 export function getAllEntryDescriptions(entry: LatexEntry): string[] {
 	const out = new Set<string>([entry.description]);
 	for (const bundle of Object.values(activeBundles)) {
-		const desc = bundle.entries[entry.id];
+		const desc = entry.category === "自定义" ? (entry.description || bundle.ui.customDefaultDesc) : bundle.entries[entry.id];
 		if (desc) {
 			out.add(desc);
 		}

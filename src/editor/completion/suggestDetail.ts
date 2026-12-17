@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import { setIcon } from "obsidian";
-import { shortcutFor } from "../../catalog/latexCatalog";
 import { getEntryDescription, getMessages, translateCategory } from "../../i18n/messages";
+import { gridExample } from "../../math/environments";
 import { formatSnippetDisplay } from "../../math/snippetParser";
 import { isMathJaxReady, renderCachedPreview } from "../../ui/mathRenderer";
 import { suggestConfigFacet, toggleDetailEffect, vscodeSuggestField } from "./suggestState";
@@ -29,9 +29,11 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 		text: formatSnippetDisplay(entry.insert.split("\n", 1)[0] ?? ""),
 	});
 
-	const shortcut = cfg.getSettings().enableQuickInput && shortcutFor(entry);
-	if (shortcut) {
-		headerEl.createSpan({ cls: "prismtex-quick-hint", text: shortcut + " + Tab" });
+	if (cfg.getSettings().enableQuickInput) {
+		const shortcut = cfg.catalog.shortcutsFor(entry).join(" / ");
+		const example = entry.grid && entry.category === "环境" ? gridExample(entry.grid) : "";
+		const hint = shortcut || (example && "↳ " + example);
+		if (hint) headerEl.createSpan({ cls: "prismtex-quick-hint", text: hint + " + Tab" });
 	}
 
 	const closeBtn = headerEl.createEl("button", {

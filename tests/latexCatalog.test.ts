@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LatexCatalog, parseCustomCommands } from "../src/catalog/latexCatalog.ts";
+import { LatexCatalog } from "../src/catalog/latexCatalog.ts";
 
 test("ranks exact and prefix command matches first", () => {
 	const catalog = new LatexCatalog();
@@ -23,10 +23,9 @@ test("returns environment completions for env mode", () => {
 
 test("parses and prioritizes custom commands", () => {
 	const custom = "# comment\n\\R = \\mathbb{R}$0 | 实数集\n\\myop = \\operatorname{$1}$0 | 自定义算子";
-	const parsed = parseCustomCommands(custom);
-	assert.equal(parsed.length, 2);
-
 	const catalog = new LatexCatalog(custom);
+	assert.equal(catalog.search("command", "", 500).filter(e => e.category === "自定义").length, 2);
+	assert.equal(catalog.search("command", "R")[0]?.label, "\\R");
 	const results = catalog.search("command", "myop", 5);
 	assert.equal(results[0]?.label, "\\myop");
 	assert.equal(results[0]?.category, "自定义");

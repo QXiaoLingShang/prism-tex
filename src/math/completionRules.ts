@@ -13,6 +13,11 @@ export interface CompletionTriggerMatch {
 	replaceTo: number;
 }
 
+/** The unprefixed spellings accepted by the editor, excluding generated grids. */
+export function isQuickName(name: string): boolean {
+	return /^(?:[a-zA-Z]{2,}|@[a-zA-Z])$/.test(name);
+}
+
 /** Match only complete tokens. Text and environment names are literal arguments. */
 export function matchBareToken(
 	doc: string,
@@ -23,9 +28,14 @@ export function matchBareToken(
 		return null;
 	}
 	const before = doc.slice(contentFrom, cursor);
-	const match = /(?:^|[^\p{L}\p{N}\\@])([a-zA-Z]{2,}(?:\d+(?:[xX*]\d*)?)?|@[a-zA-Z])$/u.exec(before);
+	const match = /(?:^|[^\p{L}\p{N}\\@])(@?[a-zA-Z]+(?:\d+(?:[xX*]\d*)?)?)$/u.exec(before);
 	const query = match?.[1];
-	if (!query || (/\d/.test(query) && !parseGridQuery(query))) {
+	if (!query || (!isQuickName(query) && !parseGridQuery(query))) {
+		return null;
+	}
+
+	// Do not split a dimension at the '*' separator when the caret is moved back.
+	if (doc[cursor] === "*" && /\d/.test(doc[cursor + 1] ?? "") && (gridName(query) || parseGridQuery(query))) {
 		return null;
 	}
 

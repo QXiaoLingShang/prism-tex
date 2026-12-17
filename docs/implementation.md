@@ -44,6 +44,14 @@
 3. [确认操作](../src/editor/completion/completionActions.ts) 为菜单和短码选择插入模板。内置命令保留已有参数，自定义模板按原定义展开。替换文本相同时只移动光标并关闭菜单。
 4. [模板解析](../src/math/snippetParser.ts) 生成文本和占位符。[片段插入](../src/editor/navigation/tabStops.ts) 用一次 `input.complete` 事务提交文本、选区和占位符，撤销一次即可恢复原输入。
 
+### 词库与短码
+
+[内置命令](../src/catalog/builtinStructures.ts)和[符号](../src/catalog/builtinSymbols.ts)使用稳定 ID。命令默认以 ID 作为完整名称直接展开，`quickName` 可以指定其他名称或设为 `false`。同名用法只选一个默认项，其他用法仍可搜索。检索别名不参与直接展开。
+
+[绑定表](../src/catalog/bindings.ts)在加载时建立短码与目标 ID 的映射，详情面板反查同一张表。菜单可按使用历史排序，裸词 `Tab` 只查询精确目标或[矩阵尺寸](../src/math/environments.ts)。添加短码只需更新 `DEFAULT_SHORTCUTS` 和对应测试。
+
+[旧配置读取](../src/catalog/customCommands.ts)保留单行格式。完整标签如 `\frac{}{}` 替换对应项并继承短码。只写 `\frac` 则保留内置分式，裸词 `frac` 使用个人定义，`ff` 和 `fr` 仍指向内置项。自定义 `ff` 时分式只提示 `fr`。同名重复定义沿用最后一条有效规则，`catalog.issues` 记录行号与冲突，不改写设置原文。
+
 ## 导航与矩阵
 
 [按键分派](../src/editor/navigation/navigationKeys.ts) 协调[矩阵操作](../src/editor/navigation/gridNavigation.ts)与片段跳转。两者共用[占位符会话](../src/editor/navigation/tabStopState.ts)。隐藏标记后仍可跳转，关闭占位符导航会清除会话。

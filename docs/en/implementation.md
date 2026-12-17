@@ -44,6 +44,14 @@ Offsets count UTF-16 code units. Ranges exclude the end position.
 3. [Completion actions](../../src/editor/completion/completionActions.ts) select templates for suggestions and short codes. Built-in commands preserve existing arguments. Custom templates expand as written. Identical replacements only move the caret and close the list.
 4. The [snippet parser](../../src/math/snippetParser.ts) returns text and placeholder positions. [Insertion](../../src/editor/navigation/tabStops.ts) applies text, selection and placeholders in one `input.complete` transaction. A single undo restores the original input.
 
+### Catalog and short codes
+
+[Built-in commands](../../src/catalog/builtinStructures.ts) and [symbols](../../src/catalog/builtinSymbols.ts) have stable IDs. Commands expand by ID unless `quickName` specifies another spelling or `false`. Only one variant is the default for a given spelling. Other variants and search aliases remain available in the menu.
+
+[Bindings](../../src/catalog/bindings.ts) map short codes to definition IDs at load time. The detail pane reads the reverse mapping. Usage history can reorder suggestions, while bare `Tab` uses exact bindings or [grid dimensions](../../src/math/environments.ts). To add a short code, update `DEFAULT_SHORTCUTS` and its tests.
+
+The [legacy reader](../../src/catalog/customCommands.ts) keeps the one-rule-per-line format. A full label such as `\frac{}{}` replaces that entry and inherits its short codes. A name-only `\frac` adds a variant and takes over bare `frac`, leaving `ff` and `fr` bound to the built-in fraction. Defining `ff` hides that hint but keeps `fr`. The last valid duplicate wins. `catalog.issues` reports conflicts with line numbers without rewriting the setting.
+
 ## Navigation and matrices
 
 [Navigation keys](../../src/editor/navigation/navigationKeys.ts) coordinate [matrix actions](../../src/editor/navigation/gridNavigation.ts) and snippet navigation. Both use the [placeholder session](../../src/editor/navigation/tabStopState.ts). Hiding markers preserves navigation. Disabling navigation clears the session.

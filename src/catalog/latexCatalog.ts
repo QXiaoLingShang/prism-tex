@@ -1,4 +1,5 @@
-import { gridCompletion, gridName, gridSuggestions } from "../math/environments";
+import { compileBindings, DEFAULT_SHORTCUTS, type CatalogSource } from "./bindings";
+import { gridCompletion, gridSuggestions } from "../math/environments";
 import { getAllEntryDescriptions } from "../i18n/messages";
 import type { CompletionMode } from "../math/completionRules";
 import { BUILTIN_STRUCTURE_ENTRIES } from "./builtinStructures";
@@ -17,78 +18,6 @@ export interface RankedLatexEntry {
 	score: number;
 	/** Matched character indices within `entry.label` (VS Code `IMatch` style). */
 	matchIndices: number[];
-}
-
-/**
- * Parses user-defined custom command lines:
- * `\R = \mathbb{R}$0 | Real numbers`
- */
-export function parseCustomCommands(raw: string): LatexEntry[] {
-	const entries: LatexEntry[] = [];
-	const lines = raw.split(/\r?\n/);
-
-	for (let idx = 0; idx < lines.length; idx++) {
-		const line = lines[idx]?.trim();
-		if (!line || line.startsWith("#")) {
-			continue;
-		}
-		const eqIdx = line.indexOf("=");
-		if (eqIdx === -1) {
-			continue;
-		}
-		const trigger = line.slice(0, eqIdx).trim();
-		const rest = line.slice(eqIdx + 1).trim();
-		if (!trigger || !rest) {
-			continue;
-		}
-
-		const pipeIdx = rest.indexOf("|");
-		const insert = (pipeIdx === -1 ? rest : rest.slice(0, pipeIdx)).trim();
-		const description = pipeIdx === -1 ? "自定义片段" : rest.slice(pipeIdx + 1).trim() || "自定义片段";
-		if (!insert) {
-			continue;
-		}
-
-		const label = trigger.startsWith("\\") ? trigger : `\\${trigger}`;
-		const preview = insert
-			.replace(/\$\{\d+:([^}]*)\}/g, "$1")
-			.replace(/\$(\d+)/g, (_, n) => n === "0" ? "" : "x");
-
-		entries.push({
-			id: `custom-${idx}-${label}`,
-			label,
-			insert,
-			preview: preview || label,
-			description,
-			category: "自定义",
-			mode: "command",
-			priority: 105,
-		});
-	}
-
-	return entries;
-}
-
-// Only explicit shortcuts and exact command names can expand without a menu.
-const shortcuts = new Map(Object.entries({
-	ff: "frac", fr: "frac", df: "dfrac", tf: "tfrac", sq: "sqrt",
-	bin: "binom", bb: "mathbb", bf: "mathbf", cal: "mathcal", rm: "mathrm",
-	oo: "infty", "@a": "alpha", "@b": "beta", "@g": "gamma", "@t": "theta", "@p": "pi",
-}));
-
-export function shortcutFor(entry: LatexEntry): string | undefined {
-	if (entry.category === "环境") {
-		const name = entry.id.replace(/^(?:begin|env)-/, "");
-		if (gridName(name)) {
-			if (name === "aligned") return "align3";
-			if (name === "cases") return "cases3";
-			return name.replace(/matrix$/, "mat") + "2x3";
-		}
-	}
-	for (const [key, id] of shortcuts) {
-		if (id === entry.id) return key;
-	}
-	return undefined;
 }
 
 function getMatchName(entry: LatexEntry): string {
@@ -139,34 +68,46 @@ function contiguousIndices(start: number, length: number): number[] {
 	return out;
 }
 
-interface PrefixMemoryEntry {
-	entryId: string;
-	seq: number;
-}
+const builtinSource: CatalogSource = { entries: BUILTIN_LATEX_ENTRIES, shortcuts: DEFAULT_SHORTCUTS };
 
 export class LatexCatalog {
-	private entries: LatexEntry[] = [];
+	private bindings: ReturnType<typeof compileBindings>;
 	private usageCounts = new Map<string, number>();
-	private prefixMemory = new Map<string, PrefixMemoryEntry>();
-	private memorySeq = 0;
+	private prefixMemory = new Map<string, string>();
 
-	constructor(customCommandsRaw = "") {
-		this.reload(customCommandsRaw);
+	constructor(customCommandsRaw = "", private readonly source: CatalogSource = builtinSource) {
+		this.bindings = compileBindings(source, customCommandsRaw);
 	}
 
 	reload(customCommandsRaw: string): void {
-		const custom = parseCustomCommands(customCommandsRaw);
-		const byLabel = new Map<string, LatexEntry>();
-		for (const entry of BUILTIN_LATEX_ENTRIES) {
-			byLabel.set(`${entry.mode}:${entry.label}`, entry);
+		this.bindings = compileBindings(this.source, customCommandsRaw);
+		for (const id of this.usageCounts.keys()) {
+			if (!this.bindings.has(id)) this.usageCounts.delete(id);
 		}
-		for (const entry of custom) {
-			byLabel.set(`${entry.mode}:${entry.label}`, entry);
+		for (const [prefix, id] of this.prefixMemory) {
+			if (!this.bindings.has(id)) this.prefixMemory.delete(prefix);
 		}
-		this.entries = Array.from(byLabel.values());
+	}
+
+	get issues() {
+		return this.bindings.issues;
+	}
+
+	shortcutsFor(entry: LatexEntry): readonly string[] {
+		return this.bindings.shortcutsFor(entry);
+	}
+
+	private remember(prefix: string, id: string): void {
+		this.prefixMemory.delete(prefix);
+		this.prefixMemory.set(prefix, id);
+		if (this.prefixMemory.size > 256) {
+			const oldest = this.prefixMemory.keys().next().value;
+			if (oldest !== undefined) this.prefixMemory.delete(oldest);
+		}
 	}
 
 	recordUsage(entryId: string, mode?: CompletionMode, query?: string): void {
+		if (!this.bindings.has(entryId)) return;
 		const prev = this.usageCounts.get(entryId) ?? 0;
 		this.usageCounts.set(entryId, prev + 1);
 
@@ -174,9 +115,9 @@ export class LatexCatalog {
 			const normMode = mode === "env" ? "env" : "command";
 			const q = query.trim().toLowerCase();
 			// Memorize exact prefix plus first-char prefix (like VS Code LRUMemory).
-			this.prefixMemory.set(`${normMode}:${q}`, { entryId, seq: ++this.memorySeq });
+			this.remember(`${normMode}:${q}`, entryId);
 			if (q.length > 1) {
-				this.prefixMemory.set(`${normMode}:${q.slice(0, 1)}`, { entryId, seq: this.memorySeq });
+				this.remember(`${normMode}:${q.slice(0, 1)}`, entryId);
 			}
 		}
 	}
@@ -205,7 +146,7 @@ export class LatexCatalog {
 			if (topScore - item.score > 45) {
 				break;
 			}
-			if (item.entry.id === mem.entryId) {
+			if (item.entry.id === mem) {
 				return i;
 			}
 		}
@@ -213,13 +154,7 @@ export class LatexCatalog {
 	}
 
 	quickEntry(query: string): LatexEntry | undefined {
-		const entry = this.search("bare", query, 1)[0];
-		if (entry?.category === "环境") {
-			// Never expand an arbitrary partial environment such as "begin".
-			return gridName(query) || entry.label === "\\" + query ? entry : undefined;
-		}
-		return entry && (getMatchName(entry) === query || shortcuts.get(query) === entry.id)
-			? entry : undefined;
+		return this.bindings.resolve(query);
 	}
 
 	search(mode: CompletionMode, rawQuery: string, limit = 25): LatexEntry[] {
@@ -235,7 +170,8 @@ export class LatexCatalog {
 		const q = rawQuery.trim().toLowerCase();
 		const results: Array<LatexSearchResult & { matchIndices: number[] }> = [];
 
-		for (const entry of this.entries) {
+		const shortcut = this.bindings.shortcut(rawQuery);
+		for (const entry of this.bindings.entries) {
 			if (entry.mode !== targetMode) {
 				continue;
 			}
@@ -254,7 +190,7 @@ export class LatexCatalog {
 			let matchScore = 0;
 			let matchIndices: number[] = [];
 
-			if (entry.id === shortcuts.get(rawQuery)) {
+			if (entry === shortcut) {
 				matchScore = 490;
 			} else if (lowerName === q) {
 				matchScore = name === rawQuery ? (entry.category === "自定义" ? 670 : 580) : 400;
@@ -290,10 +226,9 @@ export class LatexCatalog {
 		const examples = gridSuggestions(rawQuery, targetMode);
 		if (examples.length) {
 			// Keep the familiar default template ahead of alternate sizes.
-			const name = gridName(rawQuery);
-			const base = results.find(({ entry }) => entry.id ===
-				(targetMode === "env" ? "env-" : "begin-") + name);
-			if (base && name && rawQuery !== "eye") {
+			const target = this.bindings.gridDefault(rawQuery, targetMode);
+			const base = results.find(({ entry }) => entry === target);
+			if (base) {
 				base.score = 490;
 				if (rawQuery !== "array" && examples[0]?.label.endsWith("2x2")) {
 					examples.shift();

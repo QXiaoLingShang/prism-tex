@@ -8,6 +8,12 @@
 
 - Marked the plugin as desktop-only and updated the manifest description to “A VS Code-style LaTeX autocomplete plugin.”
 - Updated both READMEs to highlight GitHub Issues and encourage short LaTeX examples in feedback.
+- Short codes now use fixed targets independent of menu history. Suggestions show the active bindings after custom commands load.
+
+### Fixed
+
+- Replacing a full command label now keeps its short codes. Unnamed snippet descriptions follow the interface language.
+- Matrix names and their abbreviations use the same default size. Tab no longer expands a partial dimension before the `*` separator.
 
 ## [0.4.4] - 2026-12-16
 

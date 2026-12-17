@@ -1,3 +1,5 @@
+import type { GridName } from "../math/environments";
+
 export const LATEX_CATEGORIES = [
 	"结构", "希腊字母", "运算符", "关系逻辑", "函数", "修饰", "箭头", "环境", "自定义",
 ] as const;
@@ -14,6 +16,9 @@ export interface LatexEntry {
 	mode: "command" | "env";
 	aliases?: string[];
 	priority?: number;
+	/** Direct command name defaults to the stable ID. Variants can opt out. */
+	quickName?: string | false;
+	grid?: GridName;
 }
 
 export interface LatexSearchResult {
