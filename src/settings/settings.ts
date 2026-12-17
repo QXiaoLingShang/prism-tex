@@ -6,12 +6,15 @@ export type ResolvedLocale = "zh-CN" | "zh-TW" | "en" | "ja";
 
 export type PreviewPosition = "above" | "below";
 
+export const DERIVATIVE = "\\frac{d $1}{d $2}$0";
+
 export const EXAMPLE_COMMANDS = [
 	"\\R = \\mathbb{R}$0",
 	"\\N = \\mathbb{N}$0",
 	"\\Z = \\mathbb{Z}$0",
 	"\\E = \\mathbb{E}[$1]$0",
 	"\\pd = \\frac{\\partial $1}{\\partial $2}$0",
+	"\\dv = " + DERIVATIVE,
 ].join("\n");
 
 export interface PrismTexSettings extends MatrixBindings, CatalogInput {

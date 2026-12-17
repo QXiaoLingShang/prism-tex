@@ -9,6 +9,7 @@ export function rulePreview(root: HTMLElement, s: SettingsMessages) {
 	const card = panel.createDiv("prismtex-rule-output");
 	const formula = card.createDiv("prismtex-rule-math");
 	const code = card.createEl("code");
+	const binding = panel.createDiv("prismtex-rule-binding");
 	const legend = panel.createDiv("prismtex-rule-legend");
 	legend.createEl("code", { text: "$1 → $2" });
 	legend.createSpan({ text: s.stopHint });
@@ -26,12 +27,13 @@ export function rulePreview(root: HTMLElement, s: SettingsMessages) {
 		}
 	}
 
-	function show(latex = "", insert = "") {
+	function show(latex = "", insert = "", empty = s.noMatch) {
 		code.hidden = !insert;
 		code.setText(insert);
-		if (last === latex && formula.hasChildNodes()) return;
+		if (latex && last === latex && formula.hasChildNodes()) return;
 		last = latex;
-		formula.setText(latex || s.noMatch);
+		formula.setText(latex || empty);
+		formula.toggleClass("is-empty", !latex);
 		if (!latex) return;
 		if (isMathJaxReady()) render(latex);
 		else void ensureMathJaxReady().then(ready => {
@@ -39,5 +41,5 @@ export function rulePreview(root: HTMLElement, s: SettingsMessages) {
 		});
 	}
 
-	return { query, show };
+	return { query, show, legend, binding };
 }

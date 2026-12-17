@@ -2,6 +2,8 @@ import { literalRule } from "../catalog/customRules";
 import type { SettingsMessages } from "../i18n/messages";
 import { parseSnippetTemplate } from "../math/snippetParser";
 import { convertZeroBased } from "../math/zeroBasedTemplate";
+import { ZERO_BASED_DERIVATIVE } from "./ruleGuide";
+import { DERIVATIVE } from "./settings";
 import { ruleMessage } from "./ruleMessage";
 
 export function templateBuilder(
@@ -10,13 +12,13 @@ export function templateBuilder(
 	const panel = root.createDiv("prismtex-template");
 	const fields = panel.createDiv("prismtex-template-fields");
 	const trigger = fields.createEl("label", { text: s.trigger });
-	const name = trigger.createEl("input", { type: "text", placeholder: "\\dv" });
+	const name = trigger.createEl("input", { type: "text", placeholder: "dv" });
 	const numbering = fields.createEl("label", { text: s.numbering });
 	const mode = numbering.createEl("select", { cls: "dropdown" });
 	mode.createEl("option", { value: "native", text: s.nativeNumbering });
 	mode.createEl("option", { value: "zero", text: s.zeroNumbering });
 	const body = panel.createEl("label", { text: s.templateBody }).createEl("textarea", {
-		attr: { placeholder: "\\frac{d $1}{d $2}$0" },
+		attr: { placeholder: DERIVATIVE },
 	});
 	body.spellcheck = name.spellcheck = false;
 	const actions = panel.createDiv("prismtex-template-actions");
@@ -37,6 +39,7 @@ export function templateBuilder(
 
 	let draft = read();
 	function refresh() {
+		body.placeholder = mode.value === "zero" ? ZERO_BASED_DERIVATIVE : DERIVATIVE;
 		draft = read();
 		add.disabled = !draft.rule;
 		onChange();
@@ -45,6 +48,7 @@ export function templateBuilder(
 	function finish(rule: string) {
 		name.value = body.value = "";
 		mode.value = "native";
+		body.placeholder = DERIVATIVE;
 		draft = read();
 		add.disabled = true;
 		append(rule);

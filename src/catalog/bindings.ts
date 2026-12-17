@@ -139,6 +139,7 @@ function buildIndex(source: CatalogSource, customEntries: readonly LatexEntry[],
 		has: (id: string) => definitions.has(id),
 		acceptsName: (key: string, bare: boolean) =>
 			shortcuts.has(key) || (!bare && definitions.has("custom:" + key)),
+		isDisabled: (key: string) => targets.get(key) === null,
 		shortcut: (key: string) => shortcuts.get(key),
 		shortcutsFor: (entry: LatexEntry): readonly string[] => reverse.get(entry.id) ?? [],
 		gridDefault,

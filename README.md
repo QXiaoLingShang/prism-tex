@@ -158,7 +158,7 @@ With the list open, disabling `Tab` confirmation leaves the key to the editor. D
 
 ## Custom snippets
 
-Open **Settings → PrismTeX → Edit rules**. Enter a rule directly or use **Add template** to preserve spaces and pipes. Select a line or type a command or short code in **Preview** to check the result before applying.
+Open **Settings → PrismTeX → Edit rules**. Under **Commands**, write a rule or choose **Add template** to enter the name and body separately. Select **?** for examples on each page.
 
 ```text
 \dv = \frac{d $1}{d $2}$0 | Derivative
@@ -166,7 +166,7 @@ Open **Settings → PrismTeX → Edit rules**. Enter a rule directly or use **Ad
 
 `$1` and `$2` mark Tab stops. `${1:\frac{a}{b}}` selects a default value. `$0` sets the exit position.
 
-Configure **Short codes** separately, one per line.
+Under **Short codes**, bind a short code to an existing command, one per line. Select a line to preview the result.
 
 | Rule | Effect |
 | --- | --- |

@@ -173,6 +173,10 @@ export class LatexCatalog {
 		return this.bindings.forMath(inline).resolve(query, scope);
 	}
 
+	isShortcutDisabled(key: string): boolean {
+		return this.bindings.forMath(false).isDisabled(key);
+	}
+
 	/** A rule test should never substitute a fuzzy menu suggestion for an invalid command. */
 	previewEntry(key: string): LatexEntry | undefined {
 		if (!key) return undefined;

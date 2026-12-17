@@ -4,9 +4,11 @@ import { keymap } from "@codemirror/view";
 import { LatexCatalog } from "../src/catalog/latexCatalog.ts";
 import { commandAtLine, literalRule } from "../src/catalog/customRules.ts";
 import { createEditorExtensions } from "../src/editor/extensions.ts";
-import { DEFAULT_SETTINGS, EXAMPLE_COMMANDS, readSettings } from "../src/settings/settings.ts";
+import { DEFAULT_SETTINGS, DERIVATIVE, EXAMPLE_COMMANDS, readSettings } from "../src/settings/settings.ts";
 import { initialCatalog, SettingsWriter } from "../src/settings/settingsWriter.ts";
 import { getMessages } from "../src/i18n/messages.ts";
+import { convertZeroBased } from "../src/math/zeroBasedTemplate.ts";
+import { ruleGuide, ZERO_BASED_DERIVATIVE } from "../src/settings/ruleGuide.ts";
 import { ruleMessage } from "../src/settings/ruleMessage.ts";
 import { testView } from "./editor.ts";
 
@@ -220,4 +222,27 @@ test("preview follows the enclosing rule across multiline assignments", () => {
 	].join("\n");
 	assert.deepEqual(Array.from({ length: 9 }, (_, i) => commandAtLine(raw, i + 1)),
 		["pair", "pair", "pair", "pair", undefined, "eq", "eq", "eq", "R"]);
+});
+
+test("help examples create a command, bind short codes and disable one without removing its target", () => {
+	for (const locale of ["en", "ja", "zh-CN", "zh-TW"] as const) {
+		const s = getMessages(locale).settings;
+		const commands = ruleGuide("commands", s).examples.map(([source]) => source).join("\n");
+		const shortcuts = ruleGuide("shortcuts", s).examples.map(([source]) => source).join("\n");
+		const catalog = new LatexCatalog(draft(commands, shortcuts));
+		assert.ok(catalog.valid);
+		assert.equal(catalog.previewEntry("qq")?.id, "frac");
+		assert.equal(catalog.previewEntry("dd")?.insert, DERIVATIVE);
+		assert.equal(catalog.previewEntry("\\dv")?.insert, DERIVATIVE);
+		assert.equal(catalog.previewEntry("ff"), undefined);
+		assert.ok(catalog.isShortcutDisabled("ff"));
+		assert.ok(!catalog.isShortcutDisabled("missing"));
+		assert.ok(catalog.previewEntry("\\frac"));
+		catalog.reload(draft());
+		assert.ok(!catalog.isShortcutDisabled("ff"));
+		assert.equal(catalog.previewEntry("ff")?.id, "frac");
+	}
+	assert.equal(new LatexCatalog(EXAMPLE_COMMANDS).previewEntry("\\dv")?.insert, DERIVATIVE);
+	const converted = convertZeroBased(ZERO_BASED_DERIVATIVE);
+	assert.equal("template" in converted && converted.template, DERIVATIVE);
 });

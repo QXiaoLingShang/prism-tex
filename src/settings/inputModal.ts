@@ -3,9 +3,10 @@ import { commandAtLine } from "../catalog/customRules";
 import { LatexCatalog } from "../catalog/latexCatalog";
 import type { CatalogInput } from "../catalog/types";
 import type { SettingsMessages } from "../i18n/messages";
+import { createRuleHelp, type RulePage } from "./ruleGuide";
 import { ruleMessage } from "./ruleMessage";
 import { rulePreview } from "./rulePreview";
-import { EXAMPLE_COMMANDS } from "./settings";
+import { DERIVATIVE, EXAMPLE_COMMANDS, type PrismTexSettings } from "./settings";
 import { templateBuilder } from "./templateBuilder";
 
 function ruleArea(root: HTMLElement, label: string, value: string, placeholder: string) {
@@ -28,7 +29,7 @@ function ruleArea(root: HTMLElement, label: string, value: string, placeholder: 
 export class InputModal extends Modal {
 	constructor(
 		app: App,
-		private readonly settings: CatalogInput,
+		private readonly settings: CatalogInput & Pick<PrismTexSettings, "enableQuickInput">,
 		private readonly labels: SettingsMessages,
 		private readonly save: (input: CatalogInput) => Promise<void>,
 	) {
@@ -51,11 +52,10 @@ export class InputModal extends Modal {
 		const commandsTab = tab(s.customCommandsName, "terminal");
 		const keysTab = tab(s.shortcutsName, "zap");
 		const add = tab(s.addTemplate, "plus");
-		const guide = left.createDiv("prismtex-rule-help");
-		const help = guide.createSpan();
-		const commands = ruleArea(left, s.customCommandsName, settings.customCommands, "\\dv = \\frac{d $1}{d $2}$0\n\\R = \\mathbb{R}");
+		const guide = createRuleHelp(left, s);
+		const commands = ruleArea(left, s.customCommandsName, settings.customCommands, "\\dv = " + DERIVATIVE + "\n\\R = \\mathbb{R}");
 		const shortcuts = ruleArea(left, s.shortcutsName, settings.customShortcuts, "qq = frac\nff = dfrac");
-		const examples = guide.createEl("button", { text: s.addExamples, cls: "prismtex-examples" });
+		const examples = guide.row.createEl("button", { text: s.addExamples, cls: "prismtex-examples" });
 		const builder = templateBuilder(left, s, () => refresh(), rule => {
 			const field = commands.field;
 			if (rule) {
@@ -63,7 +63,7 @@ export class InputModal extends Modal {
 				commands.refresh();
 				update();
 			}
-			select(false);
+			select("commands");
 			if (rule) {
 				field.scrollTop = field.scrollHeight;
 				field.scrollLeft = 0;
@@ -75,27 +75,36 @@ export class InputModal extends Modal {
 		const cancel = footer.createEl("button", { text: s.cancel });
 		const apply = footer.createEl("button", { cls: "mod-cta", text: s.applyInput });
 		let saving = false;
-		let draft: CatalogInput = settings;
+		let page: RulePage = "commands";
+		let draft: CatalogInput = { customCommands: commands.field.value, customShortcuts: shortcuts.field.value };
 		let catalog = new LatexCatalog(draft);
 
 		function showTarget() {
-			if (!builder.panel.hidden) {
-				preview.show(builder.draft.preview, builder.draft.template);
+			if (page === "template") {
+				preview.show(builder.draft.preview, builder.draft.template, s.emptyTemplate);
 				return;
 			}
-			const entry = catalog.previewEntry(preview.query.value.trim());
-			preview.show(entry?.preview, entry?.insert);
+			const key = preview.query.value.trim();
+			const entry = catalog.previewEntry(key);
+			const shortcut = page === "shortcuts" && !key.startsWith("\\");
+			preview.binding.hidden = !shortcut || (!entry && settings.enableQuickInput);
+			if (shortcut) {
+				preview.binding.setText(settings.enableQuickInput
+					? key + " + Tab → " + (entry?.label ?? "")
+					: s.quickInputOff);
+			}
+			preview.show(entry?.preview, entry?.insert, catalog.isShortcutDisabled(key) ? s.disabledShortcut : s.noMatch);
 		}
 
 		function refresh() {
-			const building = !builder.panel.hidden;
+			const building = page === "template";
 			const issue = catalog.issue;
 			const label = issue?.field === "commands" ? s.customCommandsName : s.shortcutsName;
 			const message = issue ? label + " #" + issue.line + " · " + ruleMessage(s, issue.code) : "";
 			status.setText(building ? builder.draft.message : message);
 			cancel.hidden = apply.hidden = preview.query.hidden = building;
 			footer.hidden = building && !builder.draft.message;
-			examples.hidden = commands.panel.hidden || !!commands.field.value.trim();
+			examples.hidden = page !== "commands" || !!commands.field.value.trim();
 			commands.field.disabled = shortcuts.field.disabled = add.disabled = examples.disabled = saving;
 			cancel.disabled = saving;
 			apply.disabled = saving || building || !catalog.valid;
@@ -103,30 +112,46 @@ export class InputModal extends Modal {
 		}
 
 		function followLine() {
-			const field = commands.panel.hidden ? shortcuts.field : commands.field;
-			const start = field.value.lastIndexOf("\n", field.selectionStart - 1) + 1;
-			const name = field === commands.field
-				? commandAtLine(field.value, field.value.slice(0, field.selectionStart).split("\n").length)
-				: /^[ \t]*([^#\s=]+)[ \t]*=/.exec(field.value.slice(start))?.[1];
-			if (name) preview.query.value = field === commands.field ? "\\" + name : name;
-			else if (!field.value.trim()) preview.query.value = "ff";
+			const field = page === "shortcuts" ? shortcuts.field : commands.field;
+			if (!field.value.trim()) {
+				preview.query.value = page === "commands" ? "\\frac" : "ff";
+				return;
+			}
+			const line = field.value.slice(0, field.selectionStart).split("\n").length;
+			if (catalog.issue?.field === page && catalog.issue.line === line) {
+				// Do not present an old built-in binding as the result of a broken override.
+				preview.query.value = "";
+			} else if (page === "commands") {
+				const name = commandAtLine(field.value, line);
+				preview.query.value = name ? "\\" + name : "";
+			} else {
+				const source = field.value.split("\n")[line - 1] ?? "";
+				preview.query.value = /^\s*([^#\s=]+)\s*=/.exec(source)?.[1] ?? "";
+			}
 		}
 
 		function update() {
 			draft = { customCommands: commands.field.value, customShortcuts: shortcuts.field.value };
 			catalog = new LatexCatalog(draft);
+			if (page !== "template") followLine();
 			refresh();
 		}
 
-		function select(keys: boolean, building = false) {
+		function select(next: RulePage) {
+			page = next;
+			const keys = page === "shortcuts";
+			const building = page === "template";
 			titleEl.setText(building ? s.addTemplate : s.ruleTitle);
 			builder.panel.hidden = !building;
-			tabs.hidden = guide.hidden = building;
+			tabs.hidden = building;
+			add.hidden = page !== "commands";
+			preview.legend.hidden = keys;
+			preview.binding.hidden = true;
 			commands.panel.hidden = keys || building;
 			shortcuts.panel.hidden = !keys || building;
 			commandsTab.setAttribute("aria-pressed", String(!keys));
 			keysTab.setAttribute("aria-pressed", String(keys));
-			help.setText(keys ? s.shortcutsDesc : s.customCommandsDesc);
+			guide.select(page);
 			if (building) builder.name.focus();
 			else {
 				(keys ? shortcuts : commands).field.focus();
@@ -135,21 +160,20 @@ export class InputModal extends Modal {
 			refresh();
 		}
 
-		commandsTab.addEventListener("click", () => select(false));
-		keysTab.addEventListener("click", () => select(true));
-		add.addEventListener("click", () => select(false, true));
+		commandsTab.addEventListener("click", () => select("commands"));
+		keysTab.addEventListener("click", () => select("shortcuts"));
+		add.addEventListener("click", () => select("template"));
 		examples.addEventListener("click", () => {
 			commands.field.value = EXAMPLE_COMMANDS;
 			const start = EXAMPLE_COMMANDS.lastIndexOf("\n") + 1;
 			commands.field.setSelectionRange(start, start);
 			commands.refresh();
-			followLine();
 			update();
 			commands.field.focus();
 		});
 		preview.query.addEventListener("input", showTarget);
 		for (const { field } of [commands, shortcuts]) {
-			field.addEventListener("input", () => { followLine(); update(); });
+			field.addEventListener("input", update);
 			const trackCursor = () => { followLine(); showTarget(); };
 			field.addEventListener("click", trackCursor);
 			field.addEventListener("keyup", event => {
@@ -167,7 +191,7 @@ export class InputModal extends Modal {
 				status.setText(s.saveFailed);
 			});
 		});
-		select(catalog.issue?.field === "shortcuts");
+		select(catalog.issue?.field === "shortcuts" ? "shortcuts" : "commands");
 	}
 
 	onClose(): void {
