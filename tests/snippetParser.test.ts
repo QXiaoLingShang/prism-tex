@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatSnippetDisplay, parseSnippetTemplate } from "../src/math/snippetParser.ts";
+import { parseSnippetTemplate } from "../src/math/snippetParser.ts";
 
 test("parses multi-placeholder fraction template in order", () => {
 	const parsed = parseSnippetTemplate("\\frac{$1}{$2}$0");
@@ -21,5 +21,5 @@ test("parses default placeholder values and preserves order", () => {
 });
 
 test("suggestion labels show placeholder defaults and omit the final cursor stop", () => {
-	assert.equal(formatSnippetDisplay("\\frac{${1:x}}{$2}$0"), "\\frac{[x]}{□}");
+	assert.equal(parseSnippetTemplate("\\frac{${1:x}}{$2}$0").display, "\\frac{[x]}{□}");
 });

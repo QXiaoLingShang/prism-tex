@@ -41,7 +41,7 @@ Offsets count UTF-16 code units. Ranges exclude the end position.
 
 1. [Editor events](../../src/editor/editing.ts) distinguish typing, selection changes, paste and undo. [Trigger rules](../../src/math/completionRules.ts) recognize commands, environments and short codes while protecting comments, partial environment names and dimensions.
 2. The [catalog](../../src/catalog/latexCatalog.ts) ranks candidates. The [completion session](../../src/editor/completion/suggestState.ts) tracks the replacement range, results and selection. Refreshing settings preserves a manual trigger.
-3. [Completion actions](../../src/editor/completion/completionActions.ts) select templates for suggestions and short codes. Built-in commands preserve existing arguments. Custom templates expand as written. Identical replacements only move the caret and close the list.
+3. [Completion actions](../../src/editor/completion/completionActions.ts) select templates for suggestions and short codes. Command signatures reuse existing arguments. Custom expressions keep their literal terms. If expansion has no effect, navigation or the host can handle Tab.
 4. The [snippet parser](../../src/math/snippetParser.ts) returns text and placeholder positions. [Insertion](../../src/editor/navigation/tabStops.ts) applies text, selection and placeholders in one `input.complete` transaction. A single undo restores the original input.
 
 ### Catalog and short codes
@@ -51,6 +51,14 @@ Offsets count UTF-16 code units. Ranges exclude the end position.
 [Bindings](../../src/catalog/bindings.ts) map short codes to definition IDs at load time. The detail pane reads the reverse mapping. Usage history can reorder suggestions, while bare `Tab` uses exact bindings or [grid dimensions](../../src/math/environments.ts). To add a short code, update `DEFAULT_SHORTCUTS` and its tests.
 
 The [legacy reader](../../src/catalog/customCommands.ts) keeps the one-rule-per-line format. A full label such as `\frac{}{}` replaces that entry and inherits its short codes. A name-only `\frac` adds a variant and takes over bare `frac`, leaving `ff` and `fr` bound to the built-in fraction. Defining `ff` hides that hint but keeps `fr`. The last valid duplicate wins. `catalog.issues` reports conflicts with line numbers without rewriting the setting.
+
+### Templates and insertion plans
+
+The [rule reader](../../src/catalog/customRules.ts) separates names, bodies and descriptions. Use a top-level ` | ` before a description. Multiline environments are grouped by their tags. A `"""` block preserves the body verbatim. Parsing normalizes line endings to LF without rewriting settings. A separate inline index is built only when display-only rules exist, so they cannot shadow inline commands.
+
+The [snippet parser](../../src/math/snippetParser.ts) produces the insertion text, ranges, display text and default preview together. Defaults support balanced TeX groups. `\$10` remains literal. A template supports up to 1,024 fields and one exit. Nested fields, choices, multiple exits and overlapping empty fields produce diagnostics and skip the rule. Repeated numbers are independent fields.
+
+The [insertion plan](../../src/math/completionPlan.ts) reuses parsed results per entry. The detail header, ghost text and acceptance use the same context. Curated math examples remain separate. Without `$0`, a top-level snippet can exit past trailing delimiters. A nested snippet resumes its parent. Reloading the catalog invalidates old menu targets.
 
 ## Navigation and matrices
 

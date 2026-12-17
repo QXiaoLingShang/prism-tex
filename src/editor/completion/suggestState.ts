@@ -1,3 +1,5 @@
+import { prepareCompletion } from "../../math/completionPlan";
+import type { LatexEntry } from "../../catalog/types";
 import { Facet, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import type { LatexCatalog, RankedLatexEntry } from "../../catalog/latexCatalog";
@@ -34,6 +36,7 @@ export type SuggestState = SuggestPreferences & (
 	| {
 		open: true;
 		math: MathContext;
+		catalogRevision: number;
 		manual: boolean;
 		trigger: CompletionTriggerMatch;
 		items: RankedLatexEntry[];
@@ -79,6 +82,7 @@ function computeSuggestState(
 		trigger.mode,
 		trigger.query,
 		settings.maxSuggestions,
+		mathCtx.type === "inline",
 	);
 	if (items.length === 0) {
 		return closedSuggest(prev.detailOverride);
@@ -98,6 +102,7 @@ function computeSuggestState(
 	return {
 		open: true,
 		math: mathCtx,
+		catalogRevision: cfg.catalog.revision,
 		manual,
 		trigger,
 		items,
@@ -170,4 +175,13 @@ export function detailCoversFormula(state: EditorState, math: MathContext): bool
 	return visible && menu.math.from === math.from &&
 		!state.sliceDoc(math.contentFrom, menu.trigger.replaceFrom).trim() &&
 		!state.sliceDoc(menu.trigger.replaceTo, math.contentTo).trim();
+}
+
+/** The sole adapter between document coordinates and template planning. */
+export function planAt(
+	state: EditorState, entry: LatexEntry, math: MathContext, trigger: CompletionTriggerMatch,
+) {
+	const end = trigger.replaceTo;
+	const suffix = state.sliceDoc(end, state.doc.lineAt(end).to);
+	return prepareCompletion(entry, math.type === "inline", suffix);
 }

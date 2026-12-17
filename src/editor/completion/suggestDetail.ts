@@ -2,9 +2,8 @@ import type { EditorView } from "@codemirror/view";
 import { setIcon } from "obsidian";
 import { getEntryDescription, getMessages, translateCategory } from "../../i18n/messages";
 import { gridExample } from "../../math/environments";
-import { formatSnippetDisplay } from "../../math/snippetParser";
 import { isMathJaxReady, renderCachedPreview } from "../../ui/mathRenderer";
-import { suggestConfigFacet, toggleDetailEffect, vscodeSuggestField } from "./suggestState";
+import { planAt, suggestConfigFacet, toggleDetailEffect, vscodeSuggestField } from "./suggestState";
 
 export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): void {
 	const state = view.state.field(vscodeSuggestField, false);
@@ -21,16 +20,19 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 		return;
 	}
 	const { entry } = ranked;
+	const inline = state.math.type === "inline";
+	const parsed = planAt(view.state, entry, state.math, state.trigger);
+	if (!parsed) return;
 
 	// VS Code SuggestDetailsWidget anatomy: header (.type + close) + scrollable docs
 	const headerEl = panel.createDiv({ cls: "prismtex-detail-header" });
 	headerEl.createSpan({
 		cls: "prismtex-detail-type",
-		text: formatSnippetDisplay(entry.insert.split("\n", 1)[0] ?? ""),
+		text: parsed.display.split("\n", 1)[0] ?? "",
 	});
 
 	if (cfg.getSettings().enableQuickInput) {
-		const shortcut = cfg.catalog.shortcutsFor(entry).join(" / ");
+		const shortcut = cfg.catalog.shortcutsFor(entry, inline).join(" / ");
 		const example = entry.grid && entry.category === "环境" ? gridExample(entry.grid) : "";
 		const hint = shortcut || (example && "↳ " + example);
 		if (hint) headerEl.createSpan({ cls: "prismtex-quick-hint", text: hint + " + Tab" });
@@ -54,7 +56,7 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 	const mathBox = docsEl.createDiv({ cls: "prismtex-detail-math" });
 	if (isMathJaxReady()) {
 		try {
-			mathBox.appendChild(renderCachedPreview(entry.preview, entry.mode === "env"));
+			mathBox.appendChild(renderCachedPreview(entry.preview, entry.blockOnly || entry.mode === "env"));
 		} catch {
 			mathBox.setText(entry.preview);
 		}

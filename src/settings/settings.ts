@@ -48,7 +48,7 @@ export const DEFAULT_SETTINGS: PrismTexSettings = {
 	enableTabStops: true,
 	maxSuggestions: 30,
 	customCommands: [
-		"# Custom snippets (one per line): \\trigger = template | description",
+		"# Custom snippets: \\trigger = template | description",
 		"# Use $1, $2 for Tab stops and $0 for final cursor position",
 		"\\R = \\mathbb{R}$0 | Real numbers",
 		"\\N = \\mathbb{N}$0 | Natural numbers",

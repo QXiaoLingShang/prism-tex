@@ -1,3 +1,4 @@
+import { parseSnippetTemplate } from "../src/math/snippetParser.ts";
 import { EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { DEFAULT_SETTINGS } from "../src/settings/settings.ts";
@@ -23,7 +24,7 @@ export function editor(doc = "", head = doc.length, suggesting = false, settings
 		view,
 		insert(template: string, replaceLength = 0) {
 			const { from, to } = view.state.selection.main;
-			applySnippetToView(view, from - replaceLength, to, template, true);
+			applySnippetToView(view, from - replaceLength, to, parseSnippetTemplate(template), true);
 		},
 		type(text: string) {
 			view.dispatch(view.state.replaceSelection(text));

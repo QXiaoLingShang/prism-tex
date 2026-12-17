@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Multiline custom snippets for display math, including pasted LaTeX environments and quoted blocks.
+
 ### Changed
 
 - Marked the plugin as desktop-only and updated the manifest description to “A VS Code-style LaTeX autocomplete plugin.”
@@ -14,6 +18,8 @@
 
 - Replacing a full command label now keeps its short codes. Unnamed snippet descriptions follow the interface language.
 - Matrix names and their abbreviations use the same default size. Tab no longer expands a partial dimension before the `*` separator.
+- Custom snippets preserve paired vertical bars, escaped dollar signs and TeX groups in placeholder defaults. Completion and hints now share one parser.
+- Function completion reuses existing arguments. No-op expansions release Tab, and top-level snippets can exit past trailing delimiters without `$0`.
 
 ## [0.4.4] - 2026-12-16
 

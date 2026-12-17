@@ -67,7 +67,7 @@
 			"maxSuggestionsDesc": "补全列表最多显示的条目数（5 - 50）。",
 			"headingCustom": "自定义命令与片段",
 			"customCommandsName": "自定义补全列表",
-			"customCommandsDesc": "每行一条「\\命令 = 模板 | 说明」。$1、$2 标记占位符，$0 指定结束位置。",
+			"customCommandsDesc": "格式为「\\命令 = 模板 | 说明」。$1、$2 为占位符，$0 为终点。块公式可粘贴完整环境，或用 \"\"\" 包围多行正文。",
 			"headingInput": "输入与导航",
 			"headingMatrix": "矩阵快捷键",
 			"enableMatrixShortcutsName": "启用矩阵编辑快捷键",

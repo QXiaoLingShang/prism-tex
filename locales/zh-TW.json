@@ -67,7 +67,7 @@
 			"maxSuggestionsDesc": "補全列表最多顯示的條目數（5 - 50）。",
 			"headingCustom": "自訂指令與片段",
 			"customCommandsName": "自訂補全列表",
-			"customCommandsDesc": "每行一條「\\命令 = 範本 | 說明」。$1、$2 標示預留位置，$0 指定結束位置。",
+			"customCommandsDesc": "格式為「\\命令 = 範本 | 說明」。$1、$2 為預留位置，$0 為終點。區塊公式可貼上完整環境，或用 \"\"\" 包住多行內容。",
 			"headingInput": "輸入與導覽",
 			"headingMatrix": "矩陣快捷鍵",
 			"enableMatrixShortcutsName": "啟用矩陣編輯快捷鍵",

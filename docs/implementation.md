@@ -41,7 +41,7 @@
 
 1. [编辑事件](../src/editor/editing.ts) 区分键入、选区移动、粘贴和撤销。[触发规则](../src/math/completionRules.ts) 识别命令、环境和短码，排除注释及环境名称或尺寸中间的误触发。
 2. [词库](../src/catalog/latexCatalog.ts) 匹配并排序候选。[补全会话](../src/editor/completion/suggestState.ts) 保存触发范围、候选列表和选中项。刷新设置时保留手动触发来源。
-3. [确认操作](../src/editor/completion/completionActions.ts) 为菜单和短码选择插入模板。内置命令保留已有参数，自定义模板按原定义展开。替换文本相同时只移动光标并关闭菜单。
+3. [确认操作](../src/editor/completion/completionActions.ts) 为菜单和短码选择插入模板。命令签名复用已有参数，含固定内容的个人模板按原文展开。无效果的短码把 Tab 交还给导航或宿主。
 4. [模板解析](../src/math/snippetParser.ts) 生成文本和占位符。[片段插入](../src/editor/navigation/tabStops.ts) 用一次 `input.complete` 事务提交文本、选区和占位符，撤销一次即可恢复原输入。
 
 ### 词库与短码
@@ -51,6 +51,14 @@
 [绑定表](../src/catalog/bindings.ts)在加载时建立短码与目标 ID 的映射，详情面板反查同一张表。菜单可按使用历史排序，裸词 `Tab` 只查询精确目标或[矩阵尺寸](../src/math/environments.ts)。添加短码只需更新 `DEFAULT_SHORTCUTS` 和对应测试。
 
 [旧配置读取](../src/catalog/customCommands.ts)保留单行格式。完整标签如 `\frac{}{}` 替换对应项并继承短码。只写 `\frac` 则保留内置分式，裸词 `frac` 使用个人定义，`ff` 和 `fr` 仍指向内置项。自定义 `ff` 时分式只提示 `fr`。同名重复定义沿用最后一条有效规则，`catalog.issues` 记录行号与冲突，不改写设置原文。
+
+### 模板与插入计划
+
+[规则读取](../src/catalog/customRules.ts)先分离命令名、正文和说明。单行规则用顶层的 ` | ` 分隔说明。完整的跨行环境按起止标签分组，`"""` 块保留原始正文。读取时统一使用 LF，不修改存储的配置。仅在存在块级规则时才单独生成行内词库，避免块级定义遮蔽行内命令。
+
+[模板解析](../src/math/snippetParser.ts)同时生成插入正文、占位符范围、显示文本和默认预览。默认值内支持成对的 TeX 花括号，`\$10` 保留为字面量。单个模板最多包含 1,024 个字段和一个终点。嵌套占位符、选择列表、重复终点和重合空字段会产生诊断，该条规则不生效。同编号字段独立编辑。
+
+[插入计划](../src/math/completionPlan.ts)按词条复用解析结果。详情标题、行内提示和确认操作使用同一上下文。专门编写的数学示例独立保留。省略 `$0` 时，顶层片段可跳过末尾定界符，子片段直接返回父级。配置重载后不能确认旧候选。
 
 ## 导航与矩阵
 

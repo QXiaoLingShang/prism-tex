@@ -67,7 +67,7 @@
 			"maxSuggestionsDesc": "一覧に表示する最大項目数（5 - 50）。",
 			"headingCustom": "カスタムコマンドとスニペット",
 			"customCommandsName": "カスタム補完リスト",
-			"customCommandsDesc": "1 行に 1 件ずつ「\\コマンド = テンプレート | 説明」を入力します。$1、$2 は移動先、$0 は終了位置です。",
+			"customCommandsDesc": "「\\コマンド = テンプレート | 説明」の形式で入力します。$1、$2 は移動先、$0 は終了位置です。別行立て数式では環境全体を貼り付けるか、複数行を \"\"\" で囲みます。",
 			"headingInput": "入力と移動",
 			"headingMatrix": "行列のショートカット",
 			"enableMatrixShortcutsName": "行列の編集キーを有効化",

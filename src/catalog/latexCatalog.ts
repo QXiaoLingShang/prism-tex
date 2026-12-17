@@ -72,6 +72,8 @@ const builtinSource: CatalogSource = { entries: BUILTIN_LATEX_ENTRIES, shortcuts
 
 export class LatexCatalog {
 	private bindings: ReturnType<typeof compileBindings>;
+
+	private generation = 0;
 	private usageCounts = new Map<string, number>();
 	private prefixMemory = new Map<string, string>();
 
@@ -81,6 +83,7 @@ export class LatexCatalog {
 
 	reload(customCommandsRaw: string): void {
 		this.bindings = compileBindings(this.source, customCommandsRaw);
+		this.generation++;
 		for (const id of this.usageCounts.keys()) {
 			if (!this.bindings.has(id)) this.usageCounts.delete(id);
 		}
@@ -89,12 +92,17 @@ export class LatexCatalog {
 		}
 	}
 
+	/** Menus opened before a reload cannot safely accept their old targets. */
+	get revision(): number {
+		return this.generation;
+	}
+
 	get issues() {
 		return this.bindings.issues;
 	}
 
-	shortcutsFor(entry: LatexEntry): readonly string[] {
-		return this.bindings.shortcutsFor(entry);
+	shortcutsFor(entry: LatexEntry, inline = false): readonly string[] {
+		return this.bindings.forMath(inline).shortcutsFor(entry);
 	}
 
 	private remember(prefix: string, id: string): void {
@@ -153,15 +161,15 @@ export class LatexCatalog {
 		return 0;
 	}
 
-	quickEntry(query: string): LatexEntry | undefined {
-		return this.bindings.resolve(query);
+	quickEntry(query: string, inline = false): LatexEntry | undefined {
+		return this.bindings.forMath(inline).resolve(query);
 	}
 
 	search(mode: CompletionMode, rawQuery: string, limit = 25): LatexEntry[] {
 		return this.searchWithMatches(mode, rawQuery, limit).map((r) => r.entry);
 	}
 
-	searchWithMatches(mode: CompletionMode, rawQuery: string, limit = 30): RankedLatexEntry[] {
+	searchWithMatches(mode: CompletionMode, rawQuery: string, limit = 30, inline = false): RankedLatexEntry[] {
 		const targetMode = mode === "env" ? "env" : "command";
 		const grid = gridCompletion(rawQuery, targetMode);
 		if (grid) {
@@ -170,8 +178,9 @@ export class LatexCatalog {
 		const q = rawQuery.trim().toLowerCase();
 		const results: Array<LatexSearchResult & { matchIndices: number[] }> = [];
 
-		const shortcut = this.bindings.shortcut(rawQuery);
-		for (const entry of this.bindings.entries) {
+		const bindings = this.bindings.forMath(inline);
+		const shortcut = bindings.shortcut(rawQuery);
+		for (const entry of bindings.entries) {
 			if (entry.mode !== targetMode) {
 				continue;
 			}
@@ -226,7 +235,7 @@ export class LatexCatalog {
 		const examples = gridSuggestions(rawQuery, targetMode);
 		if (examples.length) {
 			// Keep the familiar default template ahead of alternate sizes.
-			const target = this.bindings.gridDefault(rawQuery, targetMode);
+			const target = bindings.gridDefault(rawQuery, targetMode);
 			const base = results.find(({ entry }) => entry === target);
 			if (base) {
 				base.score = 490;

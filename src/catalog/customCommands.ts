@@ -1,15 +1,18 @@
+import { compiledSnippet, isCommandSignature } from "../math/completionPlan";
+import type { SnippetError } from "../math/snippetParser";
+import { customRules } from "./customRules";
 import { isQuickName } from "../math/completionRules";
 import { parseGridQuery, isGridPrefix } from "../math/environments";
 import type { LatexEntry } from "./types";
 
 export interface CommandIssue {
 	line: number;
-	code: "invalid" | "duplicate" | "reserved" | "menu-only";
+	code: SnippetError | "invalid" | "duplicate" | "reserved" | "menu-only";
 	previousLine?: number;
 }
 
 /**
- * Compatibility reader for the original one-rule-per-line setting. Only this
+ * Compatibility reader for the original single-line setting. Only this
  * reader needs to know that an exact signature used to replace a menu row.
  * Keep raw text (including comments) under the settings owner's control.
  */
@@ -19,17 +22,8 @@ export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] 
 	const lines = new Map<string, number>();
 	const issues: CommandIssue[] = [];
 
-	for (const [index, rawLine] of raw.split(/\r?\n/).entries()) {
-		const line = index + 1;
-		const rule = rawLine.trim();
-		if (!rule || rule.startsWith("#")) continue;
-		const equals = rule.indexOf("=");
-		const name = rule.slice(0, equals).trim().replace(/^\\/, "");
-		const rest = rule.slice(equals + 1).trim();
-		const pipe = rest.indexOf("|");
-		const insert = (pipe === -1 ? rest : rest.slice(0, pipe)).trim();
-		const description = pipe === -1 ? "" : rest.slice(pipe + 1).trim();
-		if (equals < 1 || !name || !insert) {
+	for (const { line, name, insert, description, blockOnly } of customRules(raw)) {
+		if (!name || !insert.trim()) {
 			issues.push({ line, code: "invalid" });
 			continue;
 		}
@@ -37,10 +31,6 @@ export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] 
 		const label = "\\" + name;
 		const original = signatures.get(label);
 		const id = original?.id ?? "custom:" + name;
-		const previousLine = lines.get(id);
-		if (previousLine) issues.push({ line, code: "duplicate", previousLine });
-		lines.set(id, line);
-
 		let quickName: string | false = original ? original.quickName ?? original.id : name;
 		if (parseGridQuery(name) || isGridPrefix(name)) {
 			issues.push({ line, code: "reserved" });
@@ -51,14 +41,23 @@ export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] 
 			quickName = false;
 		}
 
-		const preview = insert
-			.replace(/\$\{\d+:([^}]*)\}/g, "$1")
-			.replace(/\$(\d+)/g, (_, n) => n === "0" ? "" : "x");
-		entries.set(id, {
-			id, label, insert, preview: preview || label, description,
+		const entry: LatexEntry = {
+			id, label, insert, preview: "", description, blockOnly,
 			category: "自定义", mode: "command", priority: 105, quickName,
 			grid: original?.grid, aliases: original?.aliases,
-		});
+		};
+		const parsed = compiledSnippet(entry);
+		if (parsed.error) {
+			issues.push({ line, code: parsed.error });
+			continue;
+		}
+		entry.preview = parsed.preview || label;
+		entry.preserveArguments = isCommandSignature(parsed);
+
+		const previousLine = lines.get(id);
+		if (previousLine) issues.push({ line, code: "duplicate", previousLine });
+		lines.set(id, line);
+		entries.set(id, entry);
 	}
 	return { entries: Array.from(entries.values()), issues };
 }

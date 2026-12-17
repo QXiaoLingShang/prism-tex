@@ -1,8 +1,7 @@
 import { RangeSetBuilder } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
-import { completionTemplate, type CompletionTriggerMatch } from "../../math/completionRules";
-import { formatSnippetDisplay } from "../../math/snippetParser";
-import { vscodeSuggestField } from "./suggestState";
+import type { CompletionTriggerMatch } from "../../math/completionRules";
+import { planAt, vscodeSuggestField } from "./suggestState";
 
 class GhostTextWidget extends WidgetType {
 	constructor(private readonly suffix: string) {
@@ -36,19 +35,17 @@ export const ghostText = EditorView.decorations.compute([vscodeSuggestField], (s
 	if (typedLen <= 0 || (mode === "command" && typedLen > query.length + 1)) {
 		return Decoration.none;
 	}
-	const suffix = state.sliceDoc(replaceTo, state.doc.lineAt(replaceTo).to);
-	const template = completionTemplate(ranked.entry, suggestState.math.type === "inline", suffix);
-	return buildGhostDecoration(template, suggestState.trigger);
+	const parsed = planAt(state, ranked.entry, suggestState.math, suggestState.trigger);
+	return parsed ? buildGhostDecoration(parsed.display, suggestState.trigger) : Decoration.none;
 });
 
 function buildGhostDecoration(
-	template: string,
+	rawPreview: string,
 	trigger: CompletionTriggerMatch,
 ): DecorationSet {
-	if (template.includes("\n") || trigger.mode === "env") {
+	if (rawPreview.includes("\n") || trigger.mode === "env") {
 		return Decoration.none;
 	}
-	const rawPreview = formatSnippetDisplay(template);
 	const typedQuery = trigger.mode === "command" ? "\\" + trigger.query : trigger.query;
 
 	if (!typedQuery || !rawPreview.toLowerCase().startsWith(typedQuery.toLowerCase())) {

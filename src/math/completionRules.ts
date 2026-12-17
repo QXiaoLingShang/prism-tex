@@ -1,6 +1,5 @@
-import type { LatexEntry } from "../catalog/types";
 import { isEscaped } from "./mathParser";
-import { gridName, insertionTemplate, isGridPrefix, parseGridQuery } from "./environments";
+import { gridName, isGridPrefix, parseGridQuery } from "./environments";
 
 export type CompletionMode = "command" | "env" | "bare";
 
@@ -177,12 +176,4 @@ function environmentBalance(text: string): number {
 		if (match[1] === "end") depth--;
 	}
 	return depth;
-}
-
-/** Both menu acceptance and exact shortcodes preserve existing arguments. */
-export function completionTemplate(entry: LatexEntry, inline: boolean, suffix: string): string {
-	const template = insertionTemplate(entry, inline);
-	if (!/^[ \t]*[{[_^]/.test(suffix) || entry.category === "自定义") return template;
-	const name = /^\\[A-Za-z]+(?=[{[_^])/.exec(template)?.[0];
-	return name && name !== "\\begin" ? name : template;
 }

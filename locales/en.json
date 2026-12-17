@@ -67,7 +67,7 @@
 			"maxSuggestionsDesc": "Maximum number of items shown in the IntelliSense list (5 - 50).",
 			"headingCustom": "Custom commands & snippets",
 			"customCommandsName": "Custom snippets list",
-			"customCommandsDesc": "One rule per line. Use \\name = template | description, $1 and $2 for placeholders, and $0 to exit.",
+			"customCommandsDesc": "Use \\name = template | description. $1 and $2 are Tab stops. $0 marks the exit. For display math, paste an environment or enclose multiple lines in \"\"\".",
 			"headingInput": "Input and navigation",
 			"headingMatrix": "Matrix shortcuts",
 			"enableMatrixShortcutsName": "Enable matrix editing shortcuts",

@@ -1,28 +1,35 @@
 import { Prec, type Extension } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
 import type { LatexEntry } from "../../catalog/types";
-import { completionTemplate, matchBareToken, type CompletionTriggerMatch } from "../../math/completionRules";
+import { matchBareToken, type CompletionTriggerMatch } from "../../math/completionRules";
 import type { MathContext } from "../../math/mathParser";
 import { formulaText, mathAt } from "../mathIndex";
 import {
-	dismissSuggestEffect, isVscodeSuggestOpen, manualTriggerSuggestEffect, selectIndexEffect,
+	dismissSuggestEffect, isVscodeSuggestOpen, manualTriggerSuggestEffect, planAt, selectIndexEffect,
 	suggestConfigFacet, toggleDetailEffect, vscodeSuggestField,
 } from "./suggestState";
 import { applySnippetToView } from "../navigation/tabStops";
 
 function insertCompletion(
 	view: EditorView, entry: LatexEntry, math: MathContext, trigger: CompletionTriggerMatch,
-): void {
+): boolean {
 	const { state } = view;
 	const { replaceFrom: from, replaceTo: to } = trigger;
-	const suffix = state.sliceDoc(to, state.doc.lineAt(to).to);
-	const template = completionTemplate(entry, math.type === "inline", suffix);
-	if (template === state.sliceDoc(from, to)) {
+	const parsed = planAt(state, entry, math, trigger);
+	if (!parsed) return false;
+	const first = parsed.stops[0];
+	const sameText = parsed.text === state.sliceDoc(from, to);
+	const sameCaret = !first || (first.from === parsed.text.length && first.to === first.from);
+	if (sameText && sameCaret) {
+		// Confirming a menu can still dismiss it or move past a manual replacement.
+		// A bare Tab with no effect must be available to navigation or the host.
+		if (!isVscodeSuggestOpen(state)) return false;
 		view.dispatch({ selection: { anchor: to }, effects: dismissSuggestEffect.of(to) });
-		return;
+		return true;
 	}
 	const settings = state.facet(suggestConfigFacet).getSettings();
-	applySnippetToView(view, from, to, template, settings.enableTabStops);
+	applySnippetToView(view, from, to, parsed, settings.enableTabStops);
+	return true;
 }
 
 export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
@@ -32,8 +39,12 @@ export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
 	if (!ranked) return false;
 
 	const { catalog } = view.state.facet(suggestConfigFacet);
+	if (menu.catalogRevision !== catalog.revision) {
+		view.dispatch({ effects: dismissSuggestEffect.of(view.state.selection.main.head) });
+		return false;
+	}
+	if (!insertCompletion(view, ranked.entry, menu.math, menu.trigger)) return false;
 	catalog.recordUsage(ranked.entry.id, menu.trigger.mode, menu.trigger.query);
-	insertCompletion(view, ranked.entry, menu.math, menu.trigger);
 	view.focus();
 	return true;
 }
@@ -52,10 +63,9 @@ function expandQuickInput(view: EditorView): boolean {
 	const offset = math.contentFrom;
 	const token = matchBareToken(formulaText(state, math), head - offset);
 	if (!token) return false;
-	const entry = cfg.catalog.quickEntry(token.query);
+	const entry = cfg.catalog.quickEntry(token.query, math.type === "inline");
 	if (!entry) return false;
-	insertCompletion(view, entry, math, { ...token, replaceFrom: offset + token.replaceFrom, replaceTo: head });
-	return true;
+	return insertCompletion(view, entry, math, { ...token, replaceFrom: offset + token.replaceFrom, replaceTo: head });
 }
 
 function moveSuggestSelection(view: EditorView, delta: number): boolean {

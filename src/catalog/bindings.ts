@@ -17,6 +17,18 @@ export const DEFAULT_SHORTCUTS: CatalogSource["shortcuts"] = [
 /** Resolve by stable identity once. Menu order and usage never participate in expansion. */
 export function compileBindings(source: CatalogSource, customCommands = "") {
 	const custom = readCustomCommands(customCommands, source.entries);
+	const display = buildIndex(source, custom.entries);
+	const inline = custom.entries.some(entry => entry.blockOnly)
+		? buildIndex(source, custom.entries.filter(entry => !entry.blockOnly))
+		: display;
+	return {
+		issues: custom.issues,
+		has: (id: string) => display.has(id) || inline.has(id),
+		forMath: (isInline: boolean) => isInline ? inline : display,
+	};
+}
+
+function buildIndex(source: CatalogSource, customEntries: readonly LatexEntry[]) {
 	const definitions = new Map<string, LatexEntry>();
 	const direct = new Map<string, LatexEntry>();
 	const shortcuts = new Map<string, LatexEntry>();
@@ -34,8 +46,8 @@ export function compileBindings(source: CatalogSource, customCommands = "") {
 
 	for (const entry of source.entries) register(entry, false);
 	// A legacy name-only variant wins over the default signature, regardless of line order.
-	for (const entry of custom.entries) if (definitions.has(entry.id)) register(entry, true);
-	for (const entry of custom.entries) if (!definitions.has(entry.id)) register(entry, true);
+	for (const entry of customEntries) if (definitions.has(entry.id)) register(entry, true);
+	for (const entry of customEntries) if (!definitions.has(entry.id)) register(entry, true);
 
 	const grids = new Map<string, LatexEntry>();
 	for (const entry of definitions.values()) {
@@ -56,7 +68,7 @@ export function compileBindings(source: CatalogSource, customCommands = "") {
 		const exact = direct.get(key);
 		if (exact) {
 			// A user's exact spelling takes precedence over a built-in short code.
-			if (!custom.entries.includes(exact)) throw new Error("Duplicate command: " + key);
+			if (!customEntries.includes(exact)) throw new Error("Duplicate command: " + key);
 			continue;
 		}
 		shortcuts.set(key, target);
@@ -73,7 +85,6 @@ export function compileBindings(source: CatalogSource, customCommands = "") {
 
 	return {
 		entries: Array.from(definitions.values()),
-		issues: custom.issues,
 		has: (id: string) => definitions.has(id),
 		shortcut: (key: string) => shortcuts.get(key),
 		shortcutsFor: (entry: LatexEntry): readonly string[] => reverse.get(entry.id) ?? [],

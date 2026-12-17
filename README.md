@@ -156,13 +156,32 @@ While the suggestion list is open, it takes priority. You can toggle `Tab` and `
 
 ## Custom snippets
 
-Add one entry per line in **Settings → PrismTeX → Custom commands & snippets**.
+Add rules in **Settings → PrismTeX → Custom commands & snippets**.
 
 ```text
 \dv = \frac{d $1}{d $2}$0 | Derivative
 ```
 
-`$1` and `$2` mark Tab stops. `$0` sets the final cursor position.
+`$1` and `$2` mark Tab stops. `${1:\frac{a}{b}}` selects a default value. `$0` sets the exit position.
+
+<details>
+<summary>Multiline snippets for display math</summary>
+
+Paste a complete environment, or put `"""` on the opening and closing lines to preserve a custom body verbatim. These rules only expand inside `$$…$$`.
+
+```text
+\steps = \begin{aligned}
+  $1 &= $2 \\
+  $3 &= $4
+\end{aligned}$0
+
+\pair = """
+P($1 | $2)
+= \frac{$3}{$4}$0
+"""
+```
+
+</details>
 
 <details>
 <summary>Expand a custom derivative snippet</summary>
