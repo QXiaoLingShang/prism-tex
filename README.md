@@ -158,7 +158,7 @@ With the list open, disabling `Tab` confirmation leaves the key to the editor. D
 
 ## Custom snippets
 
-Open **Settings → PrismTeX → Edit rules**. Under **Commands**, write a rule or choose **Add template** to enter the name and body separately. Select **?** for examples on each page.
+Open **Settings → PrismTeX → Edit rules**. Under **Commands**, write a rule or choose **Add template** to enter the name and body separately. Hover over **?** or focus it with Tab to see examples.
 
 ```text
 \dv = \frac{d $1}{d $2}$0 | Derivative

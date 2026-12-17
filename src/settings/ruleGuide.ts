@@ -36,23 +36,28 @@ export function ruleGuide(page: RulePage, s: SettingsMessages): {
 	}
 }
 
+let nextGuideId = 0;
+
 export function createRuleHelp(root: HTMLElement, s: SettingsMessages) {
 	const row = root.createDiv("prismtex-rule-help");
 	const caption = row.createSpan();
-	const toggle = row.createEl("button", {
+	const tip = row.createDiv("prismtex-rule-tip");
+	const id = "prismtex-rule-guide-" + ++nextGuideId;
+	const trigger = tip.createEl("button", {
 		cls: "prismtex-help-toggle", text: "?",
-		attr: { "aria-label": s.ruleHelp, title: s.ruleHelp, type: "button" },
+		attr: { "aria-label": s.ruleHelp, "aria-describedby": id, type: "button" },
 	});
-	const panel = root.createDiv("prismtex-rule-guide");
-	function expand(open: boolean) {
-		toggle.setAttribute("aria-expanded", String(open));
-		panel.hidden = !open;
+	const panel = tip.createDiv({ cls: "prismtex-rule-guide", attr: { id, role: "tooltip" } });
+	function dismiss(): boolean {
+		if (!panel.getClientRects().length) return false;
+		tip.addClass("is-dismissed");
+		return true;
 	}
-	toggle.addEventListener("click", () => expand(panel.hidden));
+	tip.addEventListener("mouseenter", () => tip.removeClass("is-dismissed"));
+	trigger.addEventListener("focus", () => tip.removeClass("is-dismissed"));
 
 	function select(page: RulePage) {
 		const guide = ruleGuide(page, s);
-		expand(false);
 		caption.setText(guide.caption);
 		panel.empty();
 		panel.createDiv({ text: guide.intro });
@@ -63,5 +68,5 @@ export function createRuleHelp(root: HTMLElement, s: SettingsMessages) {
 		}
 		if (guide.note) panel.createDiv({ text: guide.note });
 	}
-	return { row, select };
+	return { row, select, dismiss };
 }

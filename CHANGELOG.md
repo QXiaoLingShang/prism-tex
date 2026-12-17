@@ -7,7 +7,7 @@
 ### Added
 
 - Multiline custom snippets for display math, including pasted LaTeX environments and quoted blocks.
-- A rule editor with contextual examples, live previews and single-line errors. The Short codes tab shows the command each code expands to or whether it is disabled.
+- A rule editor with live previews and single-line errors. Hover or focus the help icon to see examples without resizing the editor. The Short codes tab shows the command each code expands to or whether it is disabled.
 - 17 commands for named operators, boxed expressions, math fonts, trigonometric and hyperbolic functions, limits and spacing.
 - An optional converter for templates numbered from $0, with a preview and diagnostics for unsupported fields.
 

@@ -1,4 +1,4 @@
-import { Modal, setIcon, type App } from "obsidian";
+import { Modal, Scope, setIcon, type App } from "obsidian";
 import { commandAtLine } from "../catalog/customRules";
 import { LatexCatalog } from "../catalog/latexCatalog";
 import type { CatalogInput } from "../catalog/types";
@@ -27,6 +27,8 @@ function ruleArea(root: HTMLElement, label: string, value: string, placeholder: 
 }
 
 export class InputModal extends Modal {
+	private dismissHelp?: () => boolean;
+
 	constructor(
 		app: App,
 		private readonly settings: CatalogInput & Pick<PrismTexSettings, "enableQuickInput">,
@@ -34,6 +36,12 @@ export class InputModal extends Modal {
 		private readonly save: (input: CatalogInput) => Promise<void>,
 	) {
 		super(app);
+		// Dismiss visible help before the modal handles Escape.
+		this.scope = new Scope(this.scope);
+		this.scope.register([], "Escape", event => {
+			if (!event.isComposing && !event.repeat && !this.dismissHelp?.()) this.close();
+			return false;
+		});
 	}
 
 	onOpen(): void {
@@ -53,6 +61,7 @@ export class InputModal extends Modal {
 		const keysTab = tab(s.shortcutsName, "zap");
 		const add = tab(s.addTemplate, "plus");
 		const guide = createRuleHelp(left, s);
+		this.dismissHelp = guide.dismiss;
 		const commands = ruleArea(left, s.customCommandsName, settings.customCommands, "\\dv = " + DERIVATIVE + "\n\\R = \\mathbb{R}");
 		const shortcuts = ruleArea(left, s.shortcutsName, settings.customShortcuts, "qq = frac\nff = dfrac");
 		const examples = guide.row.createEl("button", { text: s.addExamples, cls: "prismtex-examples" });
@@ -195,6 +204,7 @@ export class InputModal extends Modal {
 	}
 
 	onClose(): void {
+		this.dismissHelp = undefined;
 		this.contentEl.empty();
 	}
 }
