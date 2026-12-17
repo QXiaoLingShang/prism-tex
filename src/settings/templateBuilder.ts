@@ -1,60 +1,62 @@
 import { literalRule } from "../catalog/customRules";
 import type { SettingsMessages } from "../i18n/messages";
-import { convertZeroBased } from "../math/zeroBasedTemplate";
 import { parseSnippetTemplate } from "../math/snippetParser";
+import { convertZeroBased } from "../math/zeroBasedTemplate";
+import { ruleMessage } from "./ruleMessage";
 
 export function templateBuilder(
-	root: HTMLElement, s: SettingsMessages, commands: HTMLTextAreaElement, updateStatus: () => void, update: () => void,
+	root: HTMLElement, s: SettingsMessages, onChange: () => void, append: (rule: string) => void,
 ) {
-	const panel = root.createEl("details");
-	panel.createEl("summary", { text: s.addTemplate });
-	const name = panel.createEl("input", { attr: { placeholder: s.trigger, "aria-label": s.trigger } });
-	const mode = panel.createEl("select", { attr: { "aria-label": s.numbering } });
+	const panel = root.createDiv("prismtex-template");
+	const fields = panel.createDiv("prismtex-template-fields");
+	const trigger = fields.createEl("label", { text: s.trigger });
+	const name = trigger.createEl("input", { type: "text", placeholder: "\\dv" });
+	const numbering = fields.createEl("label", { text: s.numbering });
+	const mode = numbering.createEl("select", { cls: "dropdown" });
 	mode.createEl("option", { value: "native", text: s.nativeNumbering });
 	mode.createEl("option", { value: "zero", text: s.zeroNumbering });
-	const body = panel.createEl("textarea", { cls: "prismtex-custom-textarea",
-		attr: { placeholder: s.templateBody, "aria-label": s.templateBody } });
-	body.rows = 3;
-	body.spellcheck = false;
-	const preview = panel.createEl("pre", { cls: "prismtex-template-preview" });
-	const add = panel.createEl("button", { text: s.addTemplate });
-	let message = "";
-	let rule: string | null = null;
+	const body = panel.createEl("label", { text: s.templateBody }).createEl("textarea", {
+		attr: { placeholder: "\\frac{d $1}{d $2}$0" },
+	});
+	body.spellcheck = name.spellcheck = false;
+	const actions = panel.createDiv("prismtex-template-actions");
+	const cancel = actions.createEl("button", { text: s.cancel });
+	const add = actions.createEl("button", { text: s.addTemplate, cls: "mod-cta" });
 
-	function refresh() {
+	function read() {
 		const value = body.value;
 		const converted = mode.value === "zero" ? convertZeroBased(value)
 			: { template: value, parsed: parseSnippetTemplate(value) };
-		const issue = "error" in converted ? converted.error : converted.parsed.error;
-		rule = !issue && "template" in converted ? literalRule(name.value, converted.template) : null;
-		add.disabled = !rule;
-		preview.hidden = !value || !!issue;
-		preview.setText("template" in converted && !issue
-			? converted.template + "\n→ " + converted.parsed.display : "");
-		if (issue) message = s.inputPlaceholder;
-		else if (name.value && value && !rule) message = s.inputInvalid;
-		else message = name.value || value ? s.pendingTemplate : "";
+		if ("error" in converted) return { message: ruleMessage(s, converted.error) };
+		const { parsed, template } = converted;
+		if (parsed.error) return { message: ruleMessage(s, parsed.error) };
+		const rule = literalRule(name.value, template);
+		const message = name.value && value && !rule ? s.inputInvalid : "";
+		return { rule, message, template, preview: parsed.preview };
 	}
 
-	function changed() {
-		refresh();
-		updateStatus();
+	let draft = read();
+	function refresh() {
+		draft = read();
+		add.disabled = !draft.rule;
+		onChange();
 	}
 
-	name.addEventListener("input", changed);
-	body.addEventListener("input", changed);
-	mode.addEventListener("change", changed);
-	add.addEventListener("click", () => {
-		if (!rule) return;
-		const prefix = commands.value && !commands.value.endsWith("\n") ? "\n" : "";
-		commands.value += prefix + rule;
+	function finish(rule: string) {
 		name.value = body.value = "";
 		mode.value = "native";
-		panel.open = false;
-		refresh();
-		update();
-		commands.scrollTop = commands.scrollHeight;
+		draft = read();
+		add.disabled = true;
+		append(rule);
+	}
+
+	add.disabled = true;
+	name.addEventListener("input", refresh);
+	body.addEventListener("input", refresh);
+	mode.addEventListener("change", refresh);
+	cancel.addEventListener("click", () => finish(""));
+	add.addEventListener("click", () => {
+		if (draft.rule) finish(draft.rule);
 	});
-	refresh();
-	return { panel, get message() { return message; } };
+	return { panel, name, get draft() { return draft; } };
 }

@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { keymap } from "@codemirror/view";
 import { LatexCatalog } from "../src/catalog/latexCatalog.ts";
-import { literalRule } from "../src/catalog/customRules.ts";
+import { commandAtLine, literalRule } from "../src/catalog/customRules.ts";
 import { createEditorExtensions } from "../src/editor/extensions.ts";
 import { DEFAULT_SETTINGS, EXAMPLE_COMMANDS, readSettings } from "../src/settings/settings.ts";
 import { initialCatalog, SettingsWriter } from "../src/settings/settingsWriter.ts";
+import { getMessages } from "../src/i18n/messages.ts";
+import { ruleMessage } from "../src/settings/ruleMessage.ts";
 import { testView } from "./editor.ts";
 
 function draft(commands = "", keys = "") {
@@ -180,4 +182,42 @@ test("reverting a pending toggle is a real write even when it matches the last c
 	await Promise.all([writer.save({ enableTabStops: false }), writer.save({ enableTabStops: true })]);
 	assert.deepEqual(values, [false, true]);
 	assert.ok(settings.enableTabStops);
+});
+
+test("the first invalid rule reports its line and one localized field error", () => {
+	for (const [body, code] of [
+		["${1|a,b|}", "choice-placeholder"], ["${name}", "unsupported-variable"],
+		["${1:$2}", "nested-placeholder"], ["$0+$0", "multiple-exits"],
+		["$1$2", "overlapping-stops"], ["${1:x", "invalid-placeholder"],
+	] as const) {
+		const catalog = new LatexCatalog(draft("# Example\n\\dv = " + body + "\ninvalid"));
+		assert.deepEqual(catalog.issue, { field: "commands", line: 2, code });
+		for (const locale of ["en", "ja", "zh-CN", "zh-TW"] as const) {
+			const s = getMessages(locale).settings;
+			assert.match(ruleMessage(s, code), /^[^\n]+$/);
+			if (code !== "invalid-placeholder") assert.notEqual(ruleMessage(s, code), s.inputPlaceholder);
+			assert.notEqual(ruleMessage(s, "repeated-index"), s.inputPlaceholder);
+		}
+	}
+	assert.ok(new LatexCatalog(draft("\\dv = \\${name} + $1 + $1")).valid);
+});
+
+test("rule previews distinguish exact labels, variants, short codes and missing commands", () => {
+	const catalog = new LatexCatalog(draft("\\frac = F\n\\dv = ${name}", "qq = frac\nff = -"));
+	assert.equal(catalog.previewEntry("\\dv"), undefined);
+	assert.equal(catalog.previewEntry("\\"), undefined);
+	assert.equal(catalog.previewEntry("ff"), undefined);
+	assert.equal(catalog.previewEntry("\\frac")?.insert, "F");
+	assert.equal(catalog.previewEntry("\\frac{}{}")?.id, "frac");
+	assert.equal(catalog.previewEntry("qq")?.id, "frac");
+	assert.equal(new LatexCatalog().previewEntry("\\frac")?.id, "frac");
+});
+
+test("preview follows the enclosing rule across multiline assignments", () => {
+	const raw = [
+		'\\pair = """', "a = b", "c = d", '"""', "# separator",
+		"\\eq = \\begin{aligned}", "\\alpha = 2", "\\end{aligned}", "\\R = R",
+	].join("\n");
+	assert.deepEqual(Array.from({ length: 9 }, (_, i) => commandAtLine(raw, i + 1)),
+		["pair", "pair", "pair", "pair", undefined, "eq", "eq", "eq", "R"]);
 });

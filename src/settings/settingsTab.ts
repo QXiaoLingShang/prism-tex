@@ -86,8 +86,8 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			} else {
 				this.renderSettings();
 			}
-		}
-		if (key === "enableMatrixShortcuts" || key === "enableTabStops") {
+		} else if (key === "enableMatrixShortcuts" || key === "enableTabStops" || key === "enableInlinePreview"
+			|| key === "previewBlockMath" || key === "enableAutocomplete") {
 			if (requireApiVersion("1.13.0")) this.refreshDomState();
 			else this.renderSettings();
 		}
@@ -103,7 +103,7 @@ export class PrismTexSettingTab extends PluginSettingTab {
 		return buildSettingGroups(messages, settings, (setting, key) => {
 			renderMatrixKey(setting, key, settings, messages, value => this.plugin.updateSetting(key, value));
 		}, setting => {
-			setting.setDesc(messages.customCommandsDesc).addButton(button => button
+			setting.setDesc(messages.rulesDesc).addButton(button => button
 				.setButtonText(messages.editInput)
 				.onClick(() => new InputModal(this.app, settings, messages, input => this.plugin.updateInput(input)).open()));
 		});

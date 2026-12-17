@@ -1,9 +1,29 @@
-import { Modal, Setting, type App } from "obsidian";
+import { Modal, setIcon, type App } from "obsidian";
+import { commandAtLine } from "../catalog/customRules";
 import { LatexCatalog } from "../catalog/latexCatalog";
 import type { CatalogInput } from "../catalog/types";
 import type { SettingsMessages } from "../i18n/messages";
+import { ruleMessage } from "./ruleMessage";
+import { rulePreview } from "./rulePreview";
 import { EXAMPLE_COMMANDS } from "./settings";
 import { templateBuilder } from "./templateBuilder";
+
+function ruleArea(root: HTMLElement, label: string, value: string, placeholder: string) {
+	const panel = root.createDiv("prismtex-rule-area");
+	const lines = panel.createDiv({ cls: "prismtex-rule-lines", attr: { "aria-hidden": "true" } });
+	const field = panel.createEl("textarea", { attr: { placeholder, "aria-label": label, wrap: "off" } });
+	field.spellcheck = false;
+	field.value = value;
+	const refresh = () => {
+		const count = field.value.split("\n").length;
+		lines.setText(Array.from({ length: count }, (_, i) => i + 1).join("\n"));
+		lines.scrollTop = field.scrollTop;
+	};
+	field.addEventListener("scroll", () => { lines.scrollTop = field.scrollTop; });
+	field.addEventListener("input", refresh);
+	refresh();
+	return { panel, field, refresh };
+}
 
 export class InputModal extends Modal {
 	constructor(
@@ -16,81 +36,138 @@ export class InputModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl: root, labels: s, settings } = this;
+		const { contentEl: root, titleEl, labels: s, settings } = this;
+		this.modalEl.addClass("prismtex-rules-modal");
 		root.addClass("prismtex-input-editor");
-		root.createEl("h2", { text: s.headingCustom });
-		const commands = this.area(s.customCommandsName, s.customCommandsDesc, settings.customCommands, 7);
-		const examples = root.createEl("button", { text: s.addExamples });
-		const builder = templateBuilder(root, s, commands, () => updateStatus(), () => update());
-		const keys = this.area(s.shortcutsName, s.shortcutsDesc, settings.customShortcuts, 3);
-
-		const preview = root.createDiv({ cls: "prismtex-input-preview" });
-		const query = preview.createEl("input", { attr: { placeholder: s.tryInput, "aria-label": s.tryInput } });
-		const result = preview.createEl("code");
-		const status = root.createDiv({ cls: "prismtex-input-error", attr: { "aria-live": "polite" } });
-		const apply = new Setting(root).controlEl.createEl("button", { cls: "mod-cta", text: s.applyInput });
-		const messages = {
-			invalid: s.inputInvalid, conflict: s.inputConflict, unknown: s.inputUnknown, placeholder: s.inputPlaceholder,
+		const layout = root.createDiv("prismtex-rule-layout");
+		const left = layout.createDiv("prismtex-rule-main");
+		const tabs = left.createDiv("prismtex-rule-tabs");
+		const tab = (label: string, icon: string) => {
+			const button = tabs.createEl("button");
+			setIcon(button.createSpan(), icon);
+			button.createSpan({ text: label });
+			return button;
 		};
+		const commandsTab = tab(s.customCommandsName, "terminal");
+		const keysTab = tab(s.shortcutsName, "zap");
+		const add = tab(s.addTemplate, "plus");
+		const guide = left.createDiv("prismtex-rule-help");
+		const help = guide.createSpan();
+		const commands = ruleArea(left, s.customCommandsName, settings.customCommands, "\\dv = \\frac{d $1}{d $2}$0\n\\R = \\mathbb{R}");
+		const shortcuts = ruleArea(left, s.shortcutsName, settings.customShortcuts, "qq = frac\nff = dfrac");
+		const examples = guide.createEl("button", { text: s.addExamples, cls: "prismtex-examples" });
+		const builder = templateBuilder(left, s, () => refresh(), rule => {
+			const field = commands.field;
+			if (rule) {
+				field.value += (field.value && !field.value.endsWith("\n") ? "\n" : "") + rule;
+				commands.refresh();
+				update();
+			}
+			select(false);
+			if (rule) {
+				field.scrollTop = field.scrollHeight;
+				field.scrollLeft = 0;
+			}
+		});
+		const preview = rulePreview(layout, s);
+		const footer = root.createDiv("prismtex-rule-footer");
+		const status = footer.createDiv({ cls: "prismtex-input-error", attr: { "aria-live": "polite" } });
+		const cancel = footer.createEl("button", { text: s.cancel });
+		const apply = footer.createEl("button", { cls: "mod-cta", text: s.applyInput });
 		let saving = false;
-		let catalog: LatexCatalog;
-		let draft: CatalogInput;
+		let draft: CatalogInput = settings;
+		let catalog = new LatexCatalog(draft);
 
-		const previewInput = () => {
-			const key = query.value.trim();
-			const entry = key.startsWith("\\")
-				? catalog.search("command", key.slice(1), 1)[0]
-				: catalog.quickEntry(key);
-			result.setText(key ? (entry ? entry.id + " → " + entry.insert : "—") : "");
-		};
+		function showTarget() {
+			if (!builder.panel.hidden) {
+				preview.show(builder.draft.preview, builder.draft.template);
+				return;
+			}
+			const entry = catalog.previewEntry(preview.query.value.trim());
+			preview.show(entry?.preview, entry?.insert);
+		}
 
-		const updateStatus = () => {
-			commands.disabled = keys.disabled = saving;
-			builder.panel.hidden = saving;
-			examples.disabled = saving || !!commands.value.trim();
+		function refresh() {
+			const building = !builder.panel.hidden;
 			const issue = catalog.issue;
 			const label = issue?.field === "commands" ? s.customCommandsName : s.shortcutsName;
-			const message = builder.message || (issue ? label + " #" + issue.line + " · " + messages[issue.code] : "");
-			status.setText(message);
-			apply.disabled = saving || !catalog.valid || !!builder.message;
-		};
+			const message = issue ? label + " #" + issue.line + " · " + ruleMessage(s, issue.code) : "";
+			status.setText(building ? builder.draft.message : message);
+			cancel.hidden = apply.hidden = preview.query.hidden = building;
+			footer.hidden = building && !builder.draft.message;
+			examples.hidden = commands.panel.hidden || !!commands.field.value.trim();
+			commands.field.disabled = shortcuts.field.disabled = add.disabled = examples.disabled = saving;
+			cancel.disabled = saving;
+			apply.disabled = saving || building || !catalog.valid;
+			showTarget();
+		}
 
-		const update = () => {
-			draft = { customCommands: commands.value, customShortcuts: keys.value };
+		function followLine() {
+			const field = commands.panel.hidden ? shortcuts.field : commands.field;
+			const start = field.value.lastIndexOf("\n", field.selectionStart - 1) + 1;
+			const name = field === commands.field
+				? commandAtLine(field.value, field.value.slice(0, field.selectionStart).split("\n").length)
+				: /^[ \t]*([^#\s=]+)[ \t]*=/.exec(field.value.slice(start))?.[1];
+			if (name) preview.query.value = field === commands.field ? "\\" + name : name;
+			else if (!field.value.trim()) preview.query.value = "ff";
+		}
+
+		function update() {
+			draft = { customCommands: commands.field.value, customShortcuts: shortcuts.field.value };
 			catalog = new LatexCatalog(draft);
-			updateStatus();
-			previewInput();
-		};
+			refresh();
+		}
 
+		function select(keys: boolean, building = false) {
+			titleEl.setText(building ? s.addTemplate : s.ruleTitle);
+			builder.panel.hidden = !building;
+			tabs.hidden = guide.hidden = building;
+			commands.panel.hidden = keys || building;
+			shortcuts.panel.hidden = !keys || building;
+			commandsTab.setAttribute("aria-pressed", String(!keys));
+			keysTab.setAttribute("aria-pressed", String(keys));
+			help.setText(keys ? s.shortcutsDesc : s.customCommandsDesc);
+			if (building) builder.name.focus();
+			else {
+				(keys ? shortcuts : commands).field.focus();
+				followLine();
+			}
+			refresh();
+		}
+
+		commandsTab.addEventListener("click", () => select(false));
+		keysTab.addEventListener("click", () => select(true));
+		add.addEventListener("click", () => select(false, true));
 		examples.addEventListener("click", () => {
-			commands.value = EXAMPLE_COMMANDS;
+			commands.field.value = EXAMPLE_COMMANDS;
+			const start = EXAMPLE_COMMANDS.lastIndexOf("\n") + 1;
+			commands.field.setSelectionRange(start, start);
+			commands.refresh();
+			followLine();
 			update();
+			commands.field.focus();
 		});
-		query.addEventListener("input", previewInput);
-		commands.addEventListener("input", update);
-		keys.addEventListener("input", update);
+		preview.query.addEventListener("input", showTarget);
+		for (const { field } of [commands, shortcuts]) {
+			field.addEventListener("input", () => { followLine(); update(); });
+			const trackCursor = () => { followLine(); showTarget(); };
+			field.addEventListener("click", trackCursor);
+			field.addEventListener("keyup", event => {
+				if (event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End") trackCursor();
+			});
+		}
+		cancel.addEventListener("click", () => this.close());
 		apply.addEventListener("click", () => {
 			if (apply.disabled) return;
 			saving = true;
-			updateStatus();
+			refresh();
 			void this.save(draft).then(() => this.close(), () => {
 				saving = false;
-				updateStatus();
+				refresh();
 				status.setText(s.saveFailed);
 			});
 		});
-		update();
-	}
-
-	private area(label: string, help: string, value: string, rows: number) {
-		const group = this.contentEl.createEl("label");
-		group.createEl("strong", { text: label });
-		group.createDiv({ cls: "setting-item-description", text: help });
-		const field = group.createEl("textarea", { cls: "prismtex-custom-textarea" });
-		field.rows = rows;
-		field.spellcheck = false;
-		field.value = value;
-		return field;
+		select(catalog.issue?.field === "shortcuts");
 	}
 
 	onClose(): void {

@@ -7,13 +7,11 @@ export type ResolvedLocale = "zh-CN" | "zh-TW" | "en" | "ja";
 export type PreviewPosition = "above" | "below";
 
 export const EXAMPLE_COMMANDS = [
-	"# Custom snippets: \\trigger = template | description",
-	"# Use $1, $2 for Tab stops and $0 for final cursor position",
-	"\\R = \\mathbb{R}$0 | Real numbers",
-	"\\N = \\mathbb{N}$0 | Natural numbers",
-	"\\Z = \\mathbb{Z}$0 | Integers",
-	"\\E = \\mathbb{E}[$1]$0 | Expectation",
-	"\\pd = \\frac{\\partial $1}{\\partial $2}$0 | Partial derivative",
+	"\\R = \\mathbb{R}$0",
+	"\\N = \\mathbb{N}$0",
+	"\\Z = \\mathbb{Z}$0",
+	"\\E = \\mathbb{E}[$1]$0",
+	"\\pd = \\frac{\\partial $1}{\\partial $2}$0",
 ].join("\n");
 
 export interface PrismTexSettings extends MatrixBindings, CatalogInput {

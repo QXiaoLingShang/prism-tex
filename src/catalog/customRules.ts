@@ -2,6 +2,7 @@ import { isEscaped } from "../math/mathParser";
 
 interface CustomRule {
 	line: number;
+	endLine?: number;
 	name: string;
 	insert: string;
 	description: string;
@@ -97,7 +98,7 @@ export function* customRules(raw: string): Generator<CustomRule> {
 			} else {
 				i = skipIncomplete(lines, i);
 			}
-			yield { line, name, insert, description: quoted[1]?.trim() ?? "", blockOnly: true };
+			yield { line, endLine: i + 1, name, insert, description: quoted[1]?.trim() ?? "", blockOnly: true };
 			continue;
 		}
 
@@ -111,11 +112,20 @@ export function* customRules(raw: string): Generator<CustomRule> {
 			const source = [body, ...lines.slice(i + 1, close.line + 1)].join("\n").trimEnd();
 			const tail = lines[close.line]!.slice(close.end).trimEnd();
 			const [insert, description] = splitDescription(source, source.length - tail.length);
-			yield { line, name, insert, description, blockOnly: close.line !== i };
+			yield { line, endLine: close.line + 1, name, insert, description, blockOnly: close.line !== i };
 			i = close.line;
 			continue;
 		}
 		const [insert, description] = splitDescription(body);
 		yield { line, name, insert, description, blockOnly: false };
 	}
+}
+
+/** Assignments inside a multiline template belong to the enclosing command. */
+export function commandAtLine(raw: string, line: number): string | undefined {
+	for (const rule of customRules(raw)) {
+		if (rule.line > line) break;
+		if ((rule.endLine ?? rule.line) >= line) return rule.name;
+	}
+	return undefined;
 }

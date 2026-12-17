@@ -51,7 +51,7 @@ Reload Obsidian and enable **PrismTeX** in **Settings → Community plugins**.
 
 ## Shortcuts
 
-Enable preview avoidance in **Settings → PrismTeX** to keep suggestions clear of the active preview. It is off by default.
+Enable **Keep the current formula visible** under **Settings → PrismTeX → Suggestions** to keep suggestions clear of the active preview. It is off by default.
 
 | Keys | Action |
 | --- | --- |
@@ -158,7 +158,7 @@ With the list open, disabling `Tab` confirmation leaves the key to the editor. D
 
 ## Custom snippets
 
-Open **Settings → PrismTeX → Custom commands & snippets → Edit rules**. Use **Add template** to preserve spaces and pipes, or enter a rule directly.
+Open **Settings → PrismTeX → Edit rules**. Enter a rule directly or use **Add template** to preserve spaces and pipes. Select a line or type a command or short code in **Preview** to check the result before applying.
 
 ```text
 \dv = \frac{d $1}{d $2}$0 | Derivative
@@ -182,7 +182,7 @@ Use spaces around ` | ` to separate a description. `x|y` stays in the formula. T
 <details>
 <summary>Convert templates numbered from $0</summary>
 
-In **Add template**, select **Convert from $0, $1, …**, paste the template body and check the preview. For example, `\frac{$0}{$1}$2` becomes `\frac{$1}{$2}$0`. Only an empty field at the end with the highest number becomes the exit.
+In **Add template**, select **Convert from $0**, paste the template body and check the preview. For example, `\frac{$0}{$1}$2` becomes `\frac{$1}{$2}$0`. Only an empty field at the end with the highest number becomes the exit.
 
 The converter handles numeric fields only. Split repeated numbers, nested fields and choice lists into separate fields first. Native templates still edit repeated numbers independently.
 

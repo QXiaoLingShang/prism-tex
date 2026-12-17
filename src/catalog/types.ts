@@ -1,4 +1,5 @@
 import type { GridName } from "../math/environments";
+import type { SnippetError } from "../math/snippetParser";
 
 export const LATEX_CATEGORIES = [
 	"structure", "greek", "operator", "relation", "function", "accent", "arrow", "environment", "custom",
@@ -38,5 +39,5 @@ export interface CatalogInput {
 
 export interface RuleIssue {
 	line: number;
-	code: "invalid" | "conflict" | "unknown" | "placeholder";
+	code: "invalid" | "conflict" | "unknown" | SnippetError;
 }

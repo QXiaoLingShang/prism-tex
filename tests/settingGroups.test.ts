@@ -10,7 +10,7 @@ test("settings include each standard control once and localize matrix shortcuts"
 		const labels = getMessages(locale).settings;
 		const groups = buildSettingGroups(labels, DEFAULT_SETTINGS, () => {}, () => {});
 		const items = groups.flatMap(group => group.items);
-		assert.equal(groups.find(group => group.id === "custom")?.items[0]?.name, labels.customCommandsName);
+		assert.equal(groups.find(group => group.id === "general")?.items[1]?.name, labels.headingCustom);
 		const controls = items.flatMap(item => "control" in item ? [item.control.key] : []);
 		assert.deepEqual([...controls, ...MATRIX_KEYS, "customCommands", "customShortcuts"].sort(), Object.keys(DEFAULT_SETTINGS).sort());
 		const shortcuts = groups.find(group => group.id === "matrix")!.items.filter(item => !("control" in item));
@@ -34,4 +34,23 @@ test("changes to marker and matrix visibility are independent in an open setting
 	settings.enableTabStops = true;
 	assert.ok(visible(marker));
 	assert.ok(!shortcuts.some(visible));
+});
+
+test("dependent settings follow the current preview and suggestion switches", () => {
+	const settings = { ...DEFAULT_SETTINGS };
+	const groups = buildSettingGroups(getMessages("en").settings, settings, () => {}, () => {});
+	const visible = (key: string) => {
+		const item = groups.flatMap(group => group.items).find(item => "control" in item && item.control.key === key);
+		assert.ok(item);
+		return typeof item.visible !== "function" || item.visible();
+	};
+	assert.ok(!visible("suppressDuplicateBlockPreview"));
+	settings.previewBlockMath = true;
+	assert.ok(visible("suppressDuplicateBlockPreview"));
+	settings.enableInlinePreview = settings.enableAutocomplete = false;
+	for (const key of ["previewBlockMath", "previewPosition", "previewUnclosedMath", "suppressDuplicateBlockPreview", "triggerOnBackslashOnly"]) {
+		assert.ok(!visible(key));
+	}
+	assert.ok(visible("showDetailPanel"));
+	assert.ok(visible("avoidMathBlocks"));
 });

@@ -27,7 +27,6 @@ export function buildSettingGroups(
 			items: [
 				{
 					name: s.languageName,
-					desc: s.languageDesc,
 					control: {
 						type: "dropdown",
 						key: "language",
@@ -41,9 +40,9 @@ export function buildSettingGroups(
 					},
 				},
 				{
-					name: s.avoidMathBlocksName,
-					desc: s.avoidMathBlocksDesc,
-					control: { type: "toggle", key: "avoidMathBlocks" },
+					name: s.headingCustom,
+					visible: () => true,
+					render: renderInput,
 				},
 			],
 		},
@@ -59,21 +58,23 @@ export function buildSettingGroups(
 				},
 				{
 					name: s.previewUnclosedName,
-					desc: s.previewUnclosedDesc,
+					visible: () => settings.enableInlinePreview,
 					control: { type: "toggle", key: "previewUnclosedMath" },
 				},
 				{
 					name: s.previewBlockName,
-					desc: s.previewBlockDesc,
+					visible: () => settings.enableInlinePreview,
 					control: { type: "toggle", key: "previewBlockMath" },
 				},
 				{
 					name: s.suppressDuplicateBlockName,
+					visible: () => settings.enableInlinePreview && settings.previewBlockMath,
 					desc: s.suppressDuplicateBlockDesc,
 					control: { type: "toggle", key: "suppressDuplicateBlockPreview" },
 				},
 				{
 					name: s.previewPositionName,
+					visible: () => settings.enableInlinePreview,
 					desc: s.previewPositionDesc,
 					control: {
 						type: "dropdown",
@@ -98,8 +99,14 @@ export function buildSettingGroups(
 				},
 				{
 					name: s.triggerBackslashName,
+					visible: () => settings.enableAutocomplete,
 					desc: s.triggerBackslashDesc,
 					control: { type: "toggle", key: "triggerOnBackslashOnly" },
+				},
+				{
+					name: s.avoidMathBlocksName,
+					desc: s.avoidMathBlocksDesc,
+					control: { type: "toggle", key: "avoidMathBlocks" },
 				},
 				{
 					name: s.showDetailPanelName,
@@ -113,7 +120,6 @@ export function buildSettingGroups(
 				},
 				{
 					name: s.tabToAcceptName,
-					desc: s.tabToAcceptDesc,
 					control: { type: "toggle", key: "tabToAccept" },
 				},
 				{
@@ -122,7 +128,6 @@ export function buildSettingGroups(
 				},
 				{
 					name: s.maxSuggestionsName,
-					desc: s.maxSuggestionsDesc,
 					control: {
 						type: "slider",
 						key: "maxSuggestions",
@@ -171,19 +176,6 @@ export function buildSettingGroups(
 					visible: () => settings.enableMatrixShortcuts,
 					render: (setting: Setting) => renderMatrixKey(setting, key),
 				})),
-			],
-		},
-		{
-			type: "group",
-			id: "custom",
-			heading: s.headingCustom,
-			cls: "prismtex-custom-group",
-			items: [
-				{
-					name: s.customCommandsName,
-					visible: () => true,
-					render: renderInput,
-				},
 			],
 		},
 	];

@@ -52,13 +52,13 @@ Offsets count UTF-16 code units. Ranges exclude the end position.
 
 [Custom commands](../../src/catalog/customCommands.ts) override built-ins by full label. For example, `\frac{}{}` inherits the fraction short codes. A name-only `\frac` adds a variant and leaves `ff` and `fr` bound to the built-in fraction. Entries in `customShortcuts` target definition IDs. Use `-` to disable direct expansion.
 
-The [rule editor](../../src/settings/inputModal.ts) and startup loader use the same parser. The editor shows the first error and blocks saving until the draft is valid. Invalid saved rules remain editable while the plugin uses its built-in catalog.
+The [rule editor](../../src/settings/inputModal.ts) and startup loader use the same parser. The preview resolves exact commands and short codes against the draft. The editor shows the line and cause of the first error and blocks saving until the draft is valid. Invalid saved rules remain editable while the plugin uses its built-in catalog.
 
 ### Templates and insertion plans
 
 The [rule reader](../../src/catalog/customRules.ts) separates names, bodies and descriptions. Use a top-level ` | ` before a description. Multiline environments are grouped by their tags. A `"""` block preserves the body verbatim. Parsing normalizes line endings to LF without rewriting settings. A separate inline index is built only when display-only rules exist, so they cannot shadow inline commands.
 
-The [snippet parser](../../src/math/snippetParser.ts) produces the insertion text, ranges, display text and default preview together. Defaults support balanced TeX groups. `\$10` remains literal. A template supports up to 1,024 fields and one exit. Nested fields, choices, multiple exits and overlapping empty fields produce diagnostics and skip the rule. Repeated numbers are independent fields.
+The [snippet parser](../../src/math/snippetParser.ts) produces the insertion text, ranges, display text and default preview together. Defaults support balanced TeX groups. `\$10` remains literal. A template supports up to 1,024 fields and one exit. Variables, nested fields, choices, multiple exits and overlapping empty fields produce diagnostics and skip the rule. Repeated numbers are independent fields.
 
 The [template editor](../../src/settings/templateBuilder.ts) calls the [converter](../../src/math/zeroBasedTemplate.ts) only when zero-based numbering is selected. It preserves escapes and defaults, increments field numbers and maps a trailing empty highest-numbered field to `$0`. The native parser validates the result used by the preview and draft. Loading saved rules never triggers conversion.
 

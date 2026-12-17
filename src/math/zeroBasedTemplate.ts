@@ -1,7 +1,7 @@
 import { isEscaped } from "./mathParser";
 import { MAX_STOPS, parseSnippetTemplate, type ParsedSnippet, type SnippetError } from "./snippetParser";
 
-export type TemplateIssue = SnippetError | "repeated-index" | "unsupported-variable";
+export type TemplateIssue = SnippetError | "repeated-index";
 
 type Conversion = { error: TemplateIssue } | { template: string; parsed: ParsedSnippet };
 

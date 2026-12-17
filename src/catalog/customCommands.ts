@@ -30,7 +30,7 @@ export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] 
 		};
 		const parsed = compiledSnippet(entry);
 		if (parsed.error) {
-			issue ??= { line, code: "placeholder" };
+			issue ??= { line, code: parsed.error };
 			continue;
 		}
 		entry.preview = parsed.preview || label;

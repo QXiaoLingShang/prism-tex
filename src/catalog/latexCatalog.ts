@@ -173,6 +173,18 @@ export class LatexCatalog {
 		return this.bindings.forMath(inline).resolve(query, scope);
 	}
 
+	/** A rule test should never substitute a fuzzy menu suggestion for an invalid command. */
+	previewEntry(key: string): LatexEntry | undefined {
+		if (!key) return undefined;
+		if (!key.startsWith("\\")) return this.quickEntry(key);
+		const name = key.slice(1);
+		if (!name) return undefined;
+		const entries = this.bindings.forMath(false).entries;
+		return entries.find(entry => entry.mode === "command" && entry.label === key)
+			?? entries.find(entry => entry.mode === "command" && getMatchName(entry) === name)
+			?? gridCompletion(name, "command") ?? undefined;
+	}
+
 	search(mode: CompletionMode, rawQuery: string, limit = 25): LatexEntry[] {
 		return this.searchWithMatches(mode, rawQuery, limit).map((r) => r.entry);
 	}

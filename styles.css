@@ -443,48 +443,289 @@ button.prismtex-status-action {
 	background: var(--text-accent);
 }
 
-/* Settings custom command textarea */
-.prismtex-custom-textarea,
-.prismtex-custom-group textarea {
-	width: 100%;
-	margin-block: 8px;
-	font-family: var(--font-monospace);
-	font-size: var(--font-ui-small, 12px);
+/* Rule editor */
+.modal.prismtex-rules-modal {
+	width: min(820px, 94vw);
+	max-width: 94vw;
+	max-height: 92vh;
+	padding: 24px;
 }
 
-.prismtex-input-editor label {
-	display: block;
-	margin-top: 12px;
+.prismtex-rules-modal .modal-title {
+	font-size: var(--font-ui-large);
+	font-weight: 600;
 }
 
-.prismtex-input-editor details {
-	margin-top: 8px;
+.prismtex-input-editor [hidden] {
+	display: none !important;
 }
 
-.prismtex-input-editor summary {
-	cursor: pointer;
-	margin-bottom: 8px;
-}
-
-.prismtex-input-preview {
+.prismtex-rule-layout {
 	display: grid;
+	grid-template-columns: minmax(0, 1.65fr) minmax(245px, 1fr);
+	gap: 24px;
+	margin-top: 6px;
+}
+
+.prismtex-rule-main,
+.prismtex-rule-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+}
+
+.prismtex-rule-tabs,
+.prismtex-rule-footer,
+.prismtex-template-actions,
+.prismtex-rule-legend {
+	display: flex;
+	align-items: center;
 	gap: 8px;
 }
 
-.prismtex-input-editor details select {
-	max-width: 100%;
-	margin-block: 4px;
+.prismtex-rule-tabs {
+	border-bottom: 1px solid var(--background-modifier-border);
+	gap: 12px;
 }
 
-.prismtex-template-preview,
-.prismtex-input-preview code {
+.prismtex-rule-tabs button,
+.prismtex-rule-main button.prismtex-examples {
+	display: inline-flex;
+	gap: 6px;
+	height: 36px;
+	padding: 0 4px;
+	font-weight: 500;
+	background: transparent;
+	color: var(--text-muted);
+	box-shadow: none;
+	border-radius: 0;
+	border-bottom: 2px solid transparent;
+}
+
+.prismtex-rule-tabs button:focus-visible,
+.prismtex-rule-main button.prismtex-examples:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+}
+
+.prismtex-rule-tabs button:hover,
+.prismtex-rule-main button.prismtex-examples:hover {
+	color: var(--text-normal);
+}
+
+.prismtex-rule-tabs button[aria-pressed="true"] {
+	border-bottom-color: var(--interactive-accent);
+	color: var(--text-accent);
+}
+
+.prismtex-rule-tabs button:last-child {
+	margin-left: auto;
+	color: var(--text-accent);
+}
+
+.prismtex-rule-tabs svg {
+	display: block;
+	width: 15px;
+	height: 15px;
+}
+
+.prismtex-rule-help,
+.prismtex-rule-legend,
+.prismtex-template label,
+.prismtex-input-error {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.prismtex-rule-help {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	justify-content: space-between;
+	min-height: var(--input-height);
+}
+
+.prismtex-rule-area,
+.prismtex-rule-output {
+	flex: 1;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	overflow: hidden;
+	background: var(--background-primary-alt);
+}
+
+.prismtex-rule-area {
+	display: flex;
+	height: clamp(200px, 34vh, 300px);
+	flex: none;
+}
+
+.prismtex-rule-area:focus-within {
+	border-color: var(--interactive-accent);
+}
+
+.prismtex-rule-area textarea,
+.prismtex-rule-area textarea:focus,
+.prismtex-rule-lines {
+	margin: 0;
+	padding: 12px;
+	font: var(--font-ui-small)/1.8 var(--font-monospace);
+	background: transparent;
+	white-space: pre;
+	box-shadow: none;
+	border: 0;
+}
+
+.prismtex-rule-area textarea::placeholder {
+	color: var(--text-faint);
+	opacity: 1;
+}
+
+.prismtex-rule-area textarea {
+	min-width: 0;
+	flex: 1;
+	resize: none;
+	tab-size: 2;
+}
+
+.prismtex-rule-lines {
+	overflow: hidden;
+	color: var(--text-faint);
+	text-align: right;
+	user-select: none;
+	background: var(--background-secondary);
+	border-right: 1px solid var(--background-modifier-border);
+}
+
+.prismtex-rule-main button.prismtex-examples {
+	color: var(--text-accent);
+	height: auto;
+}
+
+.prismtex-rule-preview strong {
+	font-size: var(--font-ui-medium);
+	line-height: 36px;
+	font-weight: 600;
+}
+
+.prismtex-rule-preview input,
+.prismtex-template input,
+.prismtex-template textarea {
+	width: 100%;
+	font-family: var(--font-monospace);
+}
+
+.prismtex-rule-output {
+	display: flex;
+	flex-direction: column;
+	min-height: 155px;
+}
+
+.prismtex-rule-math {
+	display: grid;
+	flex: 1;
+	align-items: center;
+	text-align: center;
+	overflow: auto;
+	padding: 16px;
+	font-size: 1.15em;
+	max-height: 180px;
+	overflow-wrap: anywhere;
+}
+
+.prismtex-rule-output code {
+	padding: 12px;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
+	color: var(--text-normal);
+	background: var(--background-secondary);
+	border-top: 1px solid var(--background-modifier-border);
 	font-size: var(--font-ui-small);
+	max-height: 100px;
+	overflow: auto;
+}
+
+.prismtex-rule-legend {
+	flex-wrap: wrap;
+	font-size: var(--font-ui-smaller);
+}
+
+.prismtex-rule-legend code {
+	color: var(--text-accent);
+}
+
+.prismtex-rule-legend code:last-of-type {
+	margin-left: 6px;
+}
+
+.prismtex-template,
+.prismtex-template-fields,
+.prismtex-template label {
+	display: grid;
+	gap: 12px;
+}
+
+.prismtex-template label {
+	gap: 6px;
+	min-width: 0;
+}
+
+.prismtex-template-fields {
+	grid-template-columns: 2fr 3fr;
+}
+
+.prismtex-template select {
+	width: 100%;
+	min-width: 0;
+}
+
+.prismtex-template textarea {
+	min-height: 130px;
+	resize: vertical;
+}
+
+.prismtex-template-actions,
+.prismtex-rule-footer {
+	justify-content: flex-end;
+}
+
+.prismtex-rule-footer {
+	margin-top: 20px;
+	padding-top: 16px;
+	border-top: 1px solid var(--background-modifier-border);
 }
 
 .prismtex-input-error {
 	color: var(--text-error);
+	margin-right: auto;
+}
+
+@media (max-width: 760px) {
+	.modal.prismtex-rules-modal {
+		padding: 16px;
+	}
+
+	.prismtex-rule-layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.prismtex-rule-area {
+		height: 150px;
+	}
+
+	.prismtex-rule-tabs {
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+
+	.prismtex-rule-preview {
+		gap: 6px;
+	}
+
+	.prismtex-rule-output {
+		min-height: 100px;
+	}
 }
 
 .prismtex-preview-card.prismtex-peeking,

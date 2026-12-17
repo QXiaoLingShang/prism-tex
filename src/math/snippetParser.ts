@@ -6,7 +6,7 @@ export interface SnippetStop {
 	to: number;
 }
 
-export type SnippetError = "invalid-placeholder" | "nested-placeholder" | "choice-placeholder" | "multiple-exits" | "too-many-stops" | "overlapping-stops";
+export type SnippetError = "unsupported-variable" | "invalid-placeholder" | "nested-placeholder" | "choice-placeholder" | "multiple-exits" | "too-many-stops" | "overlapping-stops";
 
 export interface ParsedSnippet {
 	text: string;
@@ -52,11 +52,15 @@ export function parseSnippetTemplate(template: string): ParsedSnippet {
 	let start = 0;
 	let exit = false;
 	let fields = 0;
-	const marker = /\$(\{)?(\d+)/g;
+	const marker = /\$(\{)?(\d*)/g;
 	let match: RegExpExecArray | null;
 
 	while ((match = marker.exec(source))) {
 		if (isEscaped(source, match.index)) continue;
+		if (!match[2]) {
+			if (match[1]) return literal(source, "unsupported-variable");
+			continue;
+		}
 		const tabIndex = Number(match[2]);
 		if (!Number.isSafeInteger(tabIndex)) return literal(source, "invalid-placeholder");
 		if (tabIndex === 0) {

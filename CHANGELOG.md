@@ -7,12 +7,13 @@
 ### Added
 
 - Multiline custom snippets for display math, including pasted LaTeX environments and quoted blocks.
-- A rule editor with separate short codes, literal template fields, target previews and a single line of feedback.
+- A rule editor with separate command and short code tabs, live formula and source previews, and a single line showing where and why a rule failed.
 - 17 commands for named operators, boxed expressions, math fonts, trigonometric and hyperbolic functions, limits and spacing.
 - An optional converter for templates numbered from $0, with a preview and diagnostics for unsupported fields.
 
 ### Changed
 
+- Moved rule editing to the top of settings, shortened labels in all four languages and hid inactive preview and suggestion options.
 - Built-in descriptions now come from locale files. Category keys use English names and still accept existing translation overrides.
 - Marked the plugin as desktop-only and updated the manifest description to “A VS Code-style LaTeX autocomplete plugin.”
 - Updated both READMEs to highlight GitHub Issues and encourage short LaTeX examples in feedback.
