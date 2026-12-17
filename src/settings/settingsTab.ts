@@ -8,6 +8,7 @@ import {
 } from "obsidian";
 import { getMessages } from "../i18n/messages";
 import type PrismTexPlugin from "../main";
+import { InputModal } from "./inputModal";
 import { renderMatrixKey } from "./matrixKeyControl";
 import { buildSettingGroups } from "./settingGroups";
 import { DEFAULT_SETTINGS, type LanguageSetting, type PreviewPosition, type PrismTexSettings } from "./settings";
@@ -67,8 +68,6 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			save = this.plugin.updateSetting(key, value);
 		} else if (key === "maxSuggestions" && typeof value === "number") {
 			save = this.plugin.updateSetting(key, value);
-		} else if (key === "customCommands" && typeof value === "string") {
-			save = this.plugin.updateSetting(key, value);
 		} else if (isBooleanSettingKey(key) && typeof value === "boolean") {
 			save = this.plugin.updateSetting(key, value);
 		} else {
@@ -106,6 +105,10 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			renderMatrixKey(setting, key, settings, messages, value => {
 				void this.plugin.updateSetting(key, value);
 			});
+		}, setting => {
+			setting.setDesc(messages.customCommandsDesc).addButton(button => button
+				.setButtonText(messages.editInput)
+				.onClick(() => new InputModal(this.app, settings, messages, input => this.plugin.updateSetting("input", input)).open()));
 		});
 	}
 
@@ -170,18 +173,6 @@ export class PrismTexSettingTab extends PluginSettingTab {
 							await this.setControlValue(control.key, value);
 						}),
 				);
-				break;
-			case "textarea":
-				setting.addTextArea((textArea) => {
-					const current = this.getControlValue(control.key);
-					textArea
-						.setValue(typeof current === "string" ? current : "")
-						.onChange(async (value) => {
-							await this.setControlValue(control.key, value);
-						});
-					textArea.inputEl.rows = control.rows ?? 8;
-					textArea.inputEl.addClass("prismtex-custom-textarea");
-				});
 				break;
 		}
 	}

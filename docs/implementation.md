@@ -15,7 +15,7 @@
 
 新增设置时，先修改[默认值和读取逻辑](../src/settings/settings.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/messages.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
 
-[设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。自定义命令变化时重载词库。[矩阵按键](../src/settings/matrixKeyControl.ts)变化时重绑活动视图。其他设置通过一次事务刷新每个 Markdown 编辑器，最后保存配置。
+[设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。[矩阵按键](../src/settings/matrixKeyControl.ts)变化时重绑活动视图。普通设置即时刷新，[设置写入队列](../src/settings/settingsWriter.ts)串行保存快照。自定义输入在写入成功后一次切换词库，并刷新各 Markdown 编辑器。
 
 ## 公式识别
 
@@ -51,6 +51,12 @@
 [绑定表](../src/catalog/bindings.ts)在加载时建立短码与目标 ID 的映射，详情面板反查同一张表。菜单可按使用历史排序，裸词 `Tab` 只查询精确目标或[矩阵尺寸](../src/math/environments.ts)。添加短码只需更新 `DEFAULT_SHORTCUTS` 和对应测试。
 
 [旧配置读取](../src/catalog/customCommands.ts)保留单行格式。完整标签如 `\frac{}{}` 替换对应项并继承短码。只写 `\frac` 则保留内置分式，裸词 `frac` 使用个人定义，`ff` 和 `fr` 仍指向内置项。自定义 `ff` 时分式只提示 `fr`。同名重复定义沿用最后一条有效规则，`catalog.issues` 记录行号与冲突，不改写设置原文。
+
+### 配置迁移与短码
+
+[规则编辑器](../src/settings/inputModal.ts)用草稿词库试填，按行展示重复、保留字和未知目标。旧设置缺少 `inputFormat` 时按物理行和第一个竖线读取。应用前显示新旧差异。首次迁移保留 `originalCommands`，恢复时切回旧读取方式并清空 `customShortcuts`。示例按需插入空列表。读取失败时使用内置词库，禁止覆盖原文件。
+
+`customShortcuts` 按定义 ID 绑定，允许别名改绑、多个入口和用 `-` 停用直接展开。目标不能是另一个短码。重复、命令名冲突和矩阵保留语法阻止应用。块级目标在行内不可用。单字母、中文或数字后缀的个人命令可通过反斜杠调用，直接展开需显式绑定。
 
 ### 模板与插入计划
 

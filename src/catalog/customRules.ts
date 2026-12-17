@@ -8,6 +8,47 @@ export interface CustomRule {
 	blockOnly: boolean;
 }
 
+/** Released 0.4.x settings split each physical line at the first pipe.
+ * Keep this adapter read-only until the user accepts the new interpretation. */
+export function* legacyRules(raw: string): Generator<CustomRule> {
+	for (const [index, source] of raw.split(/\r?\n/).entries()) {
+		const rule = source.trim();
+		const eq = rule.indexOf("=");
+		if (rule.startsWith("#") || eq < 1) continue;
+		const name = rule.slice(0, eq).trim().replace(/^\\/, "");
+		const body = rule.slice(eq + 1);
+		const bar = body.indexOf("|");
+		const insert = (bar < 0 ? body : body.slice(0, bar)).trim();
+		const description = bar < 0 ? "" : body.slice(bar + 1).trim();
+		if (name && insert) yield { line: index + 1, name, insert, description, blockOnly: false };
+	}
+}
+
+export function ruleChanges(original: string, draft: string) {
+	const before = new Map(Array.from(legacyRules(original), rule => [rule.line, rule]));
+	const after = new Map(Array.from(customRules(draft), rule => [rule.line, rule]));
+	const changes = [];
+	for (const line of new Set([...before.keys(), ...after.keys()])) {
+		const oldRule = before.get(line);
+		const newRule = after.get(line);
+		if (oldRule?.insert !== newRule?.insert || oldRule?.name !== newRule?.name ||
+			oldRule?.description !== newRule?.description || oldRule?.blockOnly !== newRule?.blockOnly) {
+			changes.push({ line, oldRule, newRule });
+		}
+	}
+	return changes.sort((a, b) => a.line - b.line);
+}
+
+/** A field editor must round-trip spaces, pipes and lines containing assignments. */
+export function literalRule(name: string, value: string): string | null {
+	const key = name.trim().replace(/^\\/, "");
+	const body = value.replace(/\r\n?/g, "\n");
+	if (!/^@?\p{L}+\d*$/u.test(key) || !body.trim()) return null;
+	if (!body.includes("\n")) return "\\" + key + ' = """' + body + '"""';
+	if (body.split("\n").some(line => line.trim() === '"""')) return null;
+	return "\\" + key + ' = """\n' + body + '\n"""';
+}
+
 /** Outside TeX groups, a spaced pipe separates the optional description.
  * Keep the original compact form when there is just one unpaired separator. */
 function splitDescription(body: string, start = 0): [string, string] {
@@ -80,6 +121,11 @@ export function* customRules(raw: string): Generator<CustomRule> {
 		const equals = rule.indexOf("=");
 		const name = equals > 0 ? rule.slice(0, equals).trim().replace(/^\\/, "") : "";
 		const body = rule.slice(equals + 1).trim();
+		const literal = /^"""(.*)"""(?:\s*\|(.*))?$/.exec(body);
+		if (literal) {
+			yield { line, name, insert: literal[1]!, description: literal[2]?.trim() ?? "", blockOnly: false };
+			continue;
+		}
 		const quoted = /^"""(?:\s*\|(.*))?$/.exec(body);
 		if (quoted) {
 			let insert = "";

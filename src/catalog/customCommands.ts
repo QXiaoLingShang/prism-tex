@@ -1,6 +1,6 @@
 import { compiledSnippet, isCommandSignature } from "../math/completionPlan";
 import type { SnippetError } from "../math/snippetParser";
-import { customRules } from "./customRules";
+import { customRules, legacyRules } from "./customRules";
 import { isQuickName } from "../math/completionRules";
 import { parseGridQuery, isGridPrefix } from "../math/environments";
 import type { LatexEntry } from "./types";
@@ -16,13 +16,14 @@ export interface CommandIssue {
  * reader needs to know that an exact signature used to replace a menu row.
  * Keep raw text (including comments) under the settings owner's control.
  */
-export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] = []) {
+export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] = [], legacy = false) {
 	const signatures = new Map(builtins.filter(e => e.mode === "command").map(e => [e.label, e]));
 	const entries = new Map<string, LatexEntry>();
 	const lines = new Map<string, number>();
 	const issues: CommandIssue[] = [];
+	const overrides: { line: number; target: string }[] = [];
 
-	for (const { line, name, insert, description, blockOnly } of customRules(raw)) {
+	for (const { line, name, insert, description, blockOnly } of (legacy ? legacyRules : customRules)(raw)) {
 		if (!name || !insert.trim()) {
 			issues.push({ line, code: "invalid" });
 			continue;
@@ -54,10 +55,11 @@ export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] 
 		entry.preview = parsed.preview || label;
 		entry.preserveArguments = isCommandSignature(parsed);
 
+		if (original) overrides.push({ line, target: original.id });
 		const previousLine = lines.get(id);
 		if (previousLine) issues.push({ line, code: "duplicate", previousLine });
 		lines.set(id, line);
 		entries.set(id, entry);
 	}
-	return { entries: Array.from(entries.values()), issues };
+	return { entries: Array.from(entries.values()), issues, overrides };
 }

@@ -7,6 +7,7 @@
 ### Added
 
 - Multiline custom snippets for display math, including pasted LaTeX environments and quoted blocks.
+- A rule editor with separate short codes, literal template fields, target previews and line diagnostics. Review and restore legacy rules during migration.
 
 ### Changed
 
@@ -14,6 +15,7 @@
 - Updated both READMEs to highlight GitHub Issues and encourage short LaTeX examples in feedback.
 - Short codes now use fixed targets independent of menu history. Suggestions show the active bindings after custom commands load.
 - Tab now moves past full command names in placeholders and matrix cells. Short codes, custom bindings and sized matrices still expand there.
+- Custom input takes effect after a successful save. New installations can insert the five examples on demand.
 
 ### Fixed
 
@@ -23,6 +25,7 @@
 - Function completion reuses existing arguments. No-op expansions release Tab, and top-level snippets can exit past trailing delimiters without `$0`.
 - Tab no longer expands existing, pasted or undone text, link destinations or equation tags.
 - Templates containing matrices now follow numbered fields and resume at the next outer field after structural edits.
+- Custom commands with Chinese names or numeric suffixes can now be completed by typing their full names with a backslash.
 
 ## [0.4.4] - 2026-12-16
 

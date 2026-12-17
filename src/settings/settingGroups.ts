@@ -17,6 +17,7 @@ export function buildSettingGroups(
 	s: SettingsMessages,
 	settings: PrismTexSettings,
 	renderMatrixKey: (setting: Setting, key: MatrixKey) => void,
+	renderInput: (setting: Setting) => void,
 ): SettingsGroup[] {
 	return [
 		{
@@ -180,12 +181,8 @@ export function buildSettingGroups(
 			items: [
 				{
 					name: s.customCommandsName,
-					desc: s.customCommandsDesc,
-					control: {
-						type: "textarea",
-						key: "customCommands",
-						rows: 8,
-					},
+					visible: () => true,
+					render: renderInput,
 				},
 			],
 		},

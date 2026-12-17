@@ -1,4 +1,4 @@
-import { compileBindings, DEFAULT_SHORTCUTS, type CatalogSource } from "./bindings";
+import { compileBindings, DEFAULT_SHORTCUTS, type CatalogInput, type CatalogSource } from "./bindings";
 import { gridCompletion, gridSuggestions } from "../math/environments";
 import { getAllEntryDescriptions } from "../i18n/messages";
 import type { CompletionMode } from "../math/completionRules";
@@ -77,11 +77,11 @@ export class LatexCatalog {
 	private usageCounts = new Map<string, number>();
 	private prefixMemory = new Map<string, string>();
 
-	constructor(customCommandsRaw = "", private readonly source: CatalogSource = builtinSource) {
+	constructor(customCommandsRaw: string | CatalogInput = "", private readonly source: CatalogSource = builtinSource) {
 		this.bindings = compileBindings(source, customCommandsRaw);
 	}
 
-	reload(customCommandsRaw: string): void {
+	reload(customCommandsRaw: string | CatalogInput): void {
 		this.bindings = compileBindings(this.source, customCommandsRaw);
 		this.generation++;
 		for (const id of this.usageCounts.keys()) {
@@ -99,6 +99,22 @@ export class LatexCatalog {
 
 	get issues() {
 		return this.bindings.issues;
+	}
+
+	get overrides() {
+		return this.bindings.overrides;
+	}
+
+	get shortcutIssues() {
+		return this.bindings.shortcutIssues;
+	}
+
+	get valid() {
+		return !this.shortcutIssues.length && this.issues.every(issue => issue.code === "menu-only");
+	}
+
+	acceptsName(inline: boolean) {
+		return this.bindings.forMath(inline).acceptsName;
 	}
 
 	shortcutsFor(entry: LatexEntry, inline = false): readonly string[] {

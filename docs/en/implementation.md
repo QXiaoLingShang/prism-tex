@@ -15,7 +15,7 @@ The [plugin entry point](../../src/main.ts) loads settings, translations and the
 
 For a new setting, update [defaults and loading](../../src/settings/settings.ts), [control definitions](../../src/settings/settingGroups.ts) and [all four translations](../../locales/). The [locale loader](../../src/i18n/messages.ts) also reads overrides from `locales/<locale>.json` in the installed plugin directory.
 
-The [settings tab](../../src/settings/settingsTab.ts) and command palette call `updateSetting`. Custom command edits reload the catalog. Changing [matrix shortcuts](../../src/settings/matrixKeyControl.ts) rebinds the active view. Other settings refresh each Markdown editor in one transaction. The plugin then saves the settings.
+The [settings tab](../../src/settings/settingsTab.ts) and command palette call `updateSetting`. Changes to [matrix shortcuts](../../src/settings/matrixKeyControl.ts) rebind the active view. Ordinary controls update immediately. The [settings writer](../../src/settings/settingsWriter.ts) serializes snapshots. A successful input save publishes both lists together and refreshes Markdown editors.
 
 ## Formula detection
 
@@ -51,6 +51,12 @@ Offsets count UTF-16 code units. Ranges exclude the end position.
 [Bindings](../../src/catalog/bindings.ts) map short codes to definition IDs at load time. The detail pane reads the reverse mapping. Usage history can reorder suggestions, while bare `Tab` uses exact bindings or [grid dimensions](../../src/math/environments.ts). To add a short code, update `DEFAULT_SHORTCUTS` and its tests.
 
 The [legacy reader](../../src/catalog/customCommands.ts) keeps the one-rule-per-line format. A full label such as `\frac{}{}` replaces that entry and inherits its short codes. A name-only `\frac` adds a variant and takes over bare `frac`, leaving `ff` and `fr` bound to the built-in fraction. Defining `ff` hides that hint but keeps `fr`. The last valid duplicate wins. `catalog.issues` reports conflicts with line numbers without rewriting the setting.
+
+### Migration and short codes
+
+The [rule editor](../../src/settings/inputModal.ts) previews a draft catalog and identifies conflicts by line. Without `inputFormat`, saved commands use physical lines and the first pipe. Review the differences before applying. The first migration saves `originalCommands`. Restoring it selects the legacy reader and clears `customShortcuts`. Examples can be inserted into an empty list. A read failure uses built-ins and prevents overwriting the file.
+
+`customShortcuts` maps spellings to definition IDs. Several keys can share a target. Use `-` to disable direct expansion. Chained shortcuts, duplicates, conflicting command names and reserved grid syntax block application. Display-only targets are unavailable inline. Single letters, Chinese names and names ending in digits work as custom backslash commands and require explicit bindings for direct expansion.
 
 ### Templates and insertion plans
 

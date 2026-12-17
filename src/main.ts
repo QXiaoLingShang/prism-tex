@@ -10,13 +10,16 @@ import {
 	DEFAULT_SETTINGS,
 	readSettings,
 	type PrismTexSettings,
+	type InputSettings,
 	type ResolvedLocale,
 } from "./settings/settings";
+import { initialCatalog, SettingsWriter } from "./settings/settingsWriter";
 import { PrismTexSettingTab } from "./settings/settingsTab";
 
 export default class PrismTexPlugin extends Plugin {
 	settings: PrismTexSettings = { ...DEFAULT_SETTINGS };
 	private catalog!: LatexCatalog;
+	private writer?: SettingsWriter;
 	private bindMatrixKeys!: () => void;
 
 	getResolvedLocale(): ResolvedLocale {
@@ -27,13 +30,27 @@ export default class PrismTexPlugin extends Plugin {
 	}
 
 	async onload(): Promise<void> {
-		await this.loadSettings();
+		let readable = true;
+		try {
+			const loaded: unknown = await this.loadData();
+			if (loaded !== null && (typeof loaded !== "object" || Array.isArray(loaded))) {
+				throw new Error("Invalid plugin settings");
+			}
+			this.settings = readSettings(loaded);
+		} catch {
+			readable = false;
+		}
 		if (this.manifest.dir) {
 			await loadExternalLocaleOverrides(this.manifest.dir, this.app.vault.adapter);
 		}
 
-		this.catalog = new LatexCatalog(this.settings.customCommands);
+		const catalog = initialCatalog(this.settings);
+		this.catalog = catalog ?? new LatexCatalog();
+		if (readable) this.writer = new SettingsWriter(this.settings, this.catalog, snapshot => this.saveData(snapshot));
 		const msg = getMessages(this.getResolvedLocale());
+
+		if (!readable) new Notice(msg.settings.loadFailed);
+		else if (!catalog) new Notice(msg.settings.invalidSaved);
 
 		this.registerEditorExtension(createEditorExtensions({
 			getSettings: () => this.settings,
@@ -96,21 +113,34 @@ export default class PrismTexPlugin extends Plugin {
 		clearPreviewCache();
 	}
 
-	async loadSettings(): Promise<void> {
-		const loaded = (await this.loadData()) as Partial<PrismTexSettings> | null;
-		this.settings = readSettings(loaded);
-	}
-
-	async updateSetting<K extends keyof PrismTexSettings>(key: K, value: PrismTexSettings[K]): Promise<void> {
-		if (this.settings[key] === value) return;
-		this.settings[key] = value;
-		if (key === "customCommands") this.catalog.reload(this.settings.customCommands);
+	async updateSetting<K extends Exclude<keyof PrismTexSettings, keyof InputSettings>>(
+		key: K, value: PrismTexSettings[K],
+	): Promise<void>;
+	async updateSetting(key: "input", value: InputSettings): Promise<void>;
+	async updateSetting(key: keyof PrismTexSettings | "input", value: PrismTexSettings[keyof PrismTexSettings] | InputSettings): Promise<void> {
+		if (key === "input" && value && typeof value === "object") {
+			if (!this.writer) throw new Error("Settings are read-only");
+			await this.writer.save(value);
+			this.refreshActiveEditors();
+			return;
+		}
+		if (key === "input" || this.settings[key] === value) return;
+		Object.assign(this.settings, { [key]: value });
 		if (key === "enableMatrixShortcuts" || MATRIX_KEYS.some(name => name === key)) {
 			this.bindMatrixKeys();
 		} else {
 			this.refreshActiveEditors();
 		}
-		await this.saveData(this.settings);
+		const messages = getMessages(this.getResolvedLocale()).settings;
+		if (!this.writer) {
+			new Notice(messages.loadFailed);
+			return;
+		}
+		try {
+			await this.writer.save();
+		} catch {
+			new Notice(messages.saveFailed);
+		}
 	}
 
 	private refreshActiveEditors(): void {

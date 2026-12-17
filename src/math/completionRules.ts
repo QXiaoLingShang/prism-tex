@@ -17,19 +17,27 @@ export function isQuickName(name: string): boolean {
 	return /^(?:[a-zA-Z]{2,}|@[a-zA-Z])$/.test(name);
 }
 
+/** A single variable or non-TeX spelling requires an explicit binding. */
+export function isShortcutKey(name: string): boolean {
+	return /^@?\p{L}+\d*$/u.test(name);
+}
+
+type AcceptName = (name: string, bare: boolean) => boolean;
+
 /** Match only complete tokens. Text and environment names are literal arguments. */
 export function matchBareToken(
 	doc: string,
 	cursor: number,
 	contentFrom = 0,
+	acceptName?: AcceptName,
 ): CompletionTriggerMatch | null {
 	if (/^[\p{L}\p{N}]/u.test(doc.slice(cursor, cursor + 2))) {
 		return null;
 	}
 	const before = doc.slice(contentFrom, cursor);
-	const match = /(?:^|[^\p{L}\p{N}\\@])(@?[a-zA-Z]+(?:\d+(?:[xX*]\d*)?)?)$/u.exec(before);
+	const match = /(?:^|[^\p{L}\p{N}\\@])(@?\p{L}+(?:\d+(?:[xX*]\d*)?)?)$/u.exec(before);
 	const query = match?.[1];
-	if (!query || (!isQuickName(query) && !parseGridQuery(query))) {
+	if (!query || (!isQuickName(query) && !parseGridQuery(query) && !acceptName?.(query, true))) {
 		return null;
 	}
 
@@ -73,6 +81,7 @@ function matchPrefix(
 	cursorOffset: number,
 	contentFrom: number,
 	triggerOnBackslashOnly: boolean,
+	acceptName?: AcceptName,
 ): CompletionTriggerMatch | null {
 	const sliceStart = Math.max(contentFrom, doc.lastIndexOf("\n", cursorOffset - 1) + 1);
 	const beforeCursor = doc.slice(sliceStart, cursorOffset);
@@ -102,6 +111,16 @@ function matchPrefix(
 		};
 	}
 
+	// Only registered spellings may extend a TeX command with digits or Unicode.
+	if (acceptName) {
+		const custom = /\\(@?\p{L}+\d*)$/u.exec(beforeCursor);
+		const name = custom?.[1];
+		if (custom && name && !isEscaped(beforeCursor, custom.index) && acceptName(name, false) &&
+			!/^[\p{L}\p{N}]/u.test(doc.slice(cursorOffset, cursorOffset + 2))) {
+			return { mode: "command", query: name, replaceFrom: sliceStart + custom.index, replaceTo: cursorOffset };
+		}
+	}
+
 	// 2. Command trigger: \cmdPrefix (ignore escaped `\\` line breaks)
 	const cmdMatch = /\\([a-zA-Z]*)$/.exec(beforeCursor);
 	if (cmdMatch && cmdMatch[1] !== undefined) {
@@ -118,7 +137,7 @@ function matchPrefix(
 	}
 
 	if (!triggerOnBackslashOnly) {
-		return matchBareToken(doc, cursorOffset, contentFrom);
+		return matchBareToken(doc, cursorOffset, contentFrom, acceptName);
 	}
 	return null;
 }
@@ -135,11 +154,11 @@ function inComment(doc: string, head: number, start: number): boolean {
 export function matchCompletionTrigger(
 	doc: string,
 	head: number,
-	{ backslashOnly = true, manual = false, contentFrom = 0 }:
-		{ backslashOnly?: boolean; manual?: boolean; contentFrom?: number } = {},
+	{ backslashOnly = true, manual = false, contentFrom = 0, acceptName }:
+		{ backslashOnly?: boolean; manual?: boolean; contentFrom?: number; acceptName?: AcceptName } = {},
 ): CompletionTriggerMatch | null {
 	if (inComment(doc, head, contentFrom)) return null;
-	const trigger = matchPrefix(doc, head, contentFrom, backslashOnly && !manual);
+	const trigger = matchPrefix(doc, head, contentFrom, backslashOnly && !manual, acceptName);
 	if (!trigger) {
 		return manual ? { mode: "command", query: "", replaceFrom: head, replaceTo: head } : null;
 	}

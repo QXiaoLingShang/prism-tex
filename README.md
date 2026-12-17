@@ -158,13 +158,26 @@ With the list open, disabling `Tab` confirmation leaves the key to the editor. D
 
 ## Custom snippets
 
-Add rules in **Settings → PrismTeX → Custom commands & snippets**.
+Open **Settings → PrismTeX → Custom commands & snippets → Edit rules**. Use **Add template** to preserve spaces and pipes, or enter a rule directly.
 
 ```text
 \dv = \frac{d $1}{d $2}$0 | Derivative
 ```
 
 `$1` and `$2` mark Tab stops. `${1:\frac{a}{b}}` selects a default value. `$0` sets the exit position.
+
+Configure **Short codes** separately, one per line.
+
+| Rule | Effect |
+| --- | --- |
+| `qq = frac` | Add `qq` alongside `ff` and `fr` |
+| `ff = dfrac` | Rebind only `ff` to a display fraction |
+| `导数 = dv` | Expand the custom derivative above with a Chinese short code |
+| `dv = -` | Disable direct expansion of `dv` and keep `\dv` in the menu |
+
+Use the target ID on the right. When names overlap, `frac` targets the original definition and `custom:frac` targets a separate personal variant. Single letters expand only when explicitly bound.
+
+Test a spelling to preview its target and template. Select **Apply** to save. On upgrade, review the parsing changes before applying. The first migration backs up the original rules. Restoring them clears custom short codes.
 
 <details>
 <summary>Multiline snippets for display math</summary>

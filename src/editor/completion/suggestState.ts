@@ -74,7 +74,10 @@ function computeSuggestState(
 
 	const source = formulaText(state, mathCtx);
 	const start = mathCtx.contentFrom;
-	const match = matchCompletionTrigger(source, head - start, { backslashOnly: settings.triggerOnBackslashOnly, manual });
+	const match = matchCompletionTrigger(source, head - start, {
+		backslashOnly: settings.triggerOnBackslashOnly, manual,
+		acceptName: cfg.catalog.acceptsName(mathCtx.type === "inline"),
+	});
 	if (!match) return closedSuggest(prev.detailOverride);
 	const trigger = { ...match, replaceFrom: start + match.replaceFrom, replaceTo: start + match.replaceTo };
 

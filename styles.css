@@ -447,9 +447,48 @@ button.prismtex-status-action {
 .prismtex-custom-textarea,
 .prismtex-custom-group textarea {
 	width: 100%;
-	min-width: 320px;
+	margin-block: 8px;
 	font-family: var(--font-monospace);
 	font-size: var(--font-ui-small, 12px);
+}
+
+.prismtex-input-editor label {
+	display: block;
+	margin-top: 12px;
+}
+
+.prismtex-input-editor details {
+	margin-top: 8px;
+}
+
+.prismtex-input-editor summary {
+	cursor: pointer;
+	margin-bottom: 8px;
+}
+
+.prismtex-input-preview {
+	display: grid;
+	gap: 8px;
+}
+
+.prismtex-input-preview code,
+.prismtex-input-changes pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-size: var(--font-ui-small);
+}
+
+.prismtex-input-changes {
+	max-height: 12em;
+	overflow: auto;
+}
+
+.prismtex-input-error {
+	color: var(--text-error);
+}
+
+.prismtex-input-info {
+	color: var(--text-muted);
 }
 
 .prismtex-preview-card.prismtex-peeking,

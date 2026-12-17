@@ -63,7 +63,7 @@ export function expandQuickInput(view: EditorView, scope: "all" | "nested"): boo
 	const math = mathAt(state, head);
 	if (!math) return false;
 	const offset = math.contentFrom;
-	const token = matchBareToken(formulaText(state, math), head - offset);
+	const token = matchBareToken(formulaText(state, math), head - offset, 0, cfg.catalog.acceptsName(math.type === "inline"));
 	if (!token || offset + token.replaceFrom < from) return false;
 	const entry = cfg.catalog.quickEntry(token.query, math.type === "inline", scope);
 	if (!entry) return false;
