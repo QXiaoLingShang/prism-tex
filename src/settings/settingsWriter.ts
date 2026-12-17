@@ -8,6 +8,8 @@ export function initialCatalog(settings: CatalogInput) {
 	return catalog.valid ? catalog : null;
 }
 
+type SettingsChange = CatalogInput | Partial<Omit<PrismTexSettings, keyof CatalogInput>>;
+
 /** All writes to data.json share the same queue. Only a successful write can publish a draft. */
 export class SettingsWriter {
 	private pending = Promise.resolve();
@@ -18,17 +20,16 @@ export class SettingsWriter {
 		private readonly persist: (snapshot: PrismTexSettings) => Promise<void>,
 	) {}
 
-	save(input?: CatalogInput): Promise<void> {
-		const draft = input && { ...input };
+	save(change: SettingsChange): Promise<void> {
+		const patch = { ...change };
 		const task = this.pending.then(async () => {
-			if (draft && !initialCatalog(draft)) {
+			if ("customCommands" in patch && !initialCatalog(patch)) {
 				throw new Error("Invalid input settings");
 			}
-			await this.persist({ ...this.settings, ...draft });
-			if (draft) {
-				Object.assign(this.settings, draft);
-				this.catalog.reload(draft);
-			}
+			// Build from the last successful write, never from another pending edit.
+			await this.persist({ ...this.settings, ...patch });
+			Object.assign(this.settings, patch);
+			if ("customCommands" in patch) this.catalog.reload(patch);
 		});
 		this.pending = task.catch(() => undefined);
 		return task;

@@ -61,7 +61,7 @@ export class PrismTexSettingTab extends PluginSettingTab {
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
-		let save: Promise<void>;
+		let save: Promise<boolean>;
 		if (key === "language" && isLanguageSetting(value)) {
 			save = this.plugin.updateSetting(key, value);
 		} else if (key === "previewPosition" && isPreviewPosition(value)) {
@@ -74,13 +74,13 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			return;
 		}
 
-		if (key === "language") {
+		const saved = await save;
+		if (!saved || key === "language") {
 			if (requireApiVersion("1.13.0")) {
-				// Obsidian preserves the focused row on update. Release the
-				// locale picker so its own label and options get translated too.
+				// Obsidian preserves the focused row on update, including stale control values.
 				const focused = this.containerEl.ownerDocument.activeElement;
-				if (focused?.tagName === "SELECT" && this.containerEl.contains(focused)) {
-					(focused as HTMLSelectElement).blur();
+				if (focused && this.containerEl.contains(focused)) {
+					(focused as HTMLElement).blur();
 				}
 				this.update();
 			} else {
@@ -91,7 +91,6 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			if (requireApiVersion("1.13.0")) this.refreshDomState();
 			else this.renderSettings();
 		}
-		await save;
 	}
 
 	display(): void {
@@ -102,13 +101,11 @@ export class PrismTexSettingTab extends PluginSettingTab {
 		const messages = getMessages(this.plugin.getResolvedLocale()).settings;
 		const settings = this.plugin.settings;
 		return buildSettingGroups(messages, settings, (setting, key) => {
-			renderMatrixKey(setting, key, settings, messages, value => {
-				void this.plugin.updateSetting(key, value);
-			});
+			renderMatrixKey(setting, key, settings, messages, value => this.plugin.updateSetting(key, value));
 		}, setting => {
 			setting.setDesc(messages.customCommandsDesc).addButton(button => button
 				.setButtonText(messages.editInput)
-				.onClick(() => new InputModal(this.app, settings, messages, input => this.plugin.updateSetting("input", input)).open()));
+				.onClick(() => new InputModal(this.app, settings, messages, input => this.plugin.updateInput(input)).open()));
 		});
 	}
 

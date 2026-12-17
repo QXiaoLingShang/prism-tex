@@ -15,7 +15,7 @@
 
 新增设置时，先修改[默认值和读取逻辑](../src/settings/settings.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/messages.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
 
-[设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。[矩阵按键](../src/settings/matrixKeyControl.ts)变化时重绑活动视图。普通设置即时刷新，[设置写入队列](../src/settings/settingsWriter.ts)串行保存快照。自定义输入在写入成功后一次切换词库，并刷新各 Markdown 编辑器。
+[设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。[设置写入队列](../src/settings/settingsWriter.ts)从上次保存成功的快照合并变更。写入成功后才更新内存、重绑[矩阵按键](../src/settings/matrixKeyControl.ts)或切换词库。写入失败时，普通控件恢复原值，规则草稿留在编辑器中。
 
 ## 公式识别
 

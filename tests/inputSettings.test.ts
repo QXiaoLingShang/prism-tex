@@ -109,7 +109,7 @@ test("failed and invalid drafts never publish, later writes run in order with th
 	const failed = assert.rejects(writer.save(draft("dv = A")), /disk full/);
 	const good = writer.save(draft("dv = B", "zz = dv"));
 	const latest = writer.save(draft("dv = C", "zz = dv"));
-	const ordinary = writer.save();
+	const ordinary = writer.save({ enableInlinePreview: false });
 	await Promise.resolve();
 	assert.deepEqual(writes, ["dv = A/"]);
 	assert.equal(catalog.quickEntry("dv")?.insert, "OLD");
@@ -151,4 +151,33 @@ test("intentional overrides and menu-only commands need no diagnostic", () => {
 	assert.equal(catalog.quickEntry("frac")?.insert, "F");
 	assert.equal(catalog.quickEntry("@a")?.insert, "A");
 	assert.equal(catalog.search("command", "中文")[0]?.insert, "H");
+});
+
+test("ordinary controls publish only committed values and do not leak a failed change to later writes", async () => {
+	const settings = readSettings(null);
+	const catalog = new LatexCatalog(settings);
+	const snapshots: typeof settings[] = [];
+	const writer = new SettingsWriter(settings, catalog, async snapshot => {
+		snapshots.push(snapshot);
+		if (snapshots.length === 2) throw new Error("disk full");
+	});
+	const first = writer.save({ language: "ja" });
+	const failed = assert.rejects(writer.save({ matrixRowKey: "F8" }), /disk full/);
+	const last = writer.save({ enableInlinePreview: false });
+	assert.deepEqual(settings, DEFAULT_SETTINGS);
+	await Promise.all([first, failed, last]);
+	assert.deepEqual(snapshots[2], { ...DEFAULT_SETTINGS, language: "ja", enableInlinePreview: false });
+	assert.deepEqual(settings, snapshots[2]);
+	assert.equal(catalog.revision, 0);
+});
+
+test("reverting a pending toggle is a real write even when it matches the last committed value", async () => {
+	const settings = readSettings(null);
+	const values: boolean[] = [];
+	const writer = new SettingsWriter(settings, new LatexCatalog(settings), async snapshot => {
+		values.push(snapshot.enableTabStops);
+	});
+	await Promise.all([writer.save({ enableTabStops: false }), writer.save({ enableTabStops: true })]);
+	assert.deepEqual(values, [false, true]);
+	assert.ok(settings.enableTabStops);
 });

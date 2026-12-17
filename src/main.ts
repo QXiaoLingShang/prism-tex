@@ -65,7 +65,7 @@ export default class PrismTexPlugin extends Plugin {
 			id: "toggle-inline-math-preview",
 			name: msg.commandTogglePreview,
 			callback: async () => {
-				await this.updateSetting("enableInlinePreview", !this.settings.enableInlinePreview);
+				if (!await this.updateSetting("enableInlinePreview", !this.settings.enableInlinePreview)) return;
 				const cur = getMessages(this.getResolvedLocale());
 				new Notice(
 					this.settings.enableInlinePreview
@@ -79,7 +79,7 @@ export default class PrismTexPlugin extends Plugin {
 			id: "toggle-latex-autocomplete",
 			name: msg.commandToggleAutocomplete,
 			callback: async () => {
-				await this.updateSetting("enableAutocomplete", !this.settings.enableAutocomplete);
+				if (!await this.updateSetting("enableAutocomplete", !this.settings.enableAutocomplete)) return;
 				const cur = getMessages(this.getResolvedLocale());
 				new Notice(
 					this.settings.enableAutocomplete
@@ -115,32 +115,30 @@ export default class PrismTexPlugin extends Plugin {
 
 	async updateSetting<K extends Exclude<keyof PrismTexSettings, keyof CatalogInput>>(
 		key: K, value: PrismTexSettings[K],
-	): Promise<void>;
-	async updateSetting(key: "input", value: CatalogInput): Promise<void>;
-	async updateSetting(key: keyof PrismTexSettings | "input", value: PrismTexSettings[keyof PrismTexSettings] | CatalogInput): Promise<void> {
-		if (key === "input" && value && typeof value === "object") {
-			if (!this.writer) throw new Error("Settings are read-only");
-			await this.writer.save(value);
-			this.refreshActiveEditors();
-			return;
+	): Promise<boolean> {
+		const messages = getMessages(this.getResolvedLocale()).settings;
+		if (!this.writer) {
+			new Notice(messages.loadFailed);
+			return false;
 		}
-		if (key === "input" || this.settings[key] === value) return;
-		Object.assign(this.settings, { [key]: value });
+		try {
+			await this.writer.save({ [key]: value });
+		} catch {
+			new Notice(messages.saveFailed);
+			return false;
+		}
 		if (key === "enableMatrixShortcuts" || MATRIX_KEYS.some(name => name === key)) {
 			this.bindMatrixKeys();
 		} else {
 			this.refreshActiveEditors();
 		}
-		const messages = getMessages(this.getResolvedLocale()).settings;
-		if (!this.writer) {
-			new Notice(messages.loadFailed);
-			return;
-		}
-		try {
-			await this.writer.save();
-		} catch {
-			new Notice(messages.saveFailed);
-		}
+		return true;
+	}
+
+	async updateInput(input: CatalogInput): Promise<void> {
+		if (!this.writer) throw new Error("Settings are read-only");
+		await this.writer.save(input);
+		this.refreshActiveEditors();
 	}
 
 	private refreshActiveEditors(): void {

@@ -15,7 +15,7 @@ The [plugin entry point](../../src/main.ts) loads settings, translations and the
 
 For a new setting, update [defaults and loading](../../src/settings/settings.ts), [control definitions](../../src/settings/settingGroups.ts) and [all four translations](../../locales/). The [locale loader](../../src/i18n/messages.ts) also reads overrides from `locales/<locale>.json` in the installed plugin directory.
 
-The [settings tab](../../src/settings/settingsTab.ts) and command palette call `updateSetting`. Changes to [matrix shortcuts](../../src/settings/matrixKeyControl.ts) rebind the active view. Ordinary controls update immediately. The [settings writer](../../src/settings/settingsWriter.ts) serializes snapshots. A successful input save publishes both lists together and refreshes Markdown editors.
+The [settings tab](../../src/settings/settingsTab.ts) and command palette call `updateSetting`. The [settings writer](../../src/settings/settingsWriter.ts) merges each change into the last saved snapshot. Settings, [matrix shortcuts](../../src/settings/matrixKeyControl.ts) and catalog entries take effect only after a successful write. On failure, controls revert and the rule editor keeps its draft.
 
 ## Formula detection
 

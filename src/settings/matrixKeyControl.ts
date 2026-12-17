@@ -8,7 +8,7 @@ export function renderMatrixKey(
 	key: MatrixKey,
 	settings: PrismTexSettings,
 	s: SettingsMessages,
-	save: (value: string) => void,
+	save: (value: string) => Promise<boolean>,
 ): void {
 	setting.settingEl.addClass("prismtex-matrix-key");
 	const label = () => displayChord(settings[key]) || s.keyUnset;
@@ -28,8 +28,11 @@ export function renderMatrixKey(
 				setting.setDesc(s.keyConflict.replace("{action}", s[conflict]));
 				return;
 			}
-			save(value);
-			button.setButtonText(label());
+			el.disabled = true;
+			void save(value).finally(() => {
+				el.disabled = false;
+				if (!recording) button.setButtonText(label());
+			});
 		};
 		button.setButtonText(label()).onClick(() => {
 			if (recording) {
