@@ -471,6 +471,12 @@ button.prismtex-status-action {
 	gap: 8px;
 }
 
+.prismtex-input-editor details select {
+	max-width: 100%;
+	margin-block: 4px;
+}
+
+.prismtex-template-preview,
 .prismtex-input-preview code,
 .prismtex-input-changes pre {
 	white-space: pre-wrap;

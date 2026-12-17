@@ -24,6 +24,8 @@ const SETTINGS_KEYS = [
 	"inputMenuOnly", "inputInvalid", "inputPlaceholder",
 	"invalidSaved", "addTemplate", "trigger", "templateBody",
 	"overrideTarget", "pendingTemplate",
+	"numbering", "nativeNumbering", "zeroNumbering", "nestedField",
+	"choiceField", "repeatedField", "variableField",
 	"customCommandsName", "customCommandsDesc", "headingInput", "headingMatrix",
 	"enableMatrixShortcutsName", "enableMatrixShortcutsDesc", "matrixRowKey", "matrixColumnKey",
 	"matrixExitKey", "keyUnset", "keyRecord", "keyReset", "keyClear", "keyInvalid", "keyConflict",

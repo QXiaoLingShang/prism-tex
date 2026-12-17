@@ -64,6 +64,8 @@ The [rule reader](../../src/catalog/customRules.ts) separates names, bodies and 
 
 The [snippet parser](../../src/math/snippetParser.ts) produces the insertion text, ranges, display text and default preview together. Defaults support balanced TeX groups. `\$10` remains literal. A template supports up to 1,024 fields and one exit. Nested fields, choices, multiple exits and overlapping empty fields produce diagnostics and skip the rule. Repeated numbers are independent fields.
 
+The [template editor](../../src/settings/templateBuilder.ts) calls the [converter](../../src/math/zeroBasedTemplate.ts) only when zero-based numbering is selected. It preserves escapes and defaults, increments field numbers and maps a trailing empty highest-numbered field to `$0`. The native parser validates the result used by the preview and draft. Loading saved rules never triggers conversion.
+
 The [insertion plan](../../src/math/completionPlan.ts) reuses parsed results per entry. The detail header, ghost text and acceptance use the same context. Curated math examples remain separate. Without `$0`, a top-level snippet can exit past trailing delimiters. A nested snippet resumes its parent. Reloading the catalog invalidates old menu targets.
 
 ## Navigation and matrices

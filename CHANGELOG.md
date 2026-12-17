@@ -9,6 +9,7 @@
 - Multiline custom snippets for display math, including pasted LaTeX environments and quoted blocks.
 - A rule editor with separate short codes, literal template fields, target previews and line diagnostics. Review and restore legacy rules during migration.
 - 17 commands for named operators, boxed expressions, math fonts, trigonometric and hyperbolic functions, limits and spacing.
+- An optional converter for templates numbered from $0, with a preview and diagnostics for unsupported fields.
 
 ### Changed
 

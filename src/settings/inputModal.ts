@@ -1,13 +1,28 @@
 import { Modal, Setting, type App } from "obsidian";
+import type { ShortcutIssue } from "../catalog/bindings";
+import type { CommandIssue } from "../catalog/customCommands";
 import { LatexCatalog } from "../catalog/latexCatalog";
-import { literalRule, ruleChanges, type CustomRule } from "../catalog/customRules";
+import { ruleChanges, type CustomRule } from "../catalog/customRules";
 import type { SettingsMessages } from "../i18n/messages";
 import { EXAMPLE_COMMANDS, type InputSettings } from "./settings";
+import { templateBuilder, templateIssue } from "./templateBuilder";
 import { inputDraft, originalInput } from "./settingsWriter";
 
 function describe(rule?: CustomRule): string {
 	if (!rule) return "—";
 	return "\\" + rule.name + " → " + JSON.stringify(rule.insert) + (rule.description ? " · " + rule.description : "");
+}
+
+function issueMessage(issue: CommandIssue | ShortcutIssue, s: SettingsMessages): string {
+	switch (issue.code) {
+		case "duplicate": return s.inputDuplicate + " #" + issue.previousLine;
+		case "unknown": return s.inputUnknown;
+		case "conflict": return s.inputConflict;
+		case "reserved": return s.inputReserved;
+		case "menu-only": return s.inputMenuOnly;
+		case "invalid": return s.inputInvalid;
+		default: return templateIssue(issue.code, s);
+	}
 }
 
 export class InputModal extends Modal {
@@ -28,7 +43,7 @@ export class InputModal extends Modal {
 		if (legacy) root.createEl("p", { text: s.migration });
 		const commands = this.area(s.customCommandsName, s.customCommandsDesc, settings.customCommands, 7);
 		const examples = root.createEl("button", { text: s.addExamples });
-		const builder = this.addTemplate(commands, () => update());
+		const builder = templateBuilder(root, s, commands, () => update());
 		const keys = this.area(s.shortcutsName, s.shortcutsDesc, settings.customShortcuts, 3);
 
 		const preview = root.createDiv({ cls: "prismtex-input-preview" });
@@ -106,10 +121,6 @@ export class InputModal extends Modal {
 
 	private diagnostics(status: HTMLElement, catalog: LatexCatalog) {
 		const s = this.labels;
-		const reasons: Record<string, string> = {
-			unknown: s.inputUnknown, conflict: s.inputConflict, reserved: s.inputReserved,
-			"menu-only": s.inputMenuOnly, invalid: s.inputInvalid,
-		};
 		status.empty();
 		for (const { line, target } of catalog.overrides) {
 			status.createDiv({ text: s.customCommandsName + " #" + line + " · " + s.overrideTarget + " " + target,
@@ -117,42 +128,11 @@ export class InputModal extends Modal {
 		}
 		const groups = [[s.customCommandsName, catalog.issues], [s.shortcutsName, catalog.shortcutIssues]] as const;
 		for (const [label, issues] of groups) {
-			for (const { code, line, previousLine } of issues) {
-				const reason = previousLine ? s.inputDuplicate + " #" + previousLine : reasons[code] ?? s.inputPlaceholder;
-				status.createDiv({ text: label + " #" + line + " · " + reason,
-					cls: code === "menu-only" ? "prismtex-input-info" : "prismtex-input-error" });
+			for (const issue of issues) {
+				status.createDiv({ text: label + " #" + issue.line + " · " + issueMessage(issue, s),
+					cls: issue.code === "menu-only" ? "prismtex-input-info" : "prismtex-input-error" });
 			}
 		}
-	}
-
-	private addTemplate(commands: HTMLTextAreaElement, update: () => void) {
-		const s = this.labels;
-		const panel = this.contentEl.createEl("details");
-		panel.createEl("summary", { text: s.addTemplate });
-		const name = panel.createEl("input", { attr: { placeholder: s.trigger, "aria-label": s.trigger } });
-		const body = panel.createEl("textarea", { cls: "prismtex-custom-textarea",
-			attr: { placeholder: s.templateBody, "aria-label": s.templateBody } });
-		body.rows = 3;
-		body.spellcheck = false;
-		const add = panel.createEl("button", { text: s.addTemplate });
-		const error = panel.createDiv({ cls: "prismtex-input-error" });
-		name.addEventListener("input", update);
-		body.addEventListener("input", update);
-		add.addEventListener("click", () => {
-			const rule = literalRule(name.value, body.value);
-			if (!rule) {
-				error.setText(s.inputInvalid);
-				return;
-			}
-			const prefix = commands.value && !commands.value.endsWith("\n") ? "\n" : "";
-			commands.value += prefix + rule;
-			name.value = body.value = "";
-			error.empty();
-			panel.open = false;
-			update();
-			commands.scrollTop = commands.scrollHeight;
-		});
-		return { panel, pending: () => !!(name.value || body.value) };
 	}
 
 	private area(label: string, help: string, value: string, rows: number) {

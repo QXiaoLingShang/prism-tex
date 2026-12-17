@@ -180,6 +180,15 @@ Use the target ID on the right. When names overlap, `frac` targets the original 
 Test a spelling to preview its target and template. Select **Apply** to save. On upgrade, review the parsing changes before applying. The first migration backs up the original rules. Restoring them clears custom short codes.
 
 <details>
+<summary>Convert templates numbered from $0</summary>
+
+In **Add template**, select **Convert from $0, $1, …**, paste the template body and check the preview. For example, `\frac{$0}{$1}$2` becomes `\frac{$1}{$2}$0`. Only an empty field at the end with the highest number becomes the exit.
+
+The converter handles numeric fields only. Split repeated numbers, nested fields and choice lists into separate fields first. Native templates still edit repeated numbers independently.
+
+</details>
+
+<details>
 <summary>Multiline snippets for display math</summary>
 
 Paste a complete environment, or put `"""` on the opening and closing lines to preserve a custom body verbatim. These rules only expand inside `$$…$$`.

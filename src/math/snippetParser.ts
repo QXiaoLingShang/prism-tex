@@ -6,7 +6,7 @@ export interface SnippetStop {
 	to: number;
 }
 
-export type SnippetError = "invalid-placeholder" | "nested-placeholder" | "multiple-exits" | "too-many-stops" | "overlapping-stops";
+export type SnippetError = "invalid-placeholder" | "nested-placeholder" | "choice-placeholder" | "multiple-exits" | "too-many-stops" | "overlapping-stops";
 
 export interface ParsedSnippet {
 	text: string;
@@ -17,7 +17,7 @@ export interface ParsedSnippet {
 	error?: SnippetError;
 }
 
-const MAX_STOPS = 1024;
+export const MAX_STOPS = 1024;
 
 function literal(text: string, error?: SnippetError): ParsedSnippet {
 	return { text, display: text, preview: text, stops: [], error };
@@ -75,6 +75,8 @@ export function parseSnippetTemplate(template: string): ParsedSnippet {
 				if (typeof end !== "number") return literal(source, end);
 				value = source.slice(from, end);
 				marker.lastIndex = end + 1;
+			} else if (next === "|") {
+				return literal(source, "choice-placeholder");
 			} else if (next === "}") {
 				marker.lastIndex++;
 			} else {
