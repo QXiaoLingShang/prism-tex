@@ -94,7 +94,7 @@
 
 ## 开发与验证
 
-在插件根目录使用 pnpm 10 运行 `pnpm install --frozen-lockfile`。`pnpm run dev` 监听构建，重新加载 Obsidian 插件后检查实际行为。
+在插件根目录使用 pnpm 10.26 或更高版本运行 `pnpm install --frozen-lockfile`。`pnpm run dev` 监听构建，重新加载 Obsidian 插件后检查实际行为。
 
 | 修改范围 | 自动化测试 | 隔离库检查 |
 | --- | --- | --- |

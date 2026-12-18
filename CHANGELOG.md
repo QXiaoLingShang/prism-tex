@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed clean installs on pnpm 11 and later by allowing the esbuild installation script.
+
 ## [0.5.0] - 2026-12-19
 
 > [!IMPORTANT]

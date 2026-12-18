@@ -94,7 +94,7 @@ Both popups share [layout calculations](../../src/ui/floatingLayout.ts) and reco
 
 ## Development and verification
 
-From the plugin root, install dependencies with pnpm 10 using `pnpm install --frozen-lockfile`. Run `pnpm run dev` for watch builds. Reload the plugin in Obsidian to test the result.
+From the plugin root, install dependencies with pnpm 10.26 or later using `pnpm install --frozen-lockfile`. Run `pnpm run dev` for watch builds. Reload the plugin in Obsidian to test the result.
 
 | Area | Automated tests | Checks in an isolated vault |
 | --- | --- | --- |

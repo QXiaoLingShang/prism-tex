@@ -4,7 +4,7 @@ PrismTeX 是面向桌面端和移动端的 Obsidian LaTeX 插件。先读 [架�
 
 ## 工具与检查
 
-- 从插件仓库根目录运行命令。使用 pnpm 10，CI 覆盖 Node.js 20 和 22。
+- 从插件仓库根目录运行命令。使用 pnpm 10.26 或更高版本，CI 覆盖 Node.js 20 和 22。
 - `pnpm install --frozen-lockfile` 安装依赖，`pnpm run dev` 监听构建。重新加载 Obsidian 插件后检查实际行为。
 - `pnpm test` 检查测试类型并运行测试。完整验证用 `pnpm run verify`，包含两组 ESLint、兼容性检查、测试和生产构建。
 
