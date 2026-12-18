@@ -4,24 +4,26 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19
+
+> [!IMPORTANT]
+> **Upgrading** · Obsidian now manages manual suggestions, popups and matrix commands. These commands have no default hotkeys. Search for `PrismTeX` in **Settings → Hotkeys** to reassign previous in-plugin bindings. With suggestions closed, `Enter` inserts a line break. Use **Insert matrix row below** to add a row.
+
 ### Added
 
-- A dotted underline marks text that Tab can expand. Disable inline suggestions to hide the cue.
+- A dotted underline marks text that `Tab` can expand. Disable inline suggestions to hide the cue.
 - Multiline custom snippets for display math, including pasted LaTeX environments and quoted blocks.
-- A rule editor with live previews and single-line errors. Hover or focus the help icon to see examples without resizing the editor. The Short codes tab shows the command each code expands to or whether it is disabled.
+- A rule editor with live previews, inline errors, help examples and short code bindings.
 - 17 commands for named operators, boxed expressions, math fonts, trigonometric and hyperbolic functions, limits and spacing.
-- An optional converter for templates numbered from $0, with a preview and diagnostics for unsupported fields.
+- An optional converter for templates numbered from `$0`, with a preview and diagnostics for unsupported fields.
 
 ### Changed
 
-- Updated both READMEs with recordings of Obsidian hotkey setup, live previews, matrix navigation and custom rules.
+- Updated both READMEs with recordings of Obsidian hotkey setup, live previews, matrix navigation and custom rules, plus a link for reporting issues.
 - Matrix navigation starts on insertion or when adding rows or columns. To resume it, right-click a cell or use the new command. Outside navigation, unmatched Tab presses return to the editor.
-- Manual suggestions, formula popups and matrix actions now use Obsidian commands without default hotkeys. Reassign previous in-plugin bindings in Settings → Hotkeys.
-- With suggestions closed, Enter inserts a line break in matrices. Use the Insert matrix row below command to add a row.
 - Moved rule editing to the top of settings, shortened labels in all four languages and hid inactive preview and suggestion options.
 - Built-in descriptions now come from locale files. Category keys use English names and still accept existing translation overrides.
 - Marked the plugin as desktop-only and updated the manifest description to “A VS Code-style LaTeX autocomplete plugin.”
-- Updated both READMEs to highlight GitHub Issues and encourage short LaTeX examples in feedback.
 - Short codes now use fixed targets independent of menu history. Suggestions show the active bindings after custom commands load.
 - During navigation, Tab moves past full command names in placeholders and matrix cells. Short codes, custom bindings and sized matrices still expand there.
 - Saved and new rules use one format. Separate descriptions with ` | ` to keep `x|y` literal. Rules take effect after saving. Examples are optional.
@@ -150,7 +152,8 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
-[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...HEAD
+[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...HEAD
+[0.5.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...0.5.0
 [0.4.4]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...0.4.4
 [0.4.3]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...0.4.3
 [0.4.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.1...0.4.2
