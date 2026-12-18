@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <strong>一款适用于 Obsidian 的 VS Code 风格 LaTeX 智能补全插件。</strong><br />
+  <strong>一款适用于 Obsidian 桌面端的 VS Code 风格 LaTeX 智能补全插件。</strong><br />
   支持 MathJax 实时预览和 <kbd>Tab</kbd> 占位符跳转。
 </p>
 
@@ -19,25 +19,29 @@
   <a href="./README.md">English</a> · <strong>简体中文</strong> · <a href="./CHANGELOG_CN.md">更新日志</a>
 </p>
 
+> [!IMPORTANT]
+> **[命令快捷键](#命令快捷键)默认留空。** 在 Obsidian **设置 → 快捷键** 中搜索 `PrismTeX` 即可绑定。旧版插件内的键位需重新设置。
+>
+> 自动补全、短码展开和 `Tab` 跳转无需配置。
+
 <p align="center">
   <img src="./assets/prism-tex-zh-CN.gif" width="880" alt="在 Obsidian 里输入 \fra，选中 \dfrac，三次 Tab 依次插入分式、跳到分母、跳出分式。" />
 </p>
 
 ## 核心功能
 
-- **命令补全** 支持命令、别名和环境，提供 MathJax 候选预览。
-- **短码输入** 支持嵌套片段与占位符跳转。
-- **矩阵编辑** 支持自定行列数和独立快捷键。
-- **实时预览** 跟随当前公式。在公式内移动光标或选取文本时，仅收起补全列表。
+- **[命令补全](#公式内按键)** · 插入前预览 LaTeX 命令和环境的渲染结果。
+- **实时预览** · 输入、移动光标或选取文本时，持续显示当前行内公式。在 **设置 → PrismTeX → 实时预览** 中可开启块公式浮动预览。
+- **[短码输入](#短码输入)** · 按 `Tab` 将 `ff` 展开为分式，再用 `sq` 嵌套根式。
+- **[矩阵编辑](#矩阵与多行公式)** · 指定矩阵尺寸、逐格跳转、插入行列。
+- **[自定义规则](#自定义片段)** · 预览多行模板，为内置或自定义命令绑定短码。
 
 ## 安装
 
-### 第三方插件市场（推荐）
+打开 **设置 → 第三方插件 → 浏览**，搜索 [PrismTeX](https://community.obsidian.md/plugins/prism-tex)，安装并启用。
 
-1. 在 Obsidian 中打开 **设置 → 第三方插件 → 浏览**，搜索 **PrismTeX** 后点击安装并启用。
-2. 也可以直接访问 [Obsidian 插件市场（PrismTeX）](https://community.obsidian.md/plugins/prism-tex) 搜索并安装。
-
-### 手动安装 / 从源码构建
+<details>
+<summary>手动安装与源码构建</summary>
 
 从[最新版本](https://github.com/QXiaoLingShang/prism-tex/releases/latest)下载 `main.js`、`manifest.json` 和 `styles.css`，或执行以下命令从源码构建。
 
@@ -49,25 +53,66 @@ pnpm run build
 将这三个文件复制到 `<仓库目录>/.obsidian/plugins/prism-tex/`。
 重新加载 Obsidian，在 **设置 → 第三方插件** 中启用 **PrismTeX**。
 
-## 快捷键
+</details>
 
-在 **设置 → PrismTeX → 命令补全** 中开启「避开当前公式预览」，减少补全浮窗对当前公式的遮挡。默认关闭。
+## 公式内按键
+
+在 `$…$` 或 `$$…$$` 中输入 `\fra`，按 `↓` 选中 `\dfrac`。按 `Tab` 插入分式，填写分子后按 `Tab` 跳到分母，再按 `Tab` 跳出分式。
 
 | 按键 | 操作 |
 | --- | --- |
-| `\` 或 `Ctrl+Space` | 在公式内打开补全列表 |
+| `\` | 输入命令前缀，触发自动补全 |
 | `↑` / `↓` | 切换并预览候选项 |
 | `Tab` 或 `Enter` | 插入选中项 |
 | `Tab` / `Shift+Tab` | 跳至下一个或上一个占位符 |
 | `Ctrl+I`（macOS 为 `Cmd+I`） | 补全列表打开时切换详情，其他情况下保留编辑器的斜体快捷键 |
-| 按住 `Ctrl` | 临时隐藏浮窗，松开后恢复当前选项 |
 | `Esc` | 关闭补全列表或结束占位符导航 |
+
+在 **设置 → PrismTeX → 命令补全** 中，可分别开关 `Tab` 和 `Enter` 确认。开启「避开当前公式预览」可减少候选列表对预览的遮挡。
+
+## 命令快捷键
+
+在命令面板中搜索 `PrismTeX`，即可直接执行当前可用的命令。动图采用下列 **Windows 示例键位**，需手动绑定。
+
+| 命令 | 建议键位 |
+| --- | --- |
+| 开关当前公式的补全列表 | `Ctrl+Shift+J` |
+| 切换当前公式浮窗 | `Ctrl+Shift+O` |
+| 恢复矩阵导航 | `Ctrl+Shift+L` |
+| 在下方插入矩阵行 | `Alt+Shift+↓` |
+| 在右侧插入矩阵列 | `Alt+Shift+→` |
+| 退出矩阵或当前环境 | `Alt+Shift+Enter` |
+
+可随时通过命令面板执行「切换自动补全」和「切换行内公式实时预览」。
+
+> [!WARNING]
+> `Ctrl+Space` 可能与输入法切换冲突。若已将它绑定到手动补全，建议在 **设置 → 快捷键** 中改用其他组合键。
+
+<details>
+<summary>在 Obsidian 中为手动补全绑定 Ctrl+Shift+J</summary>
+
+<p align="center">
+  <img src="./assets/keys-zh-CN.gif" width="760" alt="在 Obsidian 中为手动补全绑定 Ctrl+Shift+J" />
+</p>
+
+</details>
+
+<details>
+<summary>隐藏和恢复预览，再切换候选详情</summary>
+
+浮窗开关只作用于当前公式，移出公式后自动恢复。
+
+<p align="center">
+  <img src="./assets/popups-zh-CN.gif" width="760" alt="隐藏和恢复预览，再切换候选详情" />
+</p>
+
+</details>
 
 ## 短码输入
 
-输入 `ff` 后按 `Tab` 插入分式。在分子中输入 `sq` 再按 `Tab`，可嵌套根式。
+点状下划线表示当前输入可用 `Tab` 展开。输入 `ff` 后按 `Tab` 插入分式。在分子中输入 `sq` 再按 `Tab`，可嵌套根式。
 
-完整命令名如 `sin`、`Gamma` 也可直接展开。在占位符或矩阵单元格中，`Tab` 保留这些名称并跳到下一处。此时输入 `\sin` 可从列表补全。
+完整命令名如 `sin`、`Gamma` 也可直接展开。在占位符或单元格导航期间，`Tab` 保留这些名称并跳到下一处。此时输入 `\sin` 可从列表补全。
 
 | 短码 | 命令 |
 | --- | --- |
@@ -82,10 +127,10 @@ pnpm run build
 
 ## 矩阵与多行公式
 
-输入 `\bmat` 选择常用尺寸，或输入 `bmat2x3` 后按 `Tab` 直接插入。尺寸按行 × 列指定，也可用 `*` 代替 `x`。每个模板最多包含 1,024 个单元格。
+在 `$$…$$` 中输入 `\bmat` 查看常用尺寸。补全 `\bmat2x3`，或输入 `bmat2x3` 后按 `Tab`，即可插入 2 行 3 列的矩阵。行列数之间可用 `x` 或 `*`，上限为 1,024 个单元格。
 
 <p align="center">
-  <img src="./assets/sizes-zh-CN.gif" width="760" alt="选择 2 × 3 矩阵，用 Tab 逐格填写" />
+  <img src="./assets/sizes-zh-CN.gif" width="760" alt="补全 \bmat2x3，用 Tab 逐格填写 2 × 3 矩阵" />
 </p>
 
 | 输入 | 结果 |
@@ -95,28 +140,33 @@ pnpm run build
 | `\cases3`、`\align4` | 三段分段函数、四行对齐等式 |
 | `\array2x3` | 2×3 居中对齐阵列 |
 
-点击占位框或按 `Tab` / `Shift+Tab` 在单元格间移动。增列适用于规则矩阵和使用 `l`、`c`、`r` 列格式的阵列。
+- **逐格跳转** · 插入矩阵、行或列后，按 `Tab` 前进，`Shift+Tab` 后退。编辑已有矩阵时，右键单元格，选择「恢复矩阵导航」。
+- **源码排版** · 关闭补全列表后，按 `Esc` 结束导航。`Enter` 正常换行，`Tab` 在没有可展开内容时缩进。
+- **插入列** · 支持规则矩阵及使用 `l`、`c`、`r` 列格式的阵列。
 
-| 默认按键 | 操作 |
-| --- | --- |
-| `Enter` | 在当前行下方插入一行 |
-| `Alt+→` | 在当前列右侧插入一列 |
-| `Ctrl+Enter` | 退出当前环境 |
+<details>
+<summary>在 2 × 2 矩阵中插入一行一列，扩展为 3 × 3 矩阵</summary>
+
+<p align="center">
+  <img src="./assets/edit-zh-CN.gif" width="760" alt="在 2 × 2 矩阵中插入一行一列，扩展为 3 × 3 矩阵" />
+</p>
+
+</details>
+
+<details>
+<summary>恢复已有矩阵的导航，填入空白单元格后按 Esc 结束</summary>
+
+<p align="center">
+  <img src="./assets/resume-zh-CN.gif" width="760" alt="恢复已有矩阵的导航，填入空白单元格后按 Esc 结束" />
+</p>
+
+</details>
 
 <details>
 <summary>用鼠标从嵌套分式跳到矩阵单元格</summary>
 
 <p align="center">
   <img src="./assets/pointer-zh-CN.gif" width="760" alt="用鼠标从嵌套分式跳到矩阵单元格" />
-</p>
-
-</details>
-
-<details>
-<summary>在 2 × 2 矩阵中间插入行和列</summary>
-
-<p align="center">
-  <img src="./assets/edit-zh-CN.gif" width="760" alt="在 2 × 2 矩阵中间插入行和列" />
 </p>
 
 </details>
@@ -139,23 +189,6 @@ pnpm run build
 
 </details>
 
-## 快捷键设置
-
-在 **设置 → PrismTeX → 矩阵快捷键** 中可统一关闭矩阵编辑快捷键，保留 `Tab` 导航。点击键位可重新录入，按 `Esc` 取消。**×** 清除绑定，**↺** 恢复默认。
-
-要让 `Enter` 用于普通换行，可清除增行键或将其改为 `Shift+Enter`。
-
-列表打开时，关闭 `Tab` 确认会将该键交还编辑器。关闭短码输入只影响列表关闭时的直接展开。
-
-<details>
-<summary>修改、清除和恢复增行快捷键</summary>
-
-<p align="center">
-  <img src="./assets/keys-zh-CN.gif" width="760" alt="修改、清除和恢复增行快捷键" />
-</p>
-
-</details>
-
 ## 自定义片段
 
 打开 **设置 → PrismTeX → 编辑规则**。在「命令」中直接写规则，或点「添加模板」分开填写命令名和正文。将鼠标悬停在 **?** 上，或用 Tab 聚焦问号，即可查看示例。
@@ -163,6 +196,29 @@ pnpm run build
 ```text
 \dv = \frac{d $1}{d $2}$0 | 导数
 ```
+
+在「短码」中输入 `dd = dv`，核对预览后点击「应用」。在公式内输入 `dd` 并按 `Tab` 展开，输入 `y`，按 `Tab` 跳到分母，再输入 `x`。
+
+<details>
+<summary>定义导数模板并绑定短码 dd</summary>
+
+<p align="center">
+  <img src="./assets/rules-zh-CN.gif" width="760" alt="定义导数模板并绑定短码 dd" />
+</p>
+
+</details>
+
+<details>
+<summary>展开 dd 并用 Tab 填写导数</summary>
+
+<p align="center">
+  <img src="./assets/custom-zh-CN.gif" width="760" alt="展开 dd 并用 Tab 填写导数" />
+</p>
+
+</details>
+
+<details>
+<summary>占位符与短码规则</summary>
 
 `$1`、`$2` 表示占位符，`${1:\frac{a}{b}}` 指定可替换的默认值，`$0` 指定退出位置。
 
@@ -177,7 +233,9 @@ pnpm run build
 
 右侧填写目标 ID。同名时，`frac` 指向原定义，`custom:frac` 指向独立的个人变体。单字母变量仅在显式绑定后展开。
 
-说明用两侧带空格的 ` | ` 分隔，`x|y` 保留为公式正文。试填确认后点击「应用」。
+说明用两侧带空格的 ` | ` 分隔，`x|y` 保留为公式正文。
+
+</details>
 
 <details>
 <summary>转换从 $0 开始编号的模板</summary>
@@ -204,15 +262,6 @@ P($1 | $2)
 = \frac{$3}{$4}$0
 """
 ```
-
-</details>
-
-<details>
-<summary>展开自定义导数片段</summary>
-
-<p align="center">
-  <img src="./assets/custom-zh-CN.gif" width="760" alt="展开自定义导数片段" />
-</p>
 
 </details>
 

@@ -14,6 +14,7 @@
 
 ### Changed
 
+- Updated both READMEs with recordings of Obsidian hotkey setup, live previews, matrix navigation and custom rules.
 - Matrix navigation starts on insertion or when adding rows or columns. To resume it, right-click a cell or use the new command. Outside navigation, unmatched Tab presses return to the editor.
 - Manual suggestions, formula popups and matrix actions now use Obsidian commands without default hotkeys. Reassign previous in-plugin bindings in Settings → Hotkeys.
 - With suggestions closed, Enter inserts a line break in matrices. Use the Insert matrix row below command to add a row.

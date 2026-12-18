@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <strong>A VS Code-style LaTeX autocomplete plugin for Obsidian.</strong><br />
+  <strong>A VS Code-style LaTeX autocomplete plugin for Obsidian Desktop.</strong><br />
   Live MathJax previews and <kbd>Tab</kbd> navigation through snippet placeholders.
 </p>
 
@@ -19,25 +19,29 @@
   <strong>English</strong> · <a href="./README_CN.md">简体中文</a> · <a href="./CHANGELOG.md">Changelog</a>
 </p>
 
+> [!IMPORTANT]
+> **[Command hotkeys](#command-hotkeys) are unassigned by default.** Search for `PrismTeX` in Obsidian’s **Settings → Hotkeys**. Reassign any keys previously set inside the plugin.
+>
+> Automatic suggestions, short codes and `Tab` navigation work out of the box.
+
 <p align="center">
   <img src="./assets/prism-tex.gif" width="880" alt="In Obsidian, type \fra and select \dfrac. Three Tab presses insert the fraction, move to the denominator and exit the fraction." />
 </p>
 
 ## Features
 
-- **Command completion** with MathJax previews for commands, aliases and environments.
-- **Quick input** with short codes and nested Tab stops.
-- **Matrix editing** with custom dimensions and configurable row, column and exit keys.
-- **Live preview** follows the active formula. Moving the caret or selecting text within it closes only the suggestion list.
+- **[Command completion](#formula-editor-keys)** — Preview LaTeX commands and environments before insertion.
+- **Live preview** — The current inline formula stays visible as you type, move the cursor or select text. Enable floating previews for display math under **Settings → PrismTeX → Live preview**.
+- **[Short codes](#quick-input)** — Expand `ff` with `Tab` and nest a square root with `sq`.
+- **[Matrix editing](#matrices-and-multiline-equations)** — Choose dimensions, navigate cells and insert rows or columns.
+- **[Custom rules](#custom-snippets)** — Preview multiline templates and bind short codes to built-in or custom commands.
 
 ## Installation
 
-### Community plugins (Recommended)
+Open **Settings → Community plugins → Browse**, search for [PrismTeX](https://community.obsidian.md/plugins/prism-tex), then select **Install** and **Enable**.
 
-1. In Obsidian, open **Settings → Community plugins → Browse**, search for **PrismTeX**, then click **Install** and **Enable**.
-2. Or visit [PrismTeX on Obsidian Community](https://community.obsidian.md/plugins/prism-tex) directly to browse and install it.
-
-### Manual / Build from source
+<details>
+<summary>Manual installation and source builds</summary>
 
 Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/QXiaoLingShang/prism-tex/releases/latest) or build from source.
 
@@ -49,25 +53,66 @@ pnpm run build
 Copy the three files to `<vault>/.obsidian/plugins/prism-tex/`.
 Reload Obsidian and enable **PrismTeX** in **Settings → Community plugins**.
 
-## Shortcuts
+</details>
 
-Enable **Keep the current formula visible** under **Settings → PrismTeX → Suggestions** to keep suggestions clear of the active preview. It is off by default.
+## Formula editor keys
+
+Inside `$…$` or `$$…$$`, type `\fra` and select `\dfrac` with `↓`. Press `Tab` to insert the fraction, again to reach the denominator and once more to exit.
 
 | Keys | Action |
 | --- | --- |
-| `\` or `Ctrl+Space` | Show suggestions inside math |
+| `\` | Start a command to trigger automatic suggestions |
 | `↑` / `↓` | Preview the previous or next suggestion |
 | `Tab` or `Enter` | Accept the selected suggestion |
 | `Tab` / `Shift+Tab` | Move to the next or previous placeholder |
 | `Ctrl+I` (`Cmd+I` on macOS) | Toggle details while suggestions are open. Otherwise, toggle italics. |
-| Hold `Ctrl` | Temporarily hide popups without losing the selected suggestion |
 | `Esc` | Dismiss suggestions or exit snippet navigation |
+
+Under **Settings → PrismTeX → Suggestions**, configure `Tab` and `Enter` confirmation independently. Enable **Keep the current formula visible** to reduce overlap between suggestions and the preview.
+
+## Command hotkeys
+
+Search for `PrismTeX` in the command palette to run commands without assigning keys. Available actions depend on the cursor position. The demos use these **optional Windows bindings**.
+
+| Command | Suggested hotkey |
+| --- | --- |
+| Toggle suggestions for this formula | `Ctrl+Shift+J` |
+| Toggle popups for this formula | `Ctrl+Shift+O` |
+| Resume matrix navigation | `Ctrl+Shift+L` |
+| Insert matrix row below | `Alt+Shift+↓` |
+| Insert matrix column to the right | `Alt+Shift+→` |
+| Exit matrix or environment | `Alt+Shift+Enter` |
+
+The command palette also offers **Toggle automatic suggestions** and **Toggle inline math live preview** outside formulas.
+
+> [!WARNING]
+> `Ctrl+Space` can switch input methods. If you use it for manual suggestions, choose another combination in **Settings → Hotkeys** to avoid a conflict.
+
+<details>
+<summary>Assign Ctrl+Shift+J to manual suggestions in Obsidian</summary>
+
+<p align="center">
+  <img src="./assets/keys.gif" width="760" alt="Assign Ctrl+Shift+J to manual suggestions in Obsidian" />
+</p>
+
+</details>
+
+<details>
+<summary>Hide and restore the preview, then toggle suggestion details</summary>
+
+Hiding popups affects only the current formula. Moving outside it restores the usual behavior.
+
+<p align="center">
+  <img src="./assets/popups.gif" width="760" alt="Hide and restore the preview, then toggle suggestion details" />
+</p>
+
+</details>
 
 ## Quick input
 
-Type `ff` and press `Tab` to insert a fraction. In the numerator, type `sq` and press `Tab` to nest a square root.
+A dotted underline marks text that `Tab` can expand. Type `ff` and press `Tab` to insert a fraction. In the numerator, type `sq` and press `Tab` to nest a square root.
 
-Full names like `sin` and `Gamma` also expand directly. In a placeholder or matrix cell, `Tab` leaves these names unchanged and moves on. Type `\sin` there to use the suggestion list.
+Full names like `sin` and `Gamma` also expand directly. During navigation, `Tab` preserves full names and advances to the next field. Type `\sin` there to use the suggestion list.
 
 | Shortcut | Command |
 | --- | --- |
@@ -82,10 +127,10 @@ Full names like `sin` and `Gamma` also expand directly. In a placeholder or matr
 
 ## Matrices and multiline equations
 
-Type `\bmat` to browse common sizes or type `bmat2x3` and press `Tab` to insert a matrix directly. Dimensions are rows × columns. Both `x` and `*` work as separators. Templates support up to 1,024 cells.
+In `$$…$$`, type `\bmat` to browse common sizes. Complete `\bmat2x3` or press `Tab` after `bmat2x3` to insert two rows and three columns. Use `x` or `*` between dimensions, up to 1,024 cells.
 
 <p align="center">
-  <img src="./assets/sizes.gif" width="760" alt="Choose a 2 × 3 matrix and fill six cells with Tab" />
+  <img src="./assets/sizes.gif" width="760" alt="Complete \bmat2x3 and fill six cells with Tab" />
 </p>
 
 | Input | Result |
@@ -95,28 +140,33 @@ Type `\bmat` to browse common sizes or type `bmat2x3` and press `Tab` to insert 
 | `\cases3`, `\align4` | Three cases, four aligned equations |
 | `\array2x3` | 2×3 array with centered columns |
 
-Click a placeholder or use `Tab` and `Shift+Tab` to move between cells. Column insertion supports rectangular matrices and arrays with `l`, `c` or `r` columns.
+- **Navigate** with `Tab` and `Shift+Tab` after inserting a matrix, row or column. Right-click a cell and choose **Resume matrix navigation** to continue in an existing matrix.
+- **Format source** with the suggestion list closed. Press `Esc` to end navigation. `Enter` inserts a line break and `Tab` indents when no expansion matches.
+- **Insert a column** in a rectangular matrix or an array with `l`, `c` or `r` columns.
 
-| Default key | Action |
-| --- | --- |
-| `Enter` | Insert a row below the current row |
-| `Alt+→` | Insert a column on the right |
-| `Ctrl+Enter` | Exit the current environment |
+<details>
+<summary>Expand a 2 × 2 matrix to 3 × 3 by inserting a row and a column</summary>
+
+<p align="center">
+  <img src="./assets/edit.gif" width="760" alt="Expand a 2 × 2 matrix to 3 × 3 by inserting a row and a column" />
+</p>
+
+</details>
+
+<details>
+<summary>Resume navigation in an existing matrix, fill empty cells and press Esc to finish</summary>
+
+<p align="center">
+  <img src="./assets/resume.gif" width="760" alt="Resume navigation in an existing matrix, fill empty cells and press Esc to finish" />
+</p>
+
+</details>
 
 <details>
 <summary>Jump from a nested fraction to a matrix cell with the mouse</summary>
 
 <p align="center">
   <img src="./assets/pointer.gif" width="760" alt="Jump from a nested fraction to a matrix cell with the mouse" />
-</p>
-
-</details>
-
-<details>
-<summary>Insert a row and a column into a 2 × 2 matrix</summary>
-
-<p align="center">
-  <img src="./assets/edit.gif" width="760" alt="Insert a row and a column into a 2 × 2 matrix" />
 </p>
 
 </details>
@@ -139,23 +189,6 @@ Click a placeholder or use `Tab` and `Shift+Tab` to move between cells. Column i
 
 </details>
 
-## Shortcut settings
-
-Under **Settings → PrismTeX → Matrix shortcuts**, disable matrix editing shortcuts while keeping `Tab` navigation, or click a binding to record new keys. Press `Esc` to cancel, **×** to clear or **↺** to restore the default.
-
-To use `Enter` for line breaks, clear the row binding or change it to `Shift+Enter`.
-
-With the list open, disabling `Tab` confirmation leaves the key to the editor. Disabling quick input only affects direct expansion while the list is closed.
-
-<details>
-<summary>Rebind, clear and restore the row shortcut</summary>
-
-<p align="center">
-  <img src="./assets/keys.gif" width="760" alt="Rebind, clear and restore the row shortcut" />
-</p>
-
-</details>
-
 ## Custom snippets
 
 Open **Settings → PrismTeX → Edit rules**. Under **Commands**, write a rule or choose **Add template** to enter the name and body separately. Hover over **?** or focus it with Tab to see examples.
@@ -163,6 +196,29 @@ Open **Settings → PrismTeX → Edit rules**. Under **Commands**, write a rule 
 ```text
 \dv = \frac{d $1}{d $2}$0 | Derivative
 ```
+
+In **Short codes**, enter `dd = dv`. Check the preview and click **Apply**. In a formula, type `dd` and press `Tab`. Enter `y`, press `Tab`, then enter `x` to write the derivative.
+
+<details>
+<summary>Define a derivative template and bind it to dd</summary>
+
+<p align="center">
+  <img src="./assets/rules.gif" width="760" alt="Define a derivative template and bind it to dd" />
+</p>
+
+</details>
+
+<details>
+<summary>Expand dd and fill in the derivative with Tab</summary>
+
+<p align="center">
+  <img src="./assets/custom.gif" width="760" alt="Expand dd and fill in the derivative with Tab" />
+</p>
+
+</details>
+
+<details>
+<summary>Placeholders and short code rules</summary>
 
 `$1` and `$2` mark Tab stops. `${1:\frac{a}{b}}` selects a default value. `$0` sets the exit position.
 
@@ -177,7 +233,9 @@ Under **Short codes**, bind a short code to an existing command, one per line. S
 
 Use the target ID on the right. When names overlap, `frac` targets the original definition and `custom:frac` targets a separate personal variant. Single letters expand only when explicitly bound.
 
-Use spaces around ` | ` to separate a description. `x|y` stays in the formula. Test a spelling, then select **Apply** to save.
+Use spaces around ` | ` to separate a description. `x|y` stays in the formula.
+
+</details>
 
 <details>
 <summary>Convert templates numbered from $0</summary>
@@ -204,15 +262,6 @@ P($1 | $2)
 = \frac{$3}{$4}$0
 """
 ```
-
-</details>
-
-<details>
-<summary>Expand a custom derivative snippet</summary>
-
-<p align="center">
-  <img src="./assets/custom.gif" width="760" alt="Expand a custom derivative snippet" />
-</p>
 
 </details>
 
