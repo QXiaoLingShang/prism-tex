@@ -7,6 +7,7 @@
 ### Fixed
 
 - Fixed clean installs on pnpm 11 and later by allowing the esbuild installation script.
+- Kept dotted short code hints and hidden rule editor controls compatible with older Obsidian styles.
 
 ## [0.5.0] - 2026-12-19
 

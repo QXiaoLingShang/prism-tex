@@ -411,8 +411,7 @@ button.prismtex-status-action {
 }
 
 .cm-editor.cm-focused .prismtex-quick-ready {
-	text-decoration: underline dotted var(--text-accent);
-	text-underline-offset: 0.2em;
+	border-bottom: 1px dotted var(--text-accent);
 }
 
 /* Tab-stop visual indicators */
@@ -459,10 +458,6 @@ button.prismtex-status-action {
 .prismtex-rules-modal .modal-title {
 	font-size: var(--font-ui-large);
 	font-weight: 600;
-}
-
-.prismtex-input-editor [hidden] {
-	display: none !important;
 }
 
 .prismtex-rule-layout {
@@ -842,7 +837,8 @@ button.prismtex-status-action {
 	}
 }
 
-/* Shared visibility helper (placed after component display rules to avoid !important) */
+/* Keep hidden controls out of the layout after all component display rules. */
+.prismtex-rules-modal .prismtex-input-editor [hidden],
 .prismtex-preview-card.is-hidden,
 .prismtex-suggest-root.is-hidden,
 .prismtex-suggest-root .prismtex-suggest-status-bar.is-hidden,
