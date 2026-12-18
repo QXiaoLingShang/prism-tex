@@ -23,6 +23,8 @@
 
 ### Fixed
 
+- Unclosed formulas keep the full inserted template in live preview, including nested fields.
+- Suggestion details wrap long source lines and let you scroll through multiline templates.
 - Toggles, language and matrix shortcuts revert to the last saved values if a write fails.
 - Replacing a full command label now keeps its short codes. Unnamed snippet descriptions follow the interface language.
 - Matrix names and their abbreviations use the same default size. Tab no longer expands a partial dimension before the `*` separator.

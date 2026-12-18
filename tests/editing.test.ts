@@ -8,6 +8,7 @@ import {
 	inlinePreviewStateField, refreshPreviewEffect,
 } from "../src/editor/preview/previewState.ts";
 import { createEditorExtensions, refreshEditorSettings } from "../src/editor/extensions.ts";
+import { gridKey } from "../src/editor/navigation/gridNavigation.ts";
 import { acceptSuggestEntry } from "../src/editor/completion/completionActions.ts";
 import {
 	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula,
@@ -422,4 +423,52 @@ test("Escape ends navigation without reinterpreting the same word on the next Ta
 	assert.equal(tab(e.view), false);
 	assert.equal(e.view.state.sliceDoc(), "$\\frac{in}{} $");
 	e.check(false, true);
+});
+
+test("an unclosed preview tracks only inserted text across nested edits and cursor movement", () => {
+	for (const enableTabStops of [true, false]) {
+		const e = editing("$ trailing prose");
+		e.settings.enableTabStops = enableTabStops;
+		const preview = () => e.view.state.field(inlinePreviewStateField)?.content;
+		e.type("ff");
+		assert.ok(tab(e.view));
+		assert.equal(preview(), "\\frac{}{}");
+		e.type("sq");
+		assert.ok(tab(e.view));
+		e.type("x");
+		assert.equal(preview(), "\\frac{\\sqrt{x}}{}");
+		e.view.dispatch({ effects: endEditingEffect.of(null) });
+		e.view.dispatch({ selection: { anchor: e.view.state.sliceDoc().indexOf("{}") + 1 } });
+		e.type("2");
+		assert.equal(preview(), "\\frac{\\sqrt{x}}{2}");
+		e.view.dispatch({ changes: { from: 0, insert: "intro " } });
+		assert.equal(preview(), "\\frac{\\sqrt{x}}{2}");
+		e.view.dispatch({ selection: { anchor: e.view.state.sliceDoc().indexOf(" trailing") } });
+		e.view.dispatch({ selection: { anchor: 14 } });
+		assert.equal(preview(), "\\frac{\\sqrt{x}}{2}");
+		e.view.dispatch({ changes: { from: e.view.state.sliceDoc().indexOf(" trailing"), insert: "+y$" } });
+		assert.equal(preview(), "\\frac{\\sqrt{x}}{2}+y");
+	}
+});
+
+test("replacing or leaving an open formula discards its inserted suffix", () => {
+	const e = editing("$ prose");
+	e.type("ff");
+	tab(e.view);
+	e.view.dispatch({ changes: { from: 0, to: e.view.state.doc.length, insert: "$a prose" },
+		selection: { anchor: 2 }, userEvent: "input.paste" });
+	assert.equal(e.view.state.field(inlinePreviewStateField)?.content, "a");
+	e.view.dispatch({ selection: { anchor: 0 } });
+	e.check(false, false);
+});
+
+test("open display math previews the entire inserted grid while keeping following prose out", () => {
+	const e = editing("$$\n\nfollowing", 3);
+	e.settings.previewBlockMath = true;
+	e.type("bmat2x3");
+	assert.ok(tab(e.view));
+	const preview = () => e.view.state.field(inlinePreviewStateField)?.content;
+	assert.ok(preview()?.endsWith("\\end{bmatrix}"));
+	assert.ok(gridKey(e.view, "row"));
+	assert.equal(preview(), e.view.state.sliceDoc(2).split("\nfollowing")[0]);
 });

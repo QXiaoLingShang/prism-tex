@@ -1,5 +1,7 @@
 import { StateEffect, StateField, type Transaction } from "@codemirror/state";
 
+/** Document position immediately after a PrismTeX insertion, even with navigation off. */
+export const insertionEndEffect = StateEffect.define<number>();
 export const endEditingEffect = StateEffect.define<null>();
 
 /** A document update in another part of the note isn't input at this caret. */

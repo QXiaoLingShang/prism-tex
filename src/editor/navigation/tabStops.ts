@@ -1,5 +1,6 @@
 import { EditorSelection } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
+import { insertionEndEffect } from "../editing";
 import type { ParsedSnippet } from "../../math/snippetParser";
 import {
 	pushTabStopsEffect, setTabStopsEffect, suggestOpenCheckFacet, tabStopSettingsGetterFacet,
@@ -94,7 +95,9 @@ export function applySnippetToView(
 		changes: { from: replaceFrom, to: replaceTo, insert: parsed.text },
 		userEvent: "input.complete",
 		selection: EditorSelection.range(anchor, head),
-		effects: session ? pushTabStopsEffect.of(session) : undefined,
+		effects: session
+			? [insertionEndEffect.of(end), pushTabStopsEffect.of(session)]
+			: insertionEndEffect.of(end),
 		scrollIntoView: true,
 	});
 }

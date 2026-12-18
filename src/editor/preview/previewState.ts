@@ -1,6 +1,7 @@
-import { Facet, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
+import { Facet, MapMode, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
 import type { MathContext } from "../../math/mathParser";
 import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
+import { insertionEndEffect } from "../editing";
 import { mathAt } from "../mathIndex";
 
 export const refreshPreviewEffect = StateEffect.define<null>();
@@ -14,7 +15,31 @@ export const previewConfigFacet = Facet.define<PreviewEnvConfig, PreviewEnvConfi
 	combine: (values) => values[values.length - 1]!,
 });
 
-function computeActiveMathContext(state: EditorState): MathContext | null {
+type PreviewContext = MathContext & { insertionEnd?: number };
+
+// Only extend an open formula over text we inserted. A nested completion
+// must preserve the outer suffix, without including prose after it.
+function includeInsertedSuffix(
+	math: MathContext, previous: PreviewContext | null, tr: Transaction,
+): PreviewContext {
+	let end = 0;
+	if (previous?.insertionEnd && previous.type === math.type &&
+		tr.changes.mapPos(previous.from, 1, MapMode.TrackAfter) === math.from) {
+		end = tr.changes.mapPos(previous.insertionEnd, -1, MapMode.TrackBefore) ?? 0;
+	}
+	for (const effect of tr.effects) {
+		if (effect.is(insertionEndEffect)) end = Math.max(end, effect.value);
+	}
+	if (end < math.contentTo || (math.type === "inline" && end > tr.newDoc.lineAt(math.from).to)) return math;
+	return {
+		...math, insertionEnd: end, contentTo: end, to: Math.max(math.to, end),
+		content: tr.state.sliceDoc(math.contentFrom, end),
+	};
+}
+
+function computeActiveMathContext(
+	state: EditorState, previous: PreviewContext | null = null, tr?: Transaction,
+): PreviewContext | null {
 	const settings = state.facet(previewConfigFacet).getSettings();
 	if (!settings.enableInlinePreview || state.selection.ranges.length !== 1) {
 		return null;
@@ -31,18 +56,16 @@ function computeActiveMathContext(state: EditorState): MathContext | null {
 	if (!mathCtx.closed && !settings.previewUnclosedMath) {
 		return null;
 	}
-	if (mathCtx.content.trim().length === 0) {
-		return null;
-	}
-	return mathCtx;
+	const preview = !mathCtx.closed && tr ? includeInsertedSuffix(mathCtx, previous, tr) : mathCtx;
+	return preview.content.trim() ? preview : null;
 }
 
-export const inlinePreviewStateField = StateField.define<MathContext | null>({
+export const inlinePreviewStateField = StateField.define<PreviewContext | null>({
 	create: computeActiveMathContext,
 	update(prev, tr: Transaction) {
 		// Preview follows the formula, independently of completion and snippet sessions.
 		if (tr.docChanged || tr.effects.some(e => e.is(refreshPreviewEffect))) {
-			return computeActiveMathContext(tr.state);
+			return computeActiveMathContext(tr.state, prev, tr);
 		}
 		if (!tr.selection) {
 			return prev;
@@ -51,6 +74,6 @@ export const inlinePreviewStateField = StateField.define<MathContext | null>({
 		if (prev?.closed && ranges.length === 1 && main.from >= prev.contentFrom && main.to <= prev.contentTo) {
 			return prev;
 		}
-		return computeActiveMathContext(tr.state);
+		return computeActiveMathContext(tr.state, prev, tr);
 	},
 });

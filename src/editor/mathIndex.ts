@@ -81,7 +81,7 @@ export function mathAt(state: EditorState, pos: number): MathContext | null {
 	return math;
 }
 
-/** Unclosed previews stop at the caret. Structural edits also need the suffix. */
+/** Structural edits need the full suffix even when the preview has a shorter range. */
 export function formulaText(state: EditorState, math: MathContext): string {
 	if (math.closed) return math.content;
 	const end = math.type === "inline" ? state.doc.lineAt(math.contentFrom).to : math.to;

@@ -12,6 +12,7 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 	const msg = getMessages(locale);
 
 	panel.empty();
+	panel.scrollTop = 0;
 	if (!state || !state.open) {
 		return;
 	}
@@ -28,7 +29,7 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 	const headerEl = panel.createDiv({ cls: "prismtex-detail-header" });
 	headerEl.createSpan({
 		cls: "prismtex-detail-type",
-		text: parsed.display.split("\n", 1)[0] ?? "",
+		text: parsed.display,
 	});
 
 	if (cfg.getSettings().enableQuickInput) {
