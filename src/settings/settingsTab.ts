@@ -9,7 +9,6 @@ import {
 import { getMessages } from "../i18n/messages";
 import type PrismTexPlugin from "../main";
 import { InputModal } from "./inputModal";
-import { renderMatrixKey } from "./matrixKeyControl";
 import { buildSettingGroups } from "./settingGroups";
 import { DEFAULT_SETTINGS, type LanguageSetting, type PreviewPosition, type PrismTexSettings } from "./settings";
 
@@ -86,7 +85,7 @@ export class PrismTexSettingTab extends PluginSettingTab {
 			} else {
 				this.renderSettings();
 			}
-		} else if (key === "enableMatrixShortcuts" || key === "enableTabStops" || key === "enableInlinePreview"
+		} else if (key === "enableTabStops" || key === "enableInlinePreview"
 			|| key === "previewBlockMath" || key === "enableAutocomplete") {
 			if (requireApiVersion("1.13.0")) this.refreshDomState();
 			else this.renderSettings();
@@ -100,9 +99,7 @@ export class PrismTexSettingTab extends PluginSettingTab {
 	private buildSettingGroups(): ReturnType<typeof buildSettingGroups> {
 		const messages = getMessages(this.plugin.getResolvedLocale()).settings;
 		const settings = this.plugin.settings;
-		return buildSettingGroups(messages, settings, (setting, key) => {
-			renderMatrixKey(setting, key, settings, messages, value => this.plugin.updateSetting(key, value));
-		}, setting => {
+		return buildSettingGroups(messages, settings, setting => {
 			setting.setDesc(messages.rulesDesc).addButton(button => button
 				.setButtonText(messages.editInput)
 				.onClick(() => new InputModal(this.app, settings, messages, input => this.plugin.updateInput(input)).open()));

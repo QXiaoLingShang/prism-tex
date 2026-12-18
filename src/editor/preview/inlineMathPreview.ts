@@ -5,6 +5,7 @@ import {
 } from "./previewState";
 import { Notice, renderMath, setIcon } from "obsidian";
 import { detailCoversFormula } from "../completion/suggestState";
+import { popupsHidden } from "../popups";
 import { mathIndex } from "../mathIndex";
 import { getMessages } from "../../i18n/messages";
 import {
@@ -21,7 +22,6 @@ import {
 } from "../../ui/floatingLayout";
 import {
 	previewPlacement,
-	registerPopupPeek,
 	suggestPlacement,
 } from "../../ui/floatingRegistry";
 
@@ -41,7 +41,6 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 	private rafId: number | null = null;
 	private destroyed = false;
 	private ownerWin: Window;
-	private unregisterPeek: () => void;
 
 	private onViewportChange = (): void => {
 		this.scheduleLayout();
@@ -51,7 +50,6 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		const ownerDoc = this.view.dom.ownerDocument;
 		this.ownerWin = ownerDoc.defaultView ?? window;
 		this.cardEl = ownerDoc.body.createDiv({ cls: "prismtex-preview-card is-hidden" });
-		this.unregisterPeek = registerPopupPeek(view, this.cardEl);
 		this.cardEl.addEventListener("mousedown", (evt) => {
 			evt.preventDefault();
 		});
@@ -104,7 +102,6 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 
 	destroy(): void {
 		this.destroyed = true;
-		this.unregisterPeek();
 		if (this.rafId !== null) {
 			this.ownerWin.cancelAnimationFrame(this.rafId);
 		}
@@ -120,7 +117,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		const cfg = this.view.state.facet(previewConfigFacet);
 		const locale = cfg.getLocale();
 
-		if (!mathCtx || !this.view.hasFocus || !this.view.dom.isConnected) {
+		if (!mathCtx || popupsHidden(this.view.state) || !this.view.hasFocus || !this.view.dom.isConnected) {
 			this.hide();
 			return;
 		}

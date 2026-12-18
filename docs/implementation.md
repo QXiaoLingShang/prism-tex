@@ -8,14 +8,14 @@
 
 | 作用范围 | 维护的状态 | 更新与清理 |
 | --- | --- | --- |
-| 插件实例 | 设置、词库、矩阵快捷键 | 切换活动视图时解除旧视图的快捷键绑定 |
+| 插件实例 | 设置、词库、命令 | 卸载时由 Obsidian 注销命令 |
 | CodeMirror 编辑器状态 | 行索引、当前公式、补全和占位符会话 | 事务产生新状态，旧状态仍可读取 |
 | 编辑器视图 | 浮窗、布局帧、事件监听器 | 每个窗口独立维护，视图销毁时释放 |
 | 共享模块 | 语言包、MathJax 加载任务、候选预览缓存 | 插件卸载时清空预览缓存 |
 
 新增设置时，先修改[默认值和读取逻辑](../src/settings/settings.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/messages.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
 
-[设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。[设置写入队列](../src/settings/settingsWriter.ts)从上次保存成功的快照合并变更。写入成功后才更新内存、重绑[矩阵按键](../src/settings/matrixKeyControl.ts)或切换词库。写入失败时，普通控件恢复原值，规则草稿留在编辑器中。
+[设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。[设置写入队列](../src/settings/settingsWriter.ts)从上次保存成功的快照合并变更。写入成功后才更新内存或切换词库。写入失败时，普通控件恢复原值，规则草稿留在编辑器中。
 
 ## 公式识别
 
@@ -23,7 +23,7 @@
 
 - **更新**从最早修改的行开始。处理完最后一处修改后，行末状态与原文一致即可停止。增删行时按行数差对齐新旧索引。
 - **查询**先检查当前行。块公式向两侧查找边界，再解析局部文本。`mathAt` 在同一编辑器状态中复用最近一次位置查询，包括正文中的空结果。
-- **未闭合公式**只预览到光标。补全和矩阵编辑需要右侧文本时使用 `formulaText`。
+- **未闭合公式**默认预览到光标。插入模板后，预览单独跟踪 `insertionEndEffect` 标记的末尾。嵌套时取较远的末尾，离开范围后回到光标。补全和矩阵编辑需要右侧文本时使用 `formulaText`。
 
 文首围栏变化或很长的未闭合块仍可能触发大范围扫描。
 
@@ -68,21 +68,23 @@
 
 [按键分派](../src/editor/navigation/navigationKeys.ts)统一处理菜单确认、直接展开和跳转。[连续输入范围](../src/editor/editing.ts)从键入事务中计算。自动裸词候选和直接展开要求整个词都在范围内。移动光标、粘贴、撤销、失焦或插入片段会中断记录。手动补全和实时预览独立运行。
 
-[占位符会话](../src/editor/navigation/tabStopState.ts)按层记录跳转方式。模板按字段编号跳转，动态生成和手写的矩阵按格跳转。子片段结束后恢复父级。[矩阵操作](../src/editor/navigation/gridNavigation.ts)增行或增列后重新解析单元格，外层模板将矩阵视为一个已填字段。隐藏标记保留导航，关闭导航清除会话。
+[占位符会话](../src/editor/navigation/tabStopState.ts)按层记录跳转方式。模板按字段编号跳转。插入矩阵、增行、增列或执行「恢复矩阵导航」后才按格跳转。手动进入矩阵时，未匹配短码的 Tab 交给宿主。子片段结束后恢复父级。[矩阵操作](../src/editor/navigation/gridNavigation.ts)增行或增列后重新解析单元格，外层模板将矩阵视为一个已填字段。隐藏标记保留导航，关闭导航清除会话。
 
 | 默认按键 | 处理顺序 |
 | --- | --- |
 | `Tab` | 列表打开时仅按设置确认。导航中只有短码、自定义绑定和完整矩阵尺寸可优先展开。其他位置也允许完整命令名 |
 | `Shift+Tab` | 在当前片段或矩阵内反向导航。输入法组词期间暂停双向跳转 |
-| `Enter` | 按设置确认补全，或在符合条件的矩阵中插行 |
+| `Enter` | 列表打开且允许确认时插入候选，其他情况交给编辑器 |
 | `Ctrl+I`（macOS 为 `Cmd+I`） | 列表打开时切换详情，其他情况交给编辑器处理斜体 |
 | `Esc` | 先关闭列表。没有列表时清除占位符会话，宿主仍可继续处理 |
 
-**快捷键的生命周期**由[宿主绑定](../src/editor/obsidianBindings.ts)和[菜单视图](../src/editor/completion/suggestView.ts)共同管理。Obsidian 可能先于 CodeMirror 处理组合键。自 1.5.7 起，插件在活动视图提供按键作用域时临时绑定详情键。列表关闭或视图销毁时立即解绑，避免拦截正文斜体。CodeMirror 也注册了相同的切换操作。关闭矩阵快捷键不会禁用详情键。
+[插件入口](../src/main.ts)注册八条 Obsidian 命令，不指定默认快捷键。快捷键由 Obsidian 保存。手动补全、浮窗开关及四条矩阵命令通过 `editorCheckCallback` 检查上下文。检查阶段不提交编辑事务。列表打开时，[详情键](../src/editor/obsidianBindings.ts)临时绑定到活动视图，关闭列表即释放，保留正文斜体。
 
 [矩阵解析](../src/math/gridEditing.ts) 在光标所在的最内层环境中识别单元格。跳转、占位标记和加列共用可写末端。例如 `3 & 4 % note` 的第二格止于 `4` 之后。插行保留分隔符、行距和注释。结构修改先在局部文本中验证，行宽或列定义检查失败时取消提交。
 
 ## 预览与布局
+
+[浮窗开关](../src/editor/popups.ts)按编辑器跟踪公式起点。隐藏时保留候选选中项，释放菜单按键。离开公式后自动恢复。短码下划线与 Tab 共用 `quickInputAt`。详情面板保留模板换行，超过四行时滚动查看。
 
 [菜单视图](../src/editor/completion/suggestView.ts) 协调[行内提示](../src/editor/completion/ghostText.ts)、[候选列表](../src/editor/completion/suggestList.ts)、[详情面板](../src/editor/completion/suggestDetail.ts)和[菜单布局](../src/editor/completion/suggestLayout.ts)。
 
@@ -98,7 +100,7 @@
 | --- | --- | --- |
 | 公式识别 | [全文解析](../tests/mathContext.test.ts)、[增量对照](../tests/mathIndex.test.ts) | 跨行粘贴、未闭合公式、修改文首围栏 |
 | 补全与片段 | [编辑事务](../tests/editing.test.ts)、[短码](../tests/quickInput.test.ts)、[占位符](../tests/tabStops.test.ts) | 确认、撤销、嵌套跳转、输入法组词 |
-| 矩阵 | [结构编辑](../tests/gridEditing.test.ts)、[快捷键](../tests/matrixShortcuts.test.ts) | 行尾注释、嵌套环境、按键冲突 |
+| 矩阵 | [结构编辑](../tests/gridEditing.test.ts)、[命令检查](../tests/editing.test.ts) | 行尾注释、嵌套环境、按键冲突 |
 | 预览与设置 | [渲染恢复](../tests/mathRenderer.test.ts)、[浮窗位置](../tests/floatingRegistry.test.ts)、[设置分组](../tests/settingGroups.test.ts)、[语言包](../tests/i18n.test.ts) | 双窗口、渲染失败、重载插件和语言切换 |
 
 验证详情键时，在公式中输入 `\fra`，连续两次切换详情，确认源码和选区不变。按 `Esc` 收起列表，再选中正文按同一快捷键，确认能应用斜体。

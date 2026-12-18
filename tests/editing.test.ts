@@ -8,10 +8,11 @@ import {
 	inlinePreviewStateField, refreshPreviewEffect,
 } from "../src/editor/preview/previewState.ts";
 import { createEditorExtensions, refreshEditorSettings } from "../src/editor/extensions.ts";
-import { gridKey } from "../src/editor/navigation/gridNavigation.ts";
-import { acceptSuggestEntry } from "../src/editor/completion/completionActions.ts";
+import { gridCommand, gridKey, resumeGridNavigation } from "../src/editor/navigation/gridNavigation.ts";
+import { togglePopups, popupsHidden } from "../src/editor/popups.ts";
+import { acceptSuggestEntry, quickInputAt, triggerSuggestOnView, toggleSuggestDetail } from "../src/editor/completion/completionActions.ts";
 import {
-	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula,
+	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula, visibleMenu,
 } from "../src/editor/completion/suggestState.ts";
 import { jumpToNextTabStop } from "../src/editor/navigation/tabStops.ts";
 import { tabStopsField } from "../src/editor/navigation/tabStopState.ts";
@@ -206,7 +207,7 @@ test("edits away from the caret update the formula and its position", () => {
 
 
 function tab(view: EditorView): boolean {
-	return view.state.facet(keymap).flat().some(binding => binding.key === "Tab" && binding.run?.(view));
+	return pressKey(view, "Tab");
 }
 
 test("menu and shortcodes preserve spaced and adjacent arguments", () => {
@@ -311,24 +312,22 @@ test("composition does not fall through to Tab navigation and an external jump c
 
 test("Mod-i toggles only the open suggestion detail, leaving italic to the host otherwise", () => {
 	const e = editing();
-	e.settings.enableMatrixShortcuts = false;
-	const binding = e.view.state.facet(keymap).flat().find(key => key.key === "Mod-i");
-	assert.ok(binding?.run);
-	assert.equal(binding.run(e.view), false);
+	const toggle = () => pressKey(e.view, "Mod-i");
+	assert.equal(toggle(), false);
 	e.type("\\fra");
 	const { doc, selection } = e.view.state;
 	Object.assign(e.view, { composing: true });
-	assert.equal(binding.run(e.view), false);
+	assert.equal(toggle(), false);
 	Object.assign(e.view, { composing: false });
 	for (const expected of [false, true]) {
-		assert.ok(binding.run(e.view));
+		assert.ok(toggle());
 		assert.equal(e.view.state.field(vscodeSuggestField).detailOverride, expected);
 		assert.equal(e.view.state.doc, doc);
 		assert.ok(e.view.state.selection.eq(selection));
 		e.check(true, true);
 	}
 	e.view.dispatch({ effects: dismissSuggestEffect.of(selection.main.head) });
-	assert.equal(binding.run(e.view), false);
+	assert.equal(toggle(), false);
 });
 
 test("Tab requires a continuously typed word, even when bare suggestions are enabled", () => {
@@ -462,6 +461,107 @@ test("replacing or leaving an open formula discards its inserted suffix", () => 
 	e.check(false, false);
 });
 
+function pressKey(view: EditorView, key: string): boolean {
+	return view.state.facet(keymap).flat().some(binding => binding.key === key && binding.run?.(view));
+}
+
+test("matrix navigation ends with Escape and resumes after explicit structural edits", () => {
+	const e = editing("$$\n\n$$", 3);
+	e.type("bmat2x3");
+	assert.ok(tab(e.view));
+	assert.ok(tab(e.view));
+	assert.ok(pressKey(e.view, "Shift-Tab"));
+	for (const action of ["row", "column"] as const) {
+		pressKey(e.view, "Escape");
+		assert.equal(e.view.state.field(tabStopsField), null);
+		assert.equal(tab(e.view), false);
+		assert.equal(pressKey(e.view, "Shift-Tab"), false);
+		assert.ok(gridKey(e.view, action));
+		assert.equal(e.view.state.field(tabStopsField)?.kind, "grid");
+		assert.ok(tab(e.view));
+	}
+	e.view.dispatch({ selection: { anchor: e.view.state.doc.line(3).from }, userEvent: "select.pointer" });
+	assert.equal(tab(e.view), false);
+	assert.ok(resumeGridNavigation(e.view));
+	assert.ok(tab(e.view));
+	e.settings.enableTabStops = false;
+	e.view.dispatch(refreshEditorSettings());
+	assert.equal(resumeGridNavigation(e.view), false);
+});
+
+test("hidden suggestions keep their selection without intercepting keys", () => {
+	const e = editing();
+	e.type("\\fra");
+	assert.ok(pressKey(e.view, "ArrowDown"));
+	const original = visibleMenu(e.view.state);
+	assert.ok(original);
+	assert.ok(togglePopups(e.view, true));
+	assert.equal(popupsHidden(e.view.state), false);
+	assert.ok(togglePopups(e.view));
+	assert.equal(visibleMenu(e.view.state), null);
+	for (const key of ["ArrowDown", "Home", "Tab", "Enter", "Mod-i"]) {
+		assert.equal(pressKey(e.view, key), false, key);
+	}
+	assert.equal(acceptSuggestEntry(e.view), false);
+	assert.ok(togglePopups(e.view));
+	assert.equal(visibleMenu(e.view.state), original);
+	assert.ok(triggerSuggestOnView(e.view));
+	e.check(false, true);
+	assert.ok(triggerSuggestOnView(e.view));
+	e.check(true, true);
+	assert.equal(visibleMenu(e.view.state)?.detailOverride, null);
+	assert.ok(toggleSuggestDetail(e.view));
+	assert.equal(visibleMenu(e.view.state)?.detailOverride, false);
+});
+
+test("popup visibility follows one formula and explicit completion restores it", () => {
+	const e = editing("$x$ and $y$", 2);
+	assert.ok(togglePopups(e.view));
+	e.view.dispatch({ changes: { from: 0, insert: "intro " } });
+	e.type("\\fra");
+	assert.ok(popupsHidden(e.view.state));
+	assert.equal(visibleMenu(e.view.state), null);
+	assert.ok(togglePopups(e.view));
+	assert.ok(visibleMenu(e.view.state));
+	togglePopups(e.view);
+	assert.ok(triggerSuggestOnView(e.view));
+	assert.ok(!popupsHidden(e.view.state));
+	togglePopups(e.view);
+	e.view.dispatch({ selection: { anchor: e.view.state.doc.length - 1 } });
+	assert.ok(!popupsHidden(e.view.state));
+	e.view.dispatch({ selection: { anchor: 0 } });
+	assert.equal(togglePopups(e.view), false);
+});
+
+test("only actionable quick input gets an inline cue, including after a settings refresh", () => {
+	const e = editing();
+	const marks = () => e.view.state.facet(EditorView.decorations)
+		.reduce((n, d) => n + (typeof d === "function" ? 0 : d.size), 0);
+	e.type("ff");
+	assert.equal(quickInputAt(e.view.state)?.entry.id, "frac");
+	assert.equal(marks(), 1);
+	e.settings.enableGhostText = false;
+	e.view.dispatch(refreshEditorSettings());
+	assert.equal(marks(), 0);
+	assert.ok(quickInputAt(e.view.state));
+	e.settings.enableGhostText = true;
+	e.settings.enableQuickInput = false;
+	e.view.dispatch(refreshEditorSettings());
+	assert.equal(marks(), 0);
+	assert.equal(tab(e.view), false);
+	e.settings.enableQuickInput = true;
+	e.type("q");
+	assert.equal(marks(), 0);
+	assert.equal(tab(e.view), false);
+	e.view.dispatch({ changes: { from: 3, to: 4 }, userEvent: "delete.backward" });
+	assert.equal(marks(), 1);
+	assert.ok(tab(e.view));
+	e.type("sin");
+	assert.equal(quickInputAt(e.view.state), null);
+	assert.ok(tab(e.view));
+	assert.equal(e.view.state.sliceDoc(), "$\\frac{sin}{} $");
+});
+
 test("open display math previews the entire inserted grid while keeping following prose out", () => {
 	const e = editing("$$\n\nfollowing", 3);
 	e.settings.previewBlockMath = true;
@@ -471,4 +571,93 @@ test("open display math previews the entire inserted grid while keeping followin
 	assert.ok(preview()?.endsWith("\\end{bmatrix}"));
 	assert.ok(gridKey(e.view, "row"));
 	assert.equal(preview(), e.view.state.sliceDoc(2).split("\nfollowing")[0]);
+});
+
+test("commands ignore editors without the plugin extensions", () => {
+	const view = testView("$x$", 2, []);
+	assert.equal(togglePopups(view, true), false);
+	assert.equal(resumeGridNavigation(view, true), false);
+});
+
+test("no editor binding shadows native commands or consumes Enter in a matrix", () => {
+	const doc = "$\\begin{matrix}a & b\\end{matrix}$";
+	const e = editing(doc, doc.indexOf("&"));
+	const before = e.view.state;
+	for (const key of ["Ctrl-Space", "Enter", "Alt-ArrowRight", "Ctrl-Enter"]) {
+		assert.equal(pressKey(e.view, key), false);
+	}
+	assert.equal(e.view.state, before);
+	assert.ok(resumeGridNavigation(e.view));
+	assert.equal(pressKey(e.view, "Enter"), false);
+	assert.ok(tab(e.view));
+	assert.equal(e.view.state.selection.main.head, doc.indexOf("\\end"));
+	assert.equal(e.view.state.sliceDoc(), doc);
+});
+
+test("matrix command checks preserve the selection, document and active session", () => {
+	const doc = "$\\begin{matrix}a & b\\end{matrix}$";
+	for (const action of ["row", "column", "exit"] as const) {
+		const command = gridCommand(action);
+		const e = editing(doc, doc.indexOf("&"));
+		assert.ok(resumeGridNavigation(e.view));
+		const before = e.view.state;
+		assert.ok(command(e.view, true));
+		assert.equal(e.view.state, before);
+		assert.ok(command(e.view, false));
+		if (action === "exit") {
+			assert.equal(e.view.state.doc, before.doc);
+			assert.equal(e.view.state.selection.main.head, doc.indexOf("\\end") + "\\end{matrix}".length);
+			assert.equal(e.view.state.field(tabStopsField), null);
+		} else {
+			assert.notEqual(e.view.state.doc, before.doc);
+			assert.equal(e.view.state.field(tabStopsField)?.kind, "grid");
+		}
+	}
+});
+
+test("matrix commands reject unsupported targets and respect disabled navigation", () => {
+	const doc = "$\\begin{matrix}a & b \\\\ c\\end{matrix}$";
+	const e = editing(doc, doc.indexOf("&"));
+	const before = e.view.state;
+	for (const checking of [true, false]) {
+		assert.ok(!gridCommand("column")(e.view, checking));
+		assert.ok(!gridCommand("exit")(editing("$x$").view, checking));
+		assert.ok(!gridCommand("row")(testView(doc, doc.indexOf("&"), []), checking));
+	}
+	assert.equal(e.view.state, before);
+	e.settings.enableTabStops = false;
+	assert.ok(gridCommand("row")(e.view, false));
+	assert.equal(e.view.state.field(tabStopsField), null);
+	assert.equal(tab(e.view), false);
+});
+
+test("matrix commands reject multiple selections, ranges and IME composition", () => {
+	const doc = "$\\begin{matrix}a & b\\end{matrix}$";
+	const pos = doc.indexOf("&");
+	const e = editing(doc, pos);
+	Object.assign(e.view, { composing: true });
+	assert.ok(!gridCommand("row")(e.view, true));
+	Object.assign(e.view, { composing: false });
+	for (const selection of [EditorSelection.single(pos, pos + 1),
+		EditorSelection.create([EditorSelection.cursor(pos), EditorSelection.cursor(pos + 2)])]) {
+		e.view.dispatch({ selection });
+		for (const action of ["row", "column", "exit"] as const) {
+			assert.ok(!gridCommand(action)(e.view, true));
+			assert.ok(!gridCommand(action)(e.view, false));
+		}
+		assert.equal(e.view.state.sliceDoc(), doc);
+	}
+});
+
+test("Enter follows the confirmation setting inside a matrix", () => {
+	const doc = "$\\begin{matrix}a & b\\end{matrix}$";
+	const e = editing(doc, doc.indexOf("&"));
+	e.type("\\fra");
+	e.settings.enterToAccept = false;
+	const before = e.view.state;
+	assert.equal(pressKey(e.view, "Enter"), false);
+	assert.equal(e.view.state, before);
+	e.settings.enterToAccept = true;
+	assert.ok(pressKey(e.view, "Enter"));
+	assert.ok(e.view.state.sliceDoc().includes("\\frac{}{}"));
 });

@@ -410,8 +410,9 @@ button.prismtex-status-action {
 	user-select: none;
 }
 
-.prismtex-hide-ghost .prismtex-ghost-text {
-	display: none;
+.cm-editor.cm-focused .prismtex-quick-ready {
+	text-decoration: underline dotted var(--text-accent);
+	text-underline-offset: 0.2em;
 }
 
 /* Tab-stop visual indicators */
@@ -841,29 +842,10 @@ button.prismtex-status-action {
 	}
 }
 
-.prismtex-preview-card.prismtex-peeking,
-.prismtex-suggest-root.prismtex-peeking {
-	visibility: hidden;
-}
-
 /* Shared visibility helper (placed after component display rules to avoid !important) */
 .prismtex-preview-card.is-hidden,
 .prismtex-suggest-root.is-hidden,
 .prismtex-suggest-root .prismtex-suggest-status-bar.is-hidden,
 .prismtex-suggest-root .prismtex-suggest-detail-panel.is-hidden {
 	display: none;
-}
-
-.prismtex-matrix-key .setting-item-control button {
-	min-width: 7em;
-	font-family: var(--font-monospace);
-}
-
-.prismtex-matrix-key button.is-recording {
-	color: var(--text-on-accent);
-	background: var(--interactive-accent);
-}
-
-.prismtex-matrix-key .setting-item-description {
-	color: var(--text-muted);
 }

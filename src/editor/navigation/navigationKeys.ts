@@ -1,6 +1,5 @@
 import { Prec, type Extension } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
-import { matrixAction, matrixChord } from "../../settings/matrixShortcuts";
 import type { PrismTexSettings } from "../../settings/settings";
 import { acceptSuggestEntry, expandQuickInput } from "../completion/completionActions";
 import { isVscodeSuggestOpen, suggestConfigFacet } from "../completion/suggestState";
@@ -24,10 +23,10 @@ function handleTab(view: EditorView, direction: "next" | "prev"): boolean {
 	if (!mathAt(state, head)) return false;
 	const session = settings.enableTabStops && state.field(tabStopsField);
 	const snippet = session && session.kind === "snippet";
-	const grid = settings.enableTabStops && !snippet && empty && gridAtCaret(state, direction);
-	if (forward && empty && expandQuickInput(view, snippet || grid ? "nested" : "all")) return true;
+	const grid = session && session.kind === "grid" && empty && gridAtCaret(state, direction);
+	if (forward && empty && expandQuickInput(view)) return true;
 	if (snippet) return forward ? jumpToNextTabStop(view) : jumpToPrevTabStop(view);
-	return !!grid && gridKey(view, direction, grid);
+	return !!grid && gridKey(view, direction, { resolved: grid });
 }
 
 export const tabKeys = [
@@ -49,16 +48,6 @@ export function createTabStopExtension(
 		suggestOpenCheckFacet.of(isSuggestOpen),
 		Prec.high(
 			keymap.of([
-				{
-					any: (view, event) => {
-						if (event.isComposing || event.getModifierState?.("AltGraph")) return false;
-						const chord = matrixChord(event);
-						if (!chord || (chord === "Enter" && isSuggestOpen(view))) return false;
-						const action = matrixAction(getSettings(), chord);
-						if (!action) return false;
-						return gridKey(view, action);
-					},
-				},
 				{
 					key: "Escape",
 					run: view => {

@@ -8,14 +8,14 @@ The [plugin entry point](../../src/main.ts) loads settings, translations and the
 
 | Owner | State | Lifetime |
 | --- | --- | --- |
-| Plugin instance | Settings, catalog and matrix shortcuts | Switching active views releases the previous view’s shortcuts. |
+| Plugin instance | Settings, catalog and commands | Obsidian unregisters commands on unload. |
 | CodeMirror state | Line index, active formula, completion and placeholder sessions | Transactions produce new states. Previous states remain readable. |
 | Editor view | Popups, layout frames and listeners | Each window manages its own views. Destroying a view releases its resources. |
 | Shared modules | Translations, MathJax loading and suggestion previews | Unloading the plugin clears the preview cache. |
 
 For a new setting, update [defaults and loading](../../src/settings/settings.ts), [control definitions](../../src/settings/settingGroups.ts) and [all four translations](../../locales/). The [locale loader](../../src/i18n/messages.ts) also reads overrides from `locales/<locale>.json` in the installed plugin directory.
 
-The [settings tab](../../src/settings/settingsTab.ts) and command palette call `updateSetting`. The [settings writer](../../src/settings/settingsWriter.ts) merges each change into the last saved snapshot. Settings, [matrix shortcuts](../../src/settings/matrixKeyControl.ts) and catalog entries take effect only after a successful write. On failure, controls revert and the rule editor keeps its draft.
+The [settings tab](../../src/settings/settingsTab.ts) and command palette call `updateSetting`. The [settings writer](../../src/settings/settingsWriter.ts) merges each change into the last saved snapshot. Settings and catalog entries take effect only after a successful write. On failure, controls revert and the rule editor keeps its draft.
 
 ## Formula detection
 
@@ -23,7 +23,7 @@ The [line index](../../src/editor/mathIndex.ts) and [full parser](../../src/math
 
 - **Updates** start at the earliest edit. After the final edit, scanning stops when the outgoing state matches the original. Line counts align the old and new indexes after insertions or deletions.
 - **Queries** inspect the current line first. For display math, the parser finds the surrounding block and reads that slice. `mathAt` reuses the last query for a given editor state, including misses in prose.
-- **Unclosed formulas** preview up to the caret. Completion and matrix edits use `formulaText` when they need the suffix.
+- **Unclosed formulas** preview up to the caret by default. After completion, the preview tracks the end marked by `insertionEndEffect`. Nested insertions keep the furthest end. Moving past it restores the caret boundary. Completion and matrix edits use `formulaText` when they need the suffix.
 
 Changing a fence near the start of a note or editing a long unclosed block can still require a large scan.
 
@@ -68,21 +68,23 @@ The [insertion plan](../../src/math/completionPlan.ts) reuses parsed results per
 
 [Navigation keys](../../src/editor/navigation/navigationKeys.ts) handle menu acceptance, direct expansion and navigation. The [typed range](../../src/editor/editing.ts) tracks continuous typing. Automatic bare suggestions and direct expansion require the whole word to fall within that range. Cursor movement, paste, undo, blur and snippet insertion reset it. Manual completion and live preview work independently.
 
-Each [session](../../src/editor/navigation/tabStopState.ts) follows numbered fields for authored templates or cells for generated and handwritten matrices. Finishing a nested snippet resumes its parent. [Matrix actions](../../src/editor/navigation/gridNavigation.ts) rebuild the cells after row or column insertion. The enclosing template treats the matrix as one filled field. Hiding markers preserves navigation. Disabling navigation clears the session.
+Each [session](../../src/editor/navigation/tabStopState.ts) follows numbered template fields or matrix cells. Cell navigation starts when inserting a matrix, adding a row or column, or running **Resume matrix navigation**. Moving into an existing matrix leaves unmatched Tab presses to the host. Finishing a nested snippet resumes its parent. [Matrix actions](../../src/editor/navigation/gridNavigation.ts) rebuild the cells after row or column insertion. The enclosing template treats the matrix as one filled field. Hiding markers preserves navigation. Disabling navigation clears the session.
 
 | Default key | Behavior |
 | --- | --- |
 | `Tab` | With the list open, accept only if enabled. During navigation, only short codes, custom bindings and complete grid sizes expand first. Elsewhere, full names also expand. |
 | `Shift+Tab` | Move backward in the current snippet or matrix. Both directions pause during IME composition. |
-| `Enter` | Accept a suggestion if enabled or insert a row in a supported matrix. |
+| `Enter` | Accept a visible suggestion when enabled. Otherwise the editor handles the key. |
 | `Ctrl+I` (`Cmd+I` on macOS) | Toggle details while the list is open. Otherwise the editor handles italics. |
 | `Esc` | Dismiss the list first. With the list closed, clear the placeholder session and let the host continue. |
 
-**Shortcut lifetime** spans the [host bindings](../../src/editor/obsidianBindings.ts) and the [suggestion view](../../src/editor/completion/suggestView.ts). Obsidian may handle modified keys before CodeMirror. On Obsidian 1.5.7 or later, PrismTeX temporarily binds the detail shortcut when the active view exposes a key scope. Closing the list or destroying the view removes that binding so italics continue to work. CodeMirror registers the same action. Disabling matrix shortcuts leaves the detail shortcut available.
+The [plugin](../../src/main.ts) registers eight commands with no default hotkeys. Obsidian stores their bindings. Manual suggestions, popup visibility and four matrix commands use `editorCheckCallback` to check context without dispatching edits. The [detail binding](../../src/editor/obsidianBindings.ts) is active only while the list is open, so italics remain available in prose.
 
 The [matrix parser](../../src/math/gridEditing.ts) finds cells in the innermost environment at the caret. Navigation, markers and column insertion use the same editable end. In `3 & 4 % note`, the second cell ends immediately after `4`. Row insertion preserves separators, spacing and comments. Structural edits must pass local row width and column specification checks before dispatch.
 
 ## Preview and layout
+
+The [popup toggle](../../src/editor/popups.ts) tracks the opening delimiter per editor. A hidden menu keeps its selection and releases its keys. Leaving the formula restores popups. The dotted underline and Tab use the same `quickInputAt` lookup. The detail pane preserves line breaks and scrolls beyond four lines.
 
 The [suggestion view](../../src/editor/completion/suggestView.ts) coordinates [ghost text](../../src/editor/completion/ghostText.ts), the [list](../../src/editor/completion/suggestList.ts), the [detail pane](../../src/editor/completion/suggestDetail.ts) and [menu layout](../../src/editor/completion/suggestLayout.ts).
 
@@ -98,7 +100,7 @@ From the plugin root, install dependencies with pnpm 10 using `pnpm install --fr
 | --- | --- | --- |
 | Detection | [Full scan](../../tests/mathContext.test.ts), [incremental comparison](../../tests/mathIndex.test.ts) | Multiline paste, unclosed formulas and edits to early fences |
 | Completion and snippets | [Editing](../../tests/editing.test.ts), [short codes](../../tests/quickInput.test.ts), [placeholders](../../tests/tabStops.test.ts) | Acceptance, undo, nested navigation and IME composition |
-| Matrices | [Structural edits](../../tests/gridEditing.test.ts), [shortcuts](../../tests/matrixShortcuts.test.ts) | Trailing comments, nested environments and key conflicts |
+| Matrices | [Structural edits](../../tests/gridEditing.test.ts), [command checks](../../tests/editing.test.ts) | Trailing comments, nested environments and key conflicts |
 | Preview and settings | [Rendering](../../tests/mathRenderer.test.ts), [placement](../../tests/floatingRegistry.test.ts), [controls](../../tests/settingGroups.test.ts), [locales](../../tests/i18n.test.ts) | Multiple windows, rendering failures, plugin reload and language switching |
 
 To check the detail shortcut, type `\fra` inside math and toggle details twice. Verify that the source and selection stay intact. Press `Esc`, select some prose and use the same shortcut to apply italics.

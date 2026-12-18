@@ -1,5 +1,5 @@
 import type { EditorView } from "@codemirror/view";
-import { setIcon } from "obsidian";
+import { Platform, setIcon } from "obsidian";
 import type { RankedLatexEntry } from "../../catalog/latexCatalog";
 import type { LatexCategory } from "../../catalog/types";
 import { getEntryDescription, getMessages } from "../../i18n/messages";
@@ -144,8 +144,9 @@ export class SuggestionList {
 			acceptSuggestEntry(this.view);
 		});
 
-		this.statusRightBtn.setText(detailOpen ? "Ctrl+I" : msg.suggestFooterDetail);
-		this.statusRightBtn.setAttribute("title", msg.suggestToggleDetail);
+		const chord = Platform.isMacOS ? "Cmd+I" : "Ctrl+I";
+		this.statusRightBtn.setText(chord);
+		this.statusRightBtn.setAttribute("title", msg.suggestToggleDetail + " (" + chord + ")");
 		this.statusRightBtn.toggleClass("is-active", detailOpen);
 	}
 

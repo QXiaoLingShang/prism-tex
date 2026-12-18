@@ -5,7 +5,7 @@ import { BUILTIN_LATEX_ENTRIES, LatexCatalog } from "../src/catalog/latexCatalog
 import { createEditorExtensions } from "../src/editor/extensions.ts";
 import { acceptSuggestEntry } from "../src/editor/completion/completionActions.ts";
 import { planAt, vscodeSuggestField } from "../src/editor/completion/suggestState.ts";
-import { gridKey } from "../src/editor/navigation/gridNavigation.ts";
+import { gridKey, resumeGridNavigation } from "../src/editor/navigation/gridNavigation.ts";
 import { tabStopsField } from "../src/editor/navigation/tabStopState.ts";
 import { prepareCompletion } from "../src/math/completionPlan.ts";
 import { parseSnippetTemplate } from "../src/math/snippetParser.ts";
@@ -241,9 +241,15 @@ test("short codes, personal bindings and sized grids can nest without ordinary w
 	assert.equal(e.view.state.field(tabStopsField), null);
 });
 
-test("handwritten matrices navigate on complete words and still allow explicit commands", () => {
+test("handwritten matrices leave Tab to the host until navigation resumes", () => {
 	const e = input("", "$\\begin{matrix}¦ & \\end{matrix}$");
 	e.type("pi");
+	assert.equal(e.tab(), false);
+	const before = e.view.state;
+	assert.ok(resumeGridNavigation(e.view, true));
+	assert.equal(e.view.state, before);
+	assert.ok(resumeGridNavigation(e.view));
+	assert.equal(e.view.state.doc, before.doc);
 	assert.ok(e.tab());
 	assert.equal(e.text(), "$\\begin{matrix}pi & ¦\\end{matrix}$");
 	e.type("\\alpha");

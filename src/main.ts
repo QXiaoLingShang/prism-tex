@@ -1,9 +1,10 @@
 import type { CatalogInput } from "./catalog/types";
 import { MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
-import { MATRIX_KEYS } from "./settings/matrixShortcuts";
 import { LatexCatalog } from "./catalog/latexCatalog";
 import { createEditorExtensions, refreshEditorSettings } from "./editor/extensions";
-import { bindDetailShortcut, getEditorView, registerMatrixBindings } from "./editor/obsidianBindings";
+import { bindDetailShortcut, getEditorView } from "./editor/obsidianBindings";
+import { gridCommand, resumeGridNavigation } from "./editor/navigation/gridNavigation";
+import { togglePopups } from "./editor/popups";
 import { triggerSuggestOnView } from "./editor/completion/completionActions";
 import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n/messages";
 import { clearPreviewCache, ensureMathJaxReady } from "./ui/mathRenderer";
@@ -20,7 +21,6 @@ export default class PrismTexPlugin extends Plugin {
 	settings: PrismTexSettings = { ...DEFAULT_SETTINGS };
 	private catalog!: LatexCatalog;
 	private writer?: SettingsWriter;
-	private bindMatrixKeys!: () => void;
 
 	getResolvedLocale(): ResolvedLocale {
 		const obsidianLang = requireApiVersion("1.8.7")
@@ -59,8 +59,6 @@ export default class PrismTexPlugin extends Plugin {
 			bindDetailShortcut: view => bindDetailShortcut(this.app.workspace, view),
 		}));
 
-		this.bindMatrixKeys = registerMatrixBindings(this, this.settings);
-
 		this.addCommand({
 			id: "toggle-inline-math-preview",
 			name: msg.commandTogglePreview,
@@ -89,18 +87,29 @@ export default class PrismTexPlugin extends Plugin {
 			},
 		});
 
-		this.addCommand({
-			id: "trigger-latex-intellisense",
-			name: msg.commandTriggerSuggest,
-			editorCallback: (_editor, view) => {
-				if (view instanceof MarkdownView) {
-					const cm = getEditorView(view);
-					if (cm) {
-						triggerSuggestOnView(cm);
-					}
-				}
-			},
-		});
+		for (const [id, name, action] of [
+			["trigger-latex-intellisense", msg.commandTriggerSuggest, triggerSuggestOnView],
+			["toggle-math-popups", msg.commandTogglePopups, togglePopups],
+			["resume-matrix-navigation", msg.commandResumeGrid, resumeGridNavigation],
+			["insert-matrix-row", msg.commandInsertRow, gridCommand("row")],
+			["insert-matrix-column", msg.commandInsertColumn, gridCommand("column")],
+			["exit-matrix", msg.commandExitGrid, gridCommand("exit")],
+		] as const) {
+			this.addCommand({
+				id, name,
+				editorCheckCallback: (checking, _editor, view) => {
+					const cm = view instanceof MarkdownView && getEditorView(view);
+					return !!cm && action(cm, checking);
+				},
+			});
+		}
+
+		this.registerEvent(this.app.workspace.on("editor-menu", (menu, _editor, view) => {
+			const cm = view instanceof MarkdownView && getEditorView(view);
+			if (!cm || !resumeGridNavigation(cm, true)) return;
+			menu.addItem(item => item.setTitle(getMessages(this.getResolvedLocale()).commandResumeGrid)
+				.setIcon("table").onClick(() => { resumeGridNavigation(cm); }));
+		}));
 
 		this.addSettingTab(new PrismTexSettingTab(this.app, this));
 
@@ -127,11 +136,7 @@ export default class PrismTexPlugin extends Plugin {
 			new Notice(messages.saveFailed);
 			return false;
 		}
-		if (key === "enableMatrixShortcuts" || MATRIX_KEYS.some(name => name === key)) {
-			this.bindMatrixKeys();
-		} else {
-			this.refreshActiveEditors();
-		}
+		this.refreshActiveEditors();
 		return true;
 	}
 

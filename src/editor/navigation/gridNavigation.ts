@@ -23,13 +23,41 @@ export function gridAtCaret(state: EditorState, action: GridAction): GridTarget 
 	return grid && { doc, offset, grid };
 }
 
+/** Re-enter an existing grid without changing its source or creating an undo step. */
+export function resumeGridNavigation(view: EditorView, checking = false): boolean {
+	const { state } = view;
+	if (view.composing || state.field(tabStopsField, false) !== null ||
+		state.selection.ranges.length !== 1 || !state.selection.main.empty ||
+		!state.facet(tabStopSettingsGetterFacet)().enableTabStops || state.facet(suggestOpenCheckFacet)(view)) return false;
+	const target = gridAtCaret(state, "next");
+	if (!target) return false;
+	if (checking) return true;
+	const { offset, doc, grid } = target;
+	const session = gridSession(offset, doc, grid, grid.row, grid.col, null);
+	view.dispatch({
+		selection: { anchor: session.stops[session.activeIndex]!.from },
+		effects: setTabStopsEffect.of(session),
+		scrollIntoView: true,
+	});
+	view.focus();
+	return true;
+}
+
+/** Obsidian checks command availability without changing the document or selection. */
+export function gridCommand(action: "row" | "column" | "exit") {
+	return (view: EditorView, checking: boolean) => gridKey(view, action, { checking });
+}
+
 /** A nested fraction/root owns Tab until its final stop. The grid then resumes. */
-export function gridKey(view: EditorView, action: GridAction, resolved?: GridTarget): boolean {
+export function gridKey(
+	view: EditorView, action: GridAction, { resolved, checking = false }: { resolved?: GridTarget; checking?: boolean } = {},
+): boolean {
 	const { state } = view;
 	const selection = state.selection.main;
+	if (state.field(tabStopsField, false) === undefined) return false;
 	const settings = state.facet(tabStopSettingsGetterFacet)();
 	const navigation = action === "next" || action === "prev";
-	if (view.composing || !(navigation ? settings.enableTabStops : settings.enableMatrixShortcuts) ||
+	if (view.composing || (navigation && !settings.enableTabStops) ||
 		!selection.empty || state.selection.ranges.length !== 1 ||
 		(action !== "exit" && state.facet(suggestOpenCheckFacet)(view))) {
 		return false;
@@ -50,6 +78,7 @@ export function gridKey(view: EditorView, action: GridAction, resolved?: GridTar
 		parent = resumeOutsideGrid(parent, offset + grid.from, offset + grid.to);
 	}
 	const exit = () => {
+		if (checking) return true;
 		view.dispatch({
 			selection: { anchor: offset + grid.to },
 			effects: setTabStopsEffect.of(parent),
@@ -72,6 +101,7 @@ export function gridKey(view: EditorView, action: GridAction, resolved?: GridTar
 		const after = activeGrid(updated, changes.mapPos(selection.head, -1) - offset, action, grid.inline);
 		const target = after?.rows[edit.row]?.[edit.col];
 		if (!after || !target || !validGridEdit(grid, after, action)) return false;
+		if (checking) return true;
 		const pos = offset + target.editableEnd;
 		const newSelection = EditorSelection.single(pos);
 		const outer = mapSession(parent, { changes, newSelection, docChanged: true });
@@ -99,6 +129,7 @@ export function gridKey(view: EditorView, action: GridAction, resolved?: GridTar
 		}
 		col = grid.rows[--row]!.length - 1;
 	}
+	if (checking) return true;
 	view.dispatch({
 		selection: { anchor: offset + grid.rows[row]![col]!.editableEnd },
 		effects: setTabStopsEffect.of(gridSession(offset, doc, grid, row, col, parent)),

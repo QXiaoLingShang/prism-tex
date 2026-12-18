@@ -1,6 +1,6 @@
 import type { Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from "@codemirror/view";
-import { previewPlacement, registerPopupPeek } from "../../ui/floatingRegistry";
+import { previewPlacement } from "../../ui/floatingRegistry";
 import { ensureMathJaxReady, isMathJaxReady } from "../../ui/mathRenderer";
 import { endEditingEffect, typedFrom } from "../editing";
 import { mathIndex } from "../mathIndex";
@@ -9,7 +9,7 @@ import { ghostText } from "./ghostText";
 import { renderSuggestionDetail } from "./suggestDetail";
 import { SuggestionLayout } from "./suggestLayout";
 import { SuggestionList } from "./suggestList";
-import { suggestConfigFacet, vscodeSuggestField, type SuggestEnvConfig } from "./suggestState";
+import { suggestConfigFacet, visibleMenu, vscodeSuggestField, type SuggestEnvConfig } from "./suggestState";
 
 class VscodeSuggestViewPlugin implements PluginValue {
 	private readonly rootEl: HTMLElement;
@@ -22,7 +22,6 @@ class VscodeSuggestViewPlugin implements PluginValue {
 	private rafId: number | null = null;
 	private destroyed = false;
 	private readonly ownerWin: Window;
-	private readonly unregisterPeek: () => void;
 
 	private onViewportChange = (): void => {
 		this.scheduleLayout();
@@ -32,7 +31,6 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		const ownerDoc = this.view.dom.ownerDocument;
 		this.ownerWin = ownerDoc.defaultView ?? window;
 		this.rootEl = ownerDoc.body.createDiv({ cls: "prismtex-suggest-root is-hidden" });
-		this.unregisterPeek = registerPopupPeek(view, this.rootEl);
 		previewPlacement.listen(view, () => this.scheduleLayout());
 		this.rootEl.addEventListener("mousedown", (evt) => {
 			evt.preventDefault();
@@ -63,7 +61,6 @@ class VscodeSuggestViewPlugin implements PluginValue {
 	destroy(): void {
 		this.destroyed = true;
 		this.unbindDetailShortcut?.();
-		this.unregisterPeek();
 		previewPlacement.listen(this.view, null);
 		if (this.rafId !== null) {
 			this.ownerWin.cancelAnimationFrame(this.rafId);
@@ -71,18 +68,16 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		this.view.scrollDOM.removeEventListener("scroll", this.onViewportChange);
 		this.ownerWin.removeEventListener("resize", this.onViewportChange);
 		this.layout.hide();
-		this.view.dom.removeClass("prismtex-hide-ghost");
 		this.rootEl.remove();
 	}
 
 	private sync(): void {
-		const state = this.view.state.field(vscodeSuggestField, false);
+		const state = visibleMenu(this.view.state);
 		const cfg = this.view.state.facet(suggestConfigFacet);
 		const settings = cfg.getSettings();
 		const locale = cfg.getLocale();
-		this.view.dom.toggleClass("prismtex-hide-ghost", !settings.enableGhostText);
 
-		if (!state || !state.open || state.items.length === 0 || !this.view.dom.isConnected) {
+		if (!state || state.items.length === 0 || !this.view.dom.isConnected) {
 			if (this.lastOpen) {
 				this.lastOpen = false;
 				this.unbindDetailShortcut?.();

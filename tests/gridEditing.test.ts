@@ -115,7 +115,7 @@ test("grow a vector without losing the final stop or changing its neighbours", (
 	assert.equal(e.text(), "$$\\begin{matrix}\n\tx \\\\\n\ty \\\\\n\tz\n\\end{matrix}|$$");
 });
 
-test("the menu still accepts Enter before a grid can handle it, but Ctrl+Enter exits", () => {
+test("the exit command works while the menu blocks row insertion", () => {
 	const doc = "$\\begin{matrix}\\fra & 2\\end{matrix}$";
 	const e = editor(doc, doc.indexOf(" &"), true);
 	assert.ok(!gridKey(e.view, "row"));
@@ -167,7 +167,7 @@ function insertAt(marked: string): string {
 	return e.text();
 }
 
-test("Enter on either side of a row break or between its slashes opens the same row", () => {
+test("inserting a row on either side of a row break or between its slashes opens the same row", () => {
 	const first = "$$\n\\begin{bmatrix}\n\ta & b";
 	const tail = "\n\tc & d \\\\\n\te & f\n\\end{bmatrix}\n$$";
 	const expected = first + " \\\\\n\t| &  \\\\" + tail;
@@ -176,7 +176,7 @@ test("Enter on either side of a row break or between its slashes opens the same 
 	}
 });
 
-test("Enter after the middle row keeps the next row intact and Tab fills the inserted cells", () => {
+test("insertion after the middle row keeps the next row intact and Tab fills the inserted cells", () => {
 	const prefix = "$$\n\\begin{pmatrix}\n  a & b & c \\\\\n  d & e & f \\\\";
 	const suffix = "\n  g & h & i\n\\end{pmatrix}\n$$";
 	const e = editor(prefix + suffix, prefix.length);
@@ -208,7 +208,7 @@ test("row insertion preserves inline formatting and uses the current row width",
 		"$\\begin{matrix}a & b \\\\ | &  \\\\ c\\end{matrix}$");
 });
 
-test("Enter on a trailing row break reuses it without a phantom empty row", () => {
+test("insertion on a trailing row break reuses it without a phantom empty row", () => {
 	assert.equal(insertAt("$$\\begin{matrix}\n\ta & b \\\\|\n\\end{matrix}$$"),
 		"$$\\begin{matrix}\n\ta & b \\\\\n\t| & \n\\end{matrix}$$");
 });
@@ -218,7 +218,7 @@ test("the new row break goes before the final comment, including after an escape
 	assert.equal(insertAt(doc), "$$\\begin{bmatrix}\n\t10\\% & 20\\% \\\\ % total\n\t| & \n\\end{bmatrix}$$");
 });
 
-test("repeated Enter opens consecutive rows, preserving the original neighbours", () => {
+test("repeated row insertion opens consecutive rows, preserving the original neighbours", () => {
 	const a = "$$\\begin{matrix}\n\ta & b \\\\";
 	const b = "\n\tc & d\n\\end{matrix}$$";
 	const e = editor(a + b, a.length);

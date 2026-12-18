@@ -27,19 +27,18 @@ const SETTINGS_KEYS = [
 	"inputUnknown", "inputConflict", "inputInvalid", "inputPlaceholder",
 	"invalidSaved", "addTemplate", "trigger", "templateBody",
 	"numbering", "nativeNumbering", "zeroNumbering",
-	"customCommandsName", "customCommandsDesc", "headingInput", "headingMatrix",
-	"enableMatrixShortcutsName", "enableMatrixShortcutsDesc", "matrixRowKey", "matrixColumnKey",
-	"matrixExitKey", "keyUnset", "keyRecord", "keyReset", "keyClear", "keyInvalid", "keyConflict",
+	"customCommandsName", "customCommandsDesc", "headingInput",
 	"enterToAcceptName", "showTabStopsName", "showTabStopsDesc",
 ] as const;
 
 const UI_KEYS = [
 	"pluginDisplayName", "commandTogglePreview", "commandToggleAutocomplete",
-	"commandTriggerSuggest", "noticePreviewOn", "noticePreviewOff", "noticeAutocompleteOn",
+	"commandInsertRow", "commandInsertColumn", "commandExitGrid",
+	"commandTriggerSuggest", "commandTogglePopups", "commandResumeGrid", "noticePreviewOn", "noticePreviewOff", "noticeAutocompleteOn",
 	"noticeAutocompleteOff", "noticeCopied", "previewTitle", "previewTyping", "previewSyntaxPending",
 	"previewRenderError", "previewCopyTitle", "suggestHeaderLabel", "suggestToggleDetail",
 	"suggestInsertHint", "suggestAliasesLabel", "suggestTemplateLabel", "suggestFooterAccept",
-	"suggestFooterNav", "suggestFooterClick", "suggestFooterDetail", "customDefaultDesc",
+	"suggestFooterNav", "suggestFooterClick", "customDefaultDesc",
 ] as const;
 
 export type SettingsMessages = Record<typeof SETTINGS_KEYS[number], string>;

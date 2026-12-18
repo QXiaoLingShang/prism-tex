@@ -33,6 +33,6 @@ flowchart TD
 | 注册命令或新增设置 | [插件入口](../src/main.ts)、[设置](../src/settings/)、[语言包](../src/i18n/) | [插件与设置](implementation.md#插件与设置) |
 | 调整公式识别范围 | [语法规则](../src/math/)、[行索引](../src/editor/mathIndex.ts) | [公式识别](implementation.md#公式识别) |
 | 添加命令或修改补全 | [词库](../src/catalog/)、[补全](../src/editor/completion/) | [补全与插入](implementation.md#补全与插入) |
-| 修改跳转或矩阵快捷键 | [导航](../src/editor/navigation/) | [导航与矩阵](implementation.md#导航与矩阵) |
+| 修改跳转或矩阵命令 | [插件入口](../src/main.ts)、[导航](../src/editor/navigation/) | [导航与矩阵](implementation.md#导航与矩阵) |
 | 调整公式预览或浮窗位置 | [预览](../src/editor/preview/)、[共享界面](../src/ui/) | [预览与布局](implementation.md#预览与布局) |
 | 验证改动或准备版本 | [测试](../tests/)、[发布脚本](../scripts/) | [开发与验证](implementation.md#开发与验证) · [发布](implementation.md#发布) |

@@ -1,41 +1,35 @@
-import { Prec, type Extension } from "@codemirror/state";
+import { Prec, type EditorState, type Extension } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
 import type { LatexEntry } from "../../catalog/types";
 import { matchBareToken, type CompletionTriggerMatch } from "../../math/completionRules";
-import type { MathContext } from "../../math/mathParser";
+import type { ParsedSnippet } from "../../math/snippetParser";
+import { gridAtCaret } from "../navigation/gridNavigation";
+import { tabStopsField } from "../navigation/tabStopState";
+import { setHiddenFormula } from "../popups";
 import { typedFrom } from "../editing";
 import { formulaText, mathAt } from "../mathIndex";
 import {
 	dismissSuggestEffect, isVscodeSuggestOpen, manualTriggerSuggestEffect, planAt, selectIndexEffect,
-	suggestConfigFacet, toggleDetailEffect, vscodeSuggestField,
+	suggestConfigFacet, toggleDetailEffect, visibleMenu, vscodeSuggestField,
 } from "./suggestState";
 import { applySnippetToView } from "../navigation/tabStops";
 
-function insertCompletion(
-	view: EditorView, entry: LatexEntry, math: MathContext, trigger: CompletionTriggerMatch,
-): boolean {
-	const { state } = view;
-	const { replaceFrom: from, replaceTo: to } = trigger;
-	const parsed = planAt(state, entry, math, trigger);
-	if (!parsed) return false;
+function changesInput(state: EditorState, trigger: CompletionTriggerMatch, parsed: ParsedSnippet): boolean {
 	const first = parsed.stops[0];
-	const sameText = parsed.text === state.sliceDoc(from, to);
-	const sameCaret = !first || (first.from === parsed.text.length && first.to === first.from);
-	if (sameText && sameCaret) {
-		// Confirming a menu can still dismiss it or move past a manual replacement.
-		// A bare Tab with no effect must be available to navigation or the host.
-		if (!isVscodeSuggestOpen(state)) return false;
-		view.dispatch({ selection: { anchor: to }, effects: dismissSuggestEffect.of(to) });
-		return true;
-	}
-	const settings = state.facet(suggestConfigFacet).getSettings();
-	applySnippetToView(view, from, to, parsed, settings.enableTabStops, entry.navigation);
-	return true;
+	return parsed.text !== state.sliceDoc(trigger.replaceFrom, trigger.replaceTo) ||
+		!!first && (first.from !== parsed.text.length || first.to !== first.from);
+}
+
+function insertCompletion(
+	view: EditorView, entry: LatexEntry, trigger: CompletionTriggerMatch, parsed: ParsedSnippet,
+): void {
+	const settings = view.state.facet(suggestConfigFacet).getSettings();
+	applySnippetToView(view, trigger.replaceFrom, trigger.replaceTo, parsed, settings.enableTabStops, entry.navigation);
 }
 
 export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
-	const menu = view.state.field(vscodeSuggestField, false);
-	if (!menu?.open) return false;
+	const menu = visibleMenu(view.state);
+	if (!menu) return false;
 	const ranked = menu.items[index ?? menu.selectedIndex];
 	if (!ranked) return false;
 
@@ -44,35 +38,58 @@ export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
 		view.dispatch({ effects: dismissSuggestEffect.of(view.state.selection.main.head) });
 		return false;
 	}
-	if (!insertCompletion(view, ranked.entry, menu.math, menu.trigger)) return false;
+	const parsed = planAt(view.state, ranked.entry, menu.math, menu.trigger);
+	if (!parsed) return false;
+	if (changesInput(view.state, menu.trigger, parsed)) {
+		insertCompletion(view, ranked.entry, menu.trigger, parsed);
+	} else {
+		const to = menu.trigger.replaceTo;
+		view.dispatch({ selection: { anchor: to }, effects: dismissSuggestEffect.of(to) });
+	}
 	catalog.recordUsage(ranked.entry.id, menu.trigger.mode, menu.trigger.query);
 	view.focus();
 	return true;
 }
 
-export function expandQuickInput(view: EditorView, scope: "all" | "nested"): boolean {
-	const { state } = view;
+/** The inline cue and Tab must agree, including for no-op custom templates. */
+export function quickInputAt(state: EditorState) {
 	const cfg = state.facet(suggestConfigFacet);
 	const settings = cfg.getSettings();
 	const { head, empty } = state.selection.main;
 	const from = state.field(typedFrom);
+	const menu = state.field(vscodeSuggestField);
 	if (from === null || !settings.enableQuickInput || !empty || state.selection.ranges.length !== 1 ||
-		state.field(vscodeSuggestField).dismissedCursor === head) {
-		return false;
-	}
+		menu.open || menu.dismissedCursor === head) return null;
 	const math = mathAt(state, head);
-	if (!math) return false;
-	const offset = math.contentFrom;
-	const token = matchBareToken(formulaText(state, math), head - offset, 0, cfg.catalog.acceptsName(math.type === "inline"));
-	if (!token || offset + token.replaceFrom < from) return false;
-	const entry = cfg.catalog.quickEntry(token.query, math.type === "inline", scope);
-	if (!entry) return false;
-	return insertCompletion(view, entry, math, { ...token, replaceFrom: offset + token.replaceFrom, replaceTo: head });
+	if (!math) return null;
+	const source = formulaText(state, math);
+	const inline = math.type === "inline";
+	const token = matchBareToken(source, head - math.contentFrom, 0, cfg.catalog.acceptsName(inline));
+	if (!token || math.contentFrom + token.replaceFrom < from) return null;
+
+	// Keep literal names such as "in" in existing cells, even outside navigation.
+	const session = settings.enableTabStops && state.field(tabStopsField, false);
+	let entry = cfg.catalog.quickEntry(token.query, inline, session ? "nested" : "all");
+	if (!entry) return null;
+	if (!session && settings.enableTabStops && source.includes("\\begin") && gridAtCaret(state, "next")) {
+		entry = cfg.catalog.quickEntry(token.query, inline, "nested");
+		if (!entry) return null;
+	}
+	const trigger = { ...token, replaceFrom: math.contentFrom + token.replaceFrom, replaceTo: head };
+	const parsed = planAt(state, entry, math, trigger);
+	return parsed && changesInput(state, trigger, parsed) ? { entry, trigger, parsed } : null;
+}
+
+export function expandQuickInput(view: EditorView): boolean {
+	const match = quickInputAt(view.state);
+	if (!match) return false;
+	insertCompletion(view, match.entry, match.trigger, match.parsed);
+	return true;
 }
 
 function moveSuggestSelection(view: EditorView, delta: number): boolean {
-	const state = view.state.field(vscodeSuggestField, false);
-	if (view.composing || !state?.open) {
+	const state = visibleMenu(view.state);
+	if (view.composing || !state) {
 		return false;
 	}
 	view.dispatch({ effects: selectIndexEffect.of(state.selectedIndex + delta) });
@@ -80,8 +97,8 @@ function moveSuggestSelection(view: EditorView, delta: number): boolean {
 }
 
 function setSuggestSelectionEdge(view: EditorView, toEnd: boolean): boolean {
-	const state = view.state.field(vscodeSuggestField, false);
-	if (view.composing || !state?.open) {
+	const state = visibleMenu(view.state);
+	if (view.composing || !state) {
 		return false;
 	}
 	view.dispatch({
@@ -96,15 +113,24 @@ export function toggleSuggestDetail(view: EditorView): boolean {
 	return true;
 }
 
-export function triggerSuggestOnView(view: EditorView): boolean {
-	if (view.composing) return false;
-	if (toggleSuggestDetail(view)) return true;
-	view.dispatch({ effects: manualTriggerSuggestEffect.of(null) });
+export function triggerSuggestOnView(view: EditorView, checking = false): boolean {
+	const { state } = view;
+	if (view.composing || state.field(vscodeSuggestField, false) === undefined ||
+		state.selection.ranges.length !== 1 || !state.selection.main.empty || !mathAt(state, state.selection.main.head)) return false;
+	if (checking) return true;
+	if (isVscodeSuggestOpen(view.state)) {
+		view.dispatch({ effects: dismissSuggestEffect.of(view.state.selection.main.head) });
+	} else {
+		view.dispatch({ effects: [setHiddenFormula.of(null), manualTriggerSuggestEffect.of(null)] });
+	}
 	return true;
 }
 
 export function completionKeys(): Extension {
 	return Prec.highest(keymap.of([
+		{
+			key: "Mod-i", run: toggleSuggestDetail,
+		},
 		{
 			key: "ArrowDown",
 			run: (view) => moveSuggestSelection(view, 1),
@@ -148,15 +174,5 @@ export function completionKeys(): Extension {
 				return true;
 			},
 		},
-		{
-			key: "Ctrl-Space",
-			run: (view) => {
-				if (!mathAt(view.state, view.state.selection.main.head)) {
-					return false;
-				}
-				return triggerSuggestOnView(view);
-			},
-		},
-		{ key: "Mod-i", run: toggleSuggestDetail },
 	]));
 }

@@ -70,7 +70,7 @@ test("supports runtime external locale JSON overrides via DataAdapter", async ()
 	const fakeFiles = new Map<string, string>([
 		[
 			".obsidian/plugins/prism-tex/locales/en.json",
-			JSON.stringify({ categories: { "结构": "Layout", "箭头": "Old", arrow: "Arrows" }, ui: { previewTitle: "Custom live math", settings: { keyClear: "Unbind" } } }),
+			JSON.stringify({ categories: { "结构": "Layout", "箭头": "Old", arrow: "Arrows" }, ui: { previewTitle: "Custom live math", settings: { tabToAcceptName: "Confirm with Tab" } } }),
 		],
 	]);
 	const fakeAdapter = {
@@ -83,8 +83,8 @@ test("supports runtime external locale JSON overrides via DataAdapter", async ()
 	assert.equal(getMessages("en").categories.arrow, "Arrows");
 	assert.equal(getMessages("en").previewTitle, "Custom live math");
 	assert.equal(getMessages("en").previewTyping, "Typing");
-	assert.equal(getMessages("en").settings.keyClear, "Unbind");
-	assert.equal(getMessages("en").settings.keyReset, "Restore default");
+	assert.equal(getMessages("en").settings.tabToAcceptName, "Confirm with Tab");
+	assert.equal(getMessages("en").settings.enterToAcceptName, "Accept with Enter");
 });
 
 test("invalid translations cannot replace UI labels, categories or entry descriptions", async () => {
@@ -93,7 +93,7 @@ test("invalid translations cannot replace UI labels, categories or entry descrip
 	const description = getEntryDescription(entry, "zh-TW");
 	for (const invalid of [
 		{ ui: { previewTitle: 1 } },
-		{ ui: { settings: { keyConflict: false } } },
+		{ ui: { settings: { maxSuggestionsName: false } } },
 		{ categories: { [entry.category]: null } },
 		{ entries: { [entry.id]: ["invalid"] } },
 	]) {

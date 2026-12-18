@@ -7,6 +7,7 @@ import { matchCompletionTrigger, type CompletionTriggerMatch } from "../../math/
 import type { MathContext } from "../../math/mathParser";
 import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
 import { editedAtCaret, endEditingEffect, movedSelection, typedFrom } from "../editing";
+import { popupsHidden, setHiddenFormula } from "../popups";
 import { formulaText, mathAt } from "../mathIndex";
 
 export interface SuggestEnvConfig {
@@ -55,7 +56,7 @@ function computeSuggestState(
 ): SuggestState {
 	const cfg = state.facet(suggestConfigFacet);
 	const settings = cfg.getSettings();
-	if (!settings.enableAutocomplete && !manual) {
+	if (popupsHidden(state) || (!settings.enableAutocomplete && !manual)) {
 		return closedSuggest(prev.detailOverride);
 	}
 
@@ -164,15 +165,28 @@ export const vscodeSuggestField = StateField.define<SuggestState>({
 		if (movedSelection(tr)) {
 			return closedSuggest(next.detailOverride);
 		}
-		if (forceRecompute && next.open) {
-			return computeSuggestState(tr.state, next, next.manual);
+		if (forceRecompute) {
+			// Closed menus also drive the exact-match cue after catalog changes.
+			return next.open
+				? computeSuggestState(tr.state, next, next.manual)
+				: closedSuggest(next.detailOverride, next.dismissedCursor);
+		}
+		if (!next.open && tr.effects.some(e => e.is(setHiddenFormula) && e.value === null) &&
+			tr.state.field(typedFrom) !== null) {
+			return computeSuggestState(tr.state, next, false);
 		}
 		return next;
 	},
 });
 
+/** A hidden menu keeps its selection but owns no editor keys. */
+export function visibleMenu(state: EditorState) {
+	const menu = state.field(vscodeSuggestField, false);
+	return menu?.open && !popupsHidden(state) ? menu : null;
+}
+
 export function isVscodeSuggestOpen(state: EditorState): boolean {
-	return state.field(vscodeSuggestField, false)?.open ?? false;
+	return visibleMenu(state) !== null;
 }
 
 /** Only the presentation layer suppresses duplicate previews. */

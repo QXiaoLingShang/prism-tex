@@ -166,7 +166,7 @@ test("ordinary controls publish only committed values and do not leak a failed c
 		if (snapshots.length === 2) throw new Error("disk full");
 	});
 	const first = writer.save({ language: "ja" });
-	const failed = assert.rejects(writer.save({ matrixRowKey: "F8" }), /disk full/);
+	const failed = assert.rejects(writer.save({ tabToAccept: false }), /disk full/);
 	const last = writer.save({ enableInlinePreview: false });
 	assert.deepEqual(settings, DEFAULT_SETTINGS);
 	await Promise.all([first, failed, last]);

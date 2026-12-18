@@ -1,5 +1,4 @@
 import type { CatalogInput } from "../catalog/types";
-import { MATRIX_DEFAULTS, MATRIX_KEYS, validBinding, type MatrixBindings } from "./matrixShortcuts";
 
 export type LanguageSetting = "auto" | "zh-CN" | "zh-TW" | "en" | "ja";
 export type ResolvedLocale = "zh-CN" | "zh-TW" | "en" | "ja";
@@ -17,8 +16,7 @@ export const EXAMPLE_COMMANDS = [
 	"\\dv = " + DERIVATIVE,
 ].join("\n");
 
-export interface PrismTexSettings extends MatrixBindings, CatalogInput {
-	enableMatrixShortcuts: boolean;
+export interface PrismTexSettings extends CatalogInput {
 	showTabStops: boolean;
 	enterToAccept: boolean;
 	language: LanguageSetting;
@@ -39,8 +37,6 @@ export interface PrismTexSettings extends MatrixBindings, CatalogInput {
 }
 
 export const DEFAULT_SETTINGS: PrismTexSettings = {
-	...MATRIX_DEFAULTS,
-	enableMatrixShortcuts: true,
 	showTabStops: true,
 	enterToAccept: true,
 	language: "auto",
@@ -71,17 +67,6 @@ export function readSettings(saved: Partial<PrismTexSettings> | null): PrismTexS
 	}
 	if (typeof settings.customCommands !== "string" || typeof settings.customShortcuts !== "string") {
 		throw new Error("Unreadable input settings");
-	}
-	// Older versions gated all matrix operations on tab stops.
-	settings.enableMatrixShortcuts = saved?.enableMatrixShortcuts ?? settings.enableTabStops;
-	const used = new Set<string>();
-	for (const key of MATRIX_KEYS) {
-		const binding = settings[key];
-		if (!validBinding(binding) || used.has(binding)) {
-			settings[key] = "";
-		} else if (binding) {
-			used.add(binding);
-		}
 	}
 	return settings;
 }

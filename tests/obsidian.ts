@@ -12,3 +12,5 @@ export let loadMathJax: () => Promise<void> = unavailable;
 export function setMathLoader(loader: () => Promise<void>): void {
 	loadMathJax = loader;
 }
+
+export const Platform = { isMacOS: false };

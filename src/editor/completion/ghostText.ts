@@ -1,7 +1,11 @@
 import { RangeSetBuilder } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
 import type { CompletionTriggerMatch } from "../../math/completionRules";
-import { planAt, vscodeSuggestField } from "./suggestState";
+import { hiddenFormula, popupsHidden } from "../popups";
+import { typedFrom } from "../editing";
+import { tabStopsField } from "../navigation/tabStopState";
+import { quickInputAt } from "./completionActions";
+import { planAt, suggestConfigFacet, vscodeSuggestField } from "./suggestState";
 
 class GhostTextWidget extends WidgetType {
 	constructor(private readonly suffix: string) {
@@ -21,11 +25,18 @@ class GhostTextWidget extends WidgetType {
 	}
 }
 
-export const ghostText = EditorView.decorations.compute([vscodeSuggestField], (state): DecorationSet => {
+const quickMark = Decoration.mark({ class: "prismtex-quick-ready" });
+
+export const ghostText = EditorView.decorations.compute([
+	vscodeSuggestField, typedFrom, tabStopsField, hiddenFormula, "doc", "selection",
+], (state): DecorationSet => {
+	if (!state.facet(suggestConfigFacet).getSettings().enableGhostText) return Decoration.none;
 	const suggestState = state.field(vscodeSuggestField);
 	if (!suggestState.open) {
-		return Decoration.none;
+		const match = quickInputAt(state);
+		return match ? Decoration.set(quickMark.range(match.trigger.replaceFrom, match.trigger.replaceTo)) : Decoration.none;
 	}
+	if (popupsHidden(state)) return Decoration.none;
 	const ranked = suggestState.items[suggestState.selectedIndex];
 	if (!ranked) {
 		return Decoration.none;

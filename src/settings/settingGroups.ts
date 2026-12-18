@@ -1,6 +1,5 @@
 import type { Setting, SettingDefinitionControl, SettingDefinitionGroup } from "obsidian";
 import type { SettingsMessages } from "../i18n/messages";
-import { MATRIX_KEYS, type MatrixKey } from "./matrixShortcuts";
 import type { PrismTexSettings } from "./settings";
 
 type SettingKey = keyof PrismTexSettings;
@@ -16,7 +15,6 @@ type SettingsGroup = Omit<SettingDefinitionGroup<SettingKey>, "items"> & {
 export function buildSettingGroups(
 	s: SettingsMessages,
 	settings: PrismTexSettings,
-	renderMatrixKey: (setting: Setting, key: MatrixKey) => void,
 	renderInput: (setting: Setting) => void,
 ): SettingsGroup[] {
 	return [
@@ -159,23 +157,6 @@ export function buildSettingGroups(
 					control: { type: "toggle", key: "showTabStops" },
 					visible: () => settings.enableTabStops,
 				},
-			],
-		},
-		{
-			type: "group",
-			id: "matrix",
-			heading: s.headingMatrix,
-			items: [
-				{
-					name: s.enableMatrixShortcutsName,
-					desc: s.enableMatrixShortcutsDesc,
-					control: { type: "toggle", key: "enableMatrixShortcuts" },
-				},
-				...MATRIX_KEYS.map(key => ({
-					name: s[key],
-					visible: () => settings.enableMatrixShortcuts,
-					render: (setting: Setting) => renderMatrixKey(setting, key),
-				})),
 			],
 		},
 	];

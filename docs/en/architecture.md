@@ -33,6 +33,6 @@ With the default settings, enter a fraction inside inline math.
 | Register a command or add a setting | [Plugin](../../src/main.ts), [settings](../../src/settings/), [translations](../../src/i18n/) | [Plugin and settings](implementation.md#plugin-and-settings) |
 | Change how formulas are detected | [Syntax](../../src/math/), [line index](../../src/editor/mathIndex.ts) | [Formula detection](implementation.md#formula-detection) |
 | Add a command or change completion | [Catalog](../../src/catalog/), [completion](../../src/editor/completion/) | [Completion and insertion](implementation.md#completion-and-insertion) |
-| Change navigation or matrix shortcuts | [Navigation](../../src/editor/navigation/) | [Navigation and matrices](implementation.md#navigation-and-matrices) |
+| Change navigation or matrix commands | [Plugin](../../src/main.ts), [navigation](../../src/editor/navigation/) | [Navigation and matrices](implementation.md#navigation-and-matrices) |
 | Adjust previews or popup placement | [Preview](../../src/editor/preview/), [shared UI](../../src/ui/) | [Preview and layout](implementation.md#preview-and-layout) |
 | Verify changes or prepare a release | [Tests](../../tests/), [scripts](../../scripts/) | [Development and verification](implementation.md#development-and-verification) · [Releases](implementation.md#releases) |

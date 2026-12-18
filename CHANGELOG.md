@@ -6,6 +6,7 @@
 
 ### Added
 
+- A dotted underline marks text that Tab can expand. Disable inline suggestions to hide the cue.
 - Multiline custom snippets for display math, including pasted LaTeX environments and quoted blocks.
 - A rule editor with live previews and single-line errors. Hover or focus the help icon to see examples without resizing the editor. The Short codes tab shows the command each code expands to or whether it is disabled.
 - 17 commands for named operators, boxed expressions, math fonts, trigonometric and hyperbolic functions, limits and spacing.
@@ -13,19 +14,22 @@
 
 ### Changed
 
+- Matrix navigation starts on insertion or when adding rows or columns. To resume it, right-click a cell or use the new command. Outside navigation, unmatched Tab presses return to the editor.
+- Manual suggestions, formula popups and matrix actions now use Obsidian commands without default hotkeys. Reassign previous in-plugin bindings in Settings → Hotkeys.
+- With suggestions closed, Enter inserts a line break in matrices. Use the Insert matrix row below command to add a row.
 - Moved rule editing to the top of settings, shortened labels in all four languages and hid inactive preview and suggestion options.
 - Built-in descriptions now come from locale files. Category keys use English names and still accept existing translation overrides.
 - Marked the plugin as desktop-only and updated the manifest description to “A VS Code-style LaTeX autocomplete plugin.”
 - Updated both READMEs to highlight GitHub Issues and encourage short LaTeX examples in feedback.
 - Short codes now use fixed targets independent of menu history. Suggestions show the active bindings after custom commands load.
-- Tab now moves past full command names in placeholders and matrix cells. Short codes, custom bindings and sized matrices still expand there.
+- During navigation, Tab moves past full command names in placeholders and matrix cells. Short codes, custom bindings and sized matrices still expand there.
 - Saved and new rules use one format. Separate descriptions with ` | ` to keep `x|y` literal. Rules take effect after saving. Examples are optional.
 
 ### Fixed
 
 - Unclosed formulas keep the full inserted template in live preview, including nested fields.
 - Suggestion details wrap long source lines and let you scroll through multiline templates.
-- Toggles, language and matrix shortcuts revert to the last saved values if a write fails.
+- Toggles and language preferences revert to the last saved values if a write fails.
 - Replacing a full command label now keeps its short codes. Unnamed snippet descriptions follow the interface language.
 - Matrix names and their abbreviations use the same default size. Tab no longer expands a partial dimension before the `*` separator.
 - Custom snippets preserve paired vertical bars, escaped dollar signs and TeX groups in placeholder defaults. Completion and hints now share one parser.
