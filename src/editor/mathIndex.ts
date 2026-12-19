@@ -70,6 +70,18 @@ function readContext(state: EditorState, pos: number): MathContext | null {
 	};
 }
 
+/** Only the opening delimiter establishes quote depth. A leading > in TeX can mean greater than. */
+export function quotePrefix(state: EditorState, math: MathContext): string {
+	if (math.type !== "display") return "";
+	const line = state.doc.lineAt(math.from);
+	return /^(?:[ \t]*>)+[ \t]?/.exec(line.text.slice(0, math.from - line.from))?.[0] ?? "";
+}
+
+/** Preserve document offsets while hiding Markdown markers from TeX and cell parsing. */
+export function maskQuotes(text: string, prefix: string): string {
+	return prefix ? text.split("\n" + prefix).join("\n" + " ".repeat(prefix.length)) : text;
+}
+
 // Preview and completion query the same immutable state, including misses in prose.
 const latest = new WeakMap<EditorState, { pos: number; math: MathContext | null }>();
 
@@ -77,6 +89,7 @@ export function mathAt(state: EditorState, pos: number): MathContext | null {
 	const cached = latest.get(state);
 	if (cached?.pos === pos) return cached.math;
 	const math = readContext(state, pos);
+	if (math) math.content = maskQuotes(math.content, quotePrefix(state, math));
 	latest.set(state, { pos, math });
 	return math;
 }
@@ -85,5 +98,5 @@ export function mathAt(state: EditorState, pos: number): MathContext | null {
 export function formulaText(state: EditorState, math: MathContext): string {
 	if (math.closed) return math.content;
 	const end = math.type === "inline" ? state.doc.lineAt(math.contentFrom).to : math.to;
-	return state.doc.sliceString(math.contentFrom, end);
+	return maskQuotes(state.doc.sliceString(math.contentFrom, end), quotePrefix(state, math));
 }

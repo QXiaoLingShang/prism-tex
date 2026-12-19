@@ -1,7 +1,7 @@
 import { EditorSelection, type EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { activeGrid, addColumn, addRow, validGridEdit, type ActiveGrid, type GridAction } from "../../math/gridEditing";
-import { formulaText, mathAt } from "../mathIndex";
+import { formulaText, maskQuotes, mathAt, quotePrefix } from "../mathIndex";
 import {
 	mapSession, setTabStopsEffect, suggestOpenCheckFacet, tabStopSettingsGetterFacet,
 	tabStopsField, type TabStopRange, type TabStopSession,
@@ -11,6 +11,7 @@ interface GridTarget {
 	doc: string;
 	offset: number;
 	grid: ActiveGrid;
+	quote: string;
 }
 
 export function gridAtCaret(state: EditorState, action: GridAction): GridTarget | null {
@@ -20,7 +21,7 @@ export function gridAtCaret(state: EditorState, action: GridAction): GridTarget 
 	const offset = math.contentFrom;
 	const doc = formulaText(state, math);
 	const grid = activeGrid(doc, head - offset, action, math.type === "inline");
-	return grid && { doc, offset, grid };
+	return grid && { doc, offset, grid, quote: quotePrefix(state, math) };
 }
 
 /** Re-enter an existing grid without changing its source or creating an undo step. */
@@ -64,7 +65,7 @@ export function gridKey(
 	}
 	const context = resolved ?? gridAtCaret(state, action);
 	if (!context) return false;
-	const { doc, offset, grid } = context;
+	const { doc, offset, grid, quote } = context;
 	let parent = state.field(tabStopsField);
 	if (action !== "exit" && parent && parent.boundsFrom > offset + grid.from && parent.boundsTo < offset + grid.to) {
 		return false;
@@ -95,9 +96,12 @@ export function gridKey(
 		if (!edit) {
 			return false;
 		}
-		const changes = state.changes(edit.changes.map(({ from, insert }) => ({ from: offset + from, insert })));
+		const changes = state.changes(edit.changes.map(({ from, insert }) => ({
+			from: offset + from,
+			insert: quote ? insert.replace("\n" + " ".repeat(quote.length), "\n" + quote) : insert,
+		})));
 		const end = changes.mapPos(offset + doc.length, 1);
-		const updated = changes.apply(state.doc).sliceString(offset, end);
+		const updated = maskQuotes(changes.apply(state.doc).sliceString(offset, end), quote);
 		const after = activeGrid(updated, changes.mapPos(selection.head, -1) - offset, action, grid.inline);
 		const target = after?.rows[edit.row]?.[edit.col];
 		if (!after || !target || !validGridEdit(grid, after, action)) return false;

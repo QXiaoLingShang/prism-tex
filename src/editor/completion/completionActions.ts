@@ -1,4 +1,4 @@
-import { Prec, type EditorState, type Extension } from "@codemirror/state";
+import { Prec, Text, type EditorState, type Extension } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
 import type { LatexEntry } from "../../catalog/types";
 import { matchBareToken, type CompletionTriggerMatch } from "../../math/completionRules";
@@ -7,7 +7,7 @@ import { gridAtCaret } from "../navigation/gridNavigation";
 import { tabStopsField } from "../navigation/tabStopState";
 import { setHiddenFormula } from "../popups";
 import { typedFrom } from "../editing";
-import { formulaText, mathAt } from "../mathIndex";
+import { formulaText, mathAt, quotePrefix } from "../mathIndex";
 import {
 	dismissSuggestEffect, isVscodeSuggestOpen, manualTriggerSuggestEffect, planAt, selectIndexEffect,
 	suggestConfigFacet, toggleDetailEffect, visibleMenu, vscodeSuggestField,
@@ -20,11 +20,33 @@ function changesInput(state: EditorState, trigger: CompletionTriggerMatch, parse
 		!!first && (first.from !== parsed.text.length || first.to !== first.from);
 }
 
+function indentSnippet(state: EditorState, from: number, parsed: ParsedSnippet): ParsedSnippet {
+	if (!parsed.text.includes("\n")) return parsed;
+	const math = mathAt(state, state.selection.main.head);
+	if (!math || math.type !== "display") return parsed;
+	const line = state.doc.lineAt(from);
+	const before = line.text.slice(0, from - line.from);
+	const quote = quotePrefix(state, math);
+	const indent = before.startsWith(quote) ? /^[ \t]*/.exec(before.slice(quote.length))![0] : "";
+	const prefix = quote + indent;
+	if (!prefix) return parsed;
+
+	// Stops follow Tab order, which can differ from their order in the source.
+	const text = Text.of(parsed.text.split("\n"));
+	const shift = (pos: number) => pos + (text.lineAt(pos).number - 1) * prefix.length;
+	return {
+		...parsed,
+		text: text.sliceString(0, text.length, "\n" + prefix),
+		stops: parsed.stops.map(stop => ({ ...stop, from: shift(stop.from), to: shift(stop.to) })),
+	};
+}
+
 function insertCompletion(
 	view: EditorView, entry: LatexEntry, trigger: CompletionTriggerMatch, parsed: ParsedSnippet,
 ): void {
 	const settings = view.state.facet(suggestConfigFacet).getSettings();
-	applySnippetToView(view, trigger.replaceFrom, trigger.replaceTo, parsed, settings.enableTabStops, entry.navigation);
+	const snippet = indentSnippet(view.state, trigger.replaceFrom, parsed);
+	applySnippetToView(view, trigger.replaceFrom, trigger.replaceTo, snippet, settings.enableTabStops, entry.navigation);
 }
 
 export function acceptSuggestEntry(view: EditorView, index?: number): boolean {

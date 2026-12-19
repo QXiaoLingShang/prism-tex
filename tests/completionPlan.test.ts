@@ -108,6 +108,21 @@ test("a pasted environment is one block-only rule even with assignments, comment
 	}
 });
 
+test("multiline rules continue Markdown indentation without shifting reordered fields", () => {
+	for (const prefix of ["  ", "> ", "> > ", "  > \t"]) {
+		for (const key of ["demo", "\\demo"]) {
+			const e = input('demo = """\n$2\n  $1\n$0\n"""', prefix + "$$\n" + prefix + "¦\n" + prefix + "$$");
+			e.type(key);
+			assert.ok(e.tab());
+			e.type("a");
+			assert.ok(e.tab());
+			e.type("b");
+			assert.ok(e.tab());
+			assert.equal(e.text(), prefix + ["$$", "b", "  a", "¦", "$$"].join("\n" + prefix));
+		}
+	}
+});
+
 test("explicit blocks preserve literal pipes and whitespace without shadowing inline bindings", () => {
 	const e = input('ff = """ | raw\n  $1 | $2  \n\n  x = y$0  \n"""', "$$\n¦\n$$");
 	e.type("ff");

@@ -70,6 +70,29 @@ test("selection closes an existing menu, typing starts a fresh search", () => {
 	assert.equal(e.view.state.field(vscodeSuggestField).items[0]?.entry.id, "sqrt");
 });
 
+test("quoted matrices keep Markdown prefixes out of cells and previews across row edits", () => {
+	const before = "> [!note]\n> $$\n> ";
+	const e = editing(before + "\n> $$", before.length);
+	e.settings.previewBlockMath = true;
+	e.type("bmat2x2");
+	assert.ok(tab(e.view));
+	e.type("a");
+	assert.ok(tab(e.view));
+	e.type("b");
+	assert.ok(gridKey(e.view, "row"));
+	e.type("c");
+	assert.ok(tab(e.view));
+	assert.ok(tab(e.view));
+	e.type("d");
+	const rows = ["\\begin{bmatrix}", "\ta & b \\\\", "\tc &  \\\\", "\td & ", "\\end{bmatrix}", "$$"];
+	assert.equal(e.view.state.sliceDoc(), before + rows.join("\n> "));
+	const preview = e.view.state.field(inlinePreviewStateField);
+	assert.ok(preview && !preview.content.includes(">"));
+	assert.ok(gridKey(e.view, "column"));
+	assert.ok(gridKey(e.view, "row"));
+	assert.ok(e.view.state.sliceDoc().split("\n").every(line => line.startsWith("> ")));
+});
+
 test("exiting the final Tab stop keeps the preview inside math", () => {
 	const e = editing();
 	e.type("\\fra");

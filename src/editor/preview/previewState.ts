@@ -2,7 +2,7 @@ import { Facet, MapMode, StateEffect, StateField, type EditorState, type Transac
 import type { MathContext } from "../../math/mathParser";
 import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
 import { insertionEndEffect } from "../editing";
-import { mathAt } from "../mathIndex";
+import { maskQuotes, mathAt, quotePrefix } from "../mathIndex";
 
 export const refreshPreviewEffect = StateEffect.define<null>();
 
@@ -33,7 +33,7 @@ function includeInsertedSuffix(
 	if (end < math.contentTo || (math.type === "inline" && end > tr.newDoc.lineAt(math.from).to)) return math;
 	return {
 		...math, insertionEnd: end, contentTo: end, to: Math.max(math.to, end),
-		content: tr.state.sliceDoc(math.contentFrom, end),
+		content: maskQuotes(tr.state.sliceDoc(math.contentFrom, end), quotePrefix(tr.state, math)),
 	};
 }
 

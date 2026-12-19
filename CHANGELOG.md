@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Multiline templates and new matrix rows retain list indentation and blockquote markers, including in callouts.
 - Incomplete or unrelated arguments after the cursor no longer suppress template placeholders.
 - Manually opened suggestions keep filtering as you type or backspace, even with automatic suggestions disabled.
 - Fixed clean installs on pnpm 11 and later by allowing the esbuild installation script.
