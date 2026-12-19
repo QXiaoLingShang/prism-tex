@@ -50,6 +50,7 @@ function insertCompletion(
 }
 
 export function acceptSuggestEntry(view: EditorView, index?: number): boolean {
+	if (view.composing) return false;
 	const menu = visibleMenu(view.state);
 	if (!menu) return false;
 	const ranked = menu.items[index ?? menu.selectedIndex];
@@ -181,7 +182,7 @@ export function completionKeys(): Extension {
 			key: "Enter",
 			run: (view) => {
 				const { enterToAccept } = view.state.facet(suggestConfigFacet).getSettings();
-				return !view.composing && enterToAccept && acceptSuggestEntry(view);
+				return enterToAccept && acceptSuggestEntry(view);
 			},
 		},
 		{

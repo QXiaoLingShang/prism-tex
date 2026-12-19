@@ -12,7 +12,7 @@ import { gridCommand, gridKey, resumeGridNavigation } from "../src/editor/naviga
 import { togglePopups, popupsHidden } from "../src/editor/popups.ts";
 import { acceptSuggestEntry, quickInputAt, triggerSuggestOnView, toggleSuggestDetail } from "../src/editor/completion/completionActions.ts";
 import {
-	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula, visibleMenu,
+	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula, visibleMenu, setComposing,
 } from "../src/editor/completion/suggestState.ts";
 import { jumpToNextTabStop } from "../src/editor/navigation/tabStops.ts";
 import { tabStopsField } from "../src/editor/navigation/tabStopState.ts";
@@ -356,6 +356,46 @@ test("hiding markers updates decorations without discarding navigation", () => {
 	e.settings.enableTabStops = false;
 	e.view.dispatch(refreshEditorSettings());
 	assert.equal(e.view.state.field(tabStopsField), null);
+});
+
+test("manual searches survive composition without covering the live preview", () => {
+	const e = editing("$\\f$", 3);
+	e.settings.enableAutocomplete = false;
+	assert.ok(triggerSuggestOnView(e.view));
+	e.view.dispatch({ effects: setComposing.of(true) });
+	e.view.dispatch({ ...e.view.state.replaceSelection("ra"), userEvent: "input.type.compose" });
+	assert.equal(visibleMenu(e.view.state), null);
+	assert.equal(detailCoversFormula(e.view.state, e.view.state.field(inlinePreviewStateField)!), false);
+	e.view.dispatch({ effects: setComposing.of(false) });
+	assert.equal(visibleMenu(e.view.state)?.trigger.query, "fra");
+	assert.ok(tab(e.view));
+	assert.equal(e.view.state.sliceDoc(), "$\\frac{}{}$");
+});
+
+test("the first IME keystroke cannot expand a short code before CodeMirror reports composing", () => {
+	const e = editing();
+	e.type("ff");
+	e.view.dispatch({ effects: setComposing.of(true) });
+	assert.equal(pressKey(e.view, "Escape"), false);
+	assert.equal(tab(e.view), false);
+	assert.equal(e.view.state.sliceDoc(), "$ff $");
+	e.view.dispatch({ effects: setComposing.of(false) });
+	assert.ok(tab(e.view));
+});
+
+test("IME composition leaves menu confirmation and navigation to the input method", () => {
+	const e = editing();
+	e.type("\\fra");
+	const before = e.view.state;
+	Object.assign(e.view, { composing: true });
+	for (const key of ["Enter", "Tab", "ArrowDown", "ArrowUp", "Escape"]) {
+		assert.equal(pressKey(e.view, key), false, key);
+	}
+	assert.equal(acceptSuggestEntry(e.view, 0), false);
+	assert.equal(e.view.state, before);
+	Object.assign(e.view, { composing: false });
+	assert.ok(tab(e.view));
+	assert.equal(e.view.state.sliceDoc(), "$\\frac{}{} $");
 });
 
 test("composition does not fall through to Tab navigation and an external jump clears stale markers", () => {

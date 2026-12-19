@@ -9,7 +9,7 @@ import { ghostText } from "./ghostText";
 import { renderSuggestionDetail } from "./suggestDetail";
 import { SuggestionLayout } from "./suggestLayout";
 import { SuggestionList } from "./suggestList";
-import { suggestConfigFacet, visibleMenu, vscodeSuggestField, type SuggestEnvConfig } from "./suggestState";
+import { composing, setComposing, suggestConfigFacet, visibleMenu, vscodeSuggestField, type SuggestEnvConfig } from "./suggestState";
 
 class VscodeSuggestViewPlugin implements PluginValue {
 	private readonly rootEl: HTMLElement;
@@ -127,6 +127,11 @@ export function createVscodeSuggestExtension(config: SuggestEnvConfig): Extensio
 		suggestConfigFacet.of(config),
 		EditorView.focusChangeEffect?.of((_state, focused) => focused ? null : endEditingEffect.of(null)) ?? [],
 		typedFrom,
+		composing,
+		EditorView.domEventHandlers({
+			compositionstart: (_event, view) => view.dispatch({ effects: setComposing.of(true) }),
+			compositionend: (_event, view) => view.dispatch({ effects: setComposing.of(false) }),
+		}),
 		vscodeSuggestField,
 		ghostText,
 		ViewPlugin.fromClass(VscodeSuggestViewPlugin),

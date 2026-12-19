@@ -2,7 +2,7 @@ import { Prec, type Extension } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
 import type { PrismTexSettings } from "../../settings/settings";
 import { acceptSuggestEntry, expandQuickInput } from "../completion/completionActions";
-import { isVscodeSuggestOpen, suggestConfigFacet } from "../completion/suggestState";
+import { composing, isVscodeSuggestOpen, suggestConfigFacet } from "../completion/suggestState";
 import { endEditingEffect, typedFrom } from "../editing";
 import { mathAt, mathIndex } from "../mathIndex";
 import { gridAtCaret, gridKey } from "./gridNavigation";
@@ -12,7 +12,7 @@ import { markersVisible, suggestOpenCheckFacet, tabStopSettingsGetterFacet, tabS
 /** Resolve a single owner before moving the caret. Never fall through an open menu. */
 function handleTab(view: EditorView, direction: "next" | "prev"): boolean {
 	const { state } = view;
-	if (view.composing || !view.hasFocus || state.selection.ranges.length !== 1) return false;
+	if (view.composing || state.field(composing, false) || !view.hasFocus || state.selection.ranges.length !== 1) return false;
 	const settings = state.facet(suggestConfigFacet).getSettings();
 	const forward = direction === "next";
 	if (isVscodeSuggestOpen(state)) {
@@ -51,7 +51,8 @@ export function createTabStopExtension(
 				{
 					key: "Escape",
 					run: view => {
-						if (!view.composing && (view.state.field(tabStopsField) || view.state.field(typedFrom, false) != null)) {
+						if (view.composing || view.state.field(composing, false)) return false;
+						if (view.state.field(tabStopsField) || view.state.field(typedFrom, false) != null) {
 							view.dispatch({ effects: endEditingEffect.of(null) });
 						}
 						return false;

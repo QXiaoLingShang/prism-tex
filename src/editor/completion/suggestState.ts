@@ -27,6 +27,19 @@ export const dismissSuggestEffect = StateEffect.define<number>();
 export const selectIndexEffect = StateEffect.define<number>();
 export const toggleDetailEffect = StateEffect.define<null>();
 
+// Keep filtering the active query, but let the IME own the candidate UI until commit.
+export const setComposing = StateEffect.define<boolean>();
+export const composing = StateField.define<boolean>({
+	create: () => false,
+	update(value, tr) {
+		for (const effect of tr.effects) {
+			if (effect.is(setComposing)) return effect.value;
+			if (effect.is(endEditingEffect)) return false;
+		}
+		return value;
+	},
+});
+
 interface SuggestPreferences {
 	detailOverride: boolean | null;
 	dismissedCursor: number | null;
@@ -191,7 +204,7 @@ export const vscodeSuggestField = StateField.define<SuggestState>({
 /** A hidden menu keeps its selection but owns no editor keys. */
 export function visibleMenu(state: EditorState) {
 	const menu = state.field(vscodeSuggestField, false);
-	return menu?.open && !popupsHidden(state) ? menu : null;
+	return menu?.open && !popupsHidden(state) && !state.field(composing, false) ? menu : null;
 }
 
 export function isVscodeSuggestOpen(state: EditorState): boolean {
@@ -200,8 +213,8 @@ export function isVscodeSuggestOpen(state: EditorState): boolean {
 
 /** Only the presentation layer suppresses duplicate previews. */
 export function detailCoversFormula(state: EditorState, math: MathContext): boolean {
-	const menu = state.field(vscodeSuggestField, false);
-	if (!menu?.open) return false;
+	const menu = visibleMenu(state);
+	if (!menu) return false;
 	const visible = menu.detailOverride ?? state.facet(suggestConfigFacet).getSettings().showDetailPanel;
 	return visible && menu.math.from === math.from &&
 		!state.sliceDoc(math.contentFrom, menu.trigger.replaceFrom).trim() &&

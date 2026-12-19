@@ -5,7 +5,7 @@ import { hiddenFormula, popupsHidden } from "../popups";
 import { typedFrom } from "../editing";
 import { tabStopsField } from "../navigation/tabStopState";
 import { quickInputAt } from "./completionActions";
-import { planAt, suggestConfigFacet, vscodeSuggestField } from "./suggestState";
+import { composing, planAt, suggestConfigFacet, vscodeSuggestField } from "./suggestState";
 
 class GhostTextWidget extends WidgetType {
 	constructor(private readonly suffix: string) {
@@ -28,8 +28,9 @@ class GhostTextWidget extends WidgetType {
 const quickMark = Decoration.mark({ class: "prismtex-quick-ready" });
 
 export const ghostText = EditorView.decorations.compute([
-	vscodeSuggestField, typedFrom, tabStopsField, hiddenFormula, "doc", "selection",
+	vscodeSuggestField, typedFrom, tabStopsField, hiddenFormula, composing, "doc", "selection",
 ], (state): DecorationSet => {
+	if (state.field(composing)) return Decoration.none;
 	if (!state.facet(suggestConfigFacet).getSettings().enableGhostText) return Decoration.none;
 	const suggestState = state.field(vscodeSuggestField);
 	if (!suggestState.open) {
