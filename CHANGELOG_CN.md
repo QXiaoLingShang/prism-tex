@@ -4,6 +4,8 @@
 
 ## [未发布]
 
+## [0.5.1] - 2026-12-19
+
 ### 修复
 
 - 补全详情中的长公式支持独立横向滚动，源码保持原位。
@@ -163,7 +165,8 @@
 - LaTeX 命令补全与 MathJax 实时预览。
 - 自定义片段与 `Tab`、`Shift+Tab` 占位符跳转。
 
-[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...HEAD
+[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...HEAD
+[0.5.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...0.5.0
 [0.4.4]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...0.4.4
 [0.4.3]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...0.4.3

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-19
+
 ### Fixed
 
 - Wide formulas in completion details scroll horizontally while the source stays in place.
@@ -163,7 +165,8 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
-[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...HEAD
+[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...HEAD
+[0.5.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...0.5.0
 [0.4.4]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...0.4.4
 [0.4.3]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.2...0.4.3
