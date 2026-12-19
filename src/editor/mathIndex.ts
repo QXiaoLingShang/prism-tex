@@ -94,6 +94,24 @@ export function mathAt(state: EditorState, pos: number): MathContext | null {
 	return math;
 }
 
+/** Only explicit completion can treat an unmatched display opener as an empty inline pair. */
+export function manualMathAt(state: EditorState, pos: number): MathContext | null {
+	if (pos === 0 || pos === state.doc.length || state.sliceDoc(pos - 1, pos + 1) !== "$$") {
+		return mathAt(state, pos);
+	}
+	const math = mathAt(state, pos);
+	if (math) return math.type === "display" ? math : null;
+
+	// Check the indexed context after both dollars to exclude code, escapes and paired blocks.
+	const opener = mathAt(state, pos + 1);
+	if (opener?.type !== "display" || opener.closed || opener.from !== pos - 1 ||
+		state.sliceDoc(pos + 1, pos + 2) === "$") return null;
+	return {
+		type: "inline", from: pos - 1, to: pos + 1,
+		contentFrom: pos, contentTo: pos, content: "", closed: true,
+	};
+}
+
 /** Structural edits need the full suffix even when the preview has a shorter range. */
 export function formulaText(state: EditorState, math: MathContext): string {
 	if (math.closed) return math.content;

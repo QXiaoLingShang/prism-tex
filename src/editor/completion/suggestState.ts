@@ -8,7 +8,7 @@ import type { MathContext } from "../../math/mathParser";
 import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
 import { editedAtCaret, endEditingEffect, movedSelection, typedFrom } from "../editing";
 import { popupsHidden, setHiddenFormula } from "../popups";
-import { formulaText, mathAt } from "../mathIndex";
+import { formulaText, manualMathAt, mathAt } from "../mathIndex";
 
 export interface SuggestEnvConfig {
 	getSettings: () => PrismTexSettings;
@@ -83,7 +83,7 @@ function computeSuggestState(
 		return closedSuggest(prev.detailOverride, prev.dismissedCursor);
 	}
 
-	const mathCtx = mathAt(state, head);
+	const mathCtx = manual ? manualMathAt(state, head) : mathAt(state, head);
 	if (!mathCtx) return closedSuggest(prev.detailOverride);
 
 	const source = formulaText(state, mathCtx);

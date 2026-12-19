@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Manual completion opens between the dollar signs of an empty inline formula.
 - Suggestions pause during IME composition so clicks and keystrokes cannot accept unfinished input.
 - Multiline templates and new matrix rows retain list indentation and blockquote markers, including in callouts.
 - Incomplete or unrelated arguments after the cursor no longer suppress template placeholders.

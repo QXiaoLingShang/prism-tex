@@ -7,7 +7,7 @@ import { gridAtCaret } from "../navigation/gridNavigation";
 import { tabStopsField } from "../navigation/tabStopState";
 import { setHiddenFormula } from "../popups";
 import { typedFrom } from "../editing";
-import { formulaText, mathAt, quotePrefix } from "../mathIndex";
+import { formulaText, manualMathAt, mathAt, quotePrefix } from "../mathIndex";
 import {
 	dismissSuggestEffect, isVscodeSuggestOpen, manualTriggerSuggestEffect, planAt, selectIndexEffect,
 	suggestConfigFacet, toggleDetailEffect, visibleMenu, vscodeSuggestField,
@@ -139,7 +139,7 @@ export function toggleSuggestDetail(view: EditorView): boolean {
 export function triggerSuggestOnView(view: EditorView, checking = false): boolean {
 	const { state } = view;
 	if (view.composing || state.field(vscodeSuggestField, false) === undefined ||
-		state.selection.ranges.length !== 1 || !state.selection.main.empty || !mathAt(state, state.selection.main.head)) return false;
+		state.selection.ranges.length !== 1 || !state.selection.main.empty || !manualMathAt(state, state.selection.main.head)) return false;
 	if (checking) return true;
 	if (isVscodeSuggestOpen(view.state)) {
 		view.dispatch({ effects: dismissSuggestEffect.of(view.state.selection.main.head) });

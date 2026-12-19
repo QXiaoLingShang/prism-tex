@@ -146,6 +146,39 @@ test("backspace refines active suggestions but does not summon one during revisi
 	e.check(false, true);
 });
 
+test("manual completion opens between adjacent dollars without editing the empty formula", () => {
+	for (const [prefix, suffix] of [["", ""], ["text ", " end"], ["$x$ and ", " plus $y$"]] as const) {
+		const doc = prefix + "$$" + suffix;
+		const e = editing(doc, prefix.length + 1);
+		e.settings.enableAutocomplete = false;
+		assert.ok(triggerSuggestOnView(e.view, true));
+		e.check(false, false);
+		assert.ok(triggerSuggestOnView(e.view));
+		assert.equal(visibleMenu(e.view.state)?.math.type, "inline");
+		assert.ok(pressKey(e.view, "Escape"));
+		assert.equal(e.view.state.sliceDoc(), doc);
+		assert.equal(e.view.state.selection.main.head, prefix.length + 1);
+		assert.ok(triggerSuggestOnView(e.view));
+		e.type("f");
+		e.type("ra");
+		assert.equal(visibleMenu(e.view.state)?.trigger.query, "fra");
+		assert.ok(pressKey(e.view, "Enter"));
+		assert.equal(e.view.state.sliceDoc(), prefix + "$\\frac{}{}$" + suffix);
+		assert.equal(e.view.state.selection.main.head, prefix.length + 7);
+	}
+});
+
+test("manual completion leaves paired display delimiters, escapes and code alone", () => {
+	for (const marked of [
+		"$x$|$y$",
+		"$|$x$$", "$|$\nx\n$$", "$$\nx\n$|$", "$|$$", "\\$|$", "code `$|$`", "~~~\n$|$\n~~~",
+	]) {
+		const e = editing(marked.replace("|", ""), marked.indexOf("|"));
+		assert.equal(triggerSuggestOnView(e.view), false, marked);
+		assert.equal(visibleMenu(e.view.state), null, marked);
+	}
+});
+
 test("manual completion keeps filtering the same token with automatic suggestions disabled", () => {
 	for (const prefix of ["\\f", ""]) {
 		const e = editing("$x+" + prefix + "$", 3 + prefix.length);
