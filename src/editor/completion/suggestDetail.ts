@@ -29,10 +29,10 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 	const headerEl = panel.createDiv({ cls: "prismtex-detail-header" });
 	headerEl.createSpan({
 		cls: "prismtex-detail-type",
-		text: parsed.display,
+		text: state.trigger.closing ? entry.description + " … " + parsed.display : parsed.display,
 	});
 
-	if (cfg.getSettings().enableQuickInput) {
+	if (!state.trigger.closing && cfg.getSettings().enableQuickInput) {
 		const shortcut = cfg.catalog.shortcutsFor(entry, inline).join(" / ");
 		const example = entry.grid && entry.category === "environment" ? gridExample(entry.grid) : "";
 		const hint = shortcut || (example && "↳ " + example);
@@ -50,6 +50,8 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 		view.dispatch({ effects: toggleDetailEffect.of(null) });
 	});
 
+	// An isolated closing tag is not a renderable MathJax expression.
+	if (state.trigger.closing) return;
 	const docsEl = panel.createDiv({ cls: "prismtex-detail-docs" });
 
 	const sized = entry.id.startsWith("grid-");

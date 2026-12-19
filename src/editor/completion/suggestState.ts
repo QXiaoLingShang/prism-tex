@@ -5,10 +5,11 @@ import type { EditorView } from "@codemirror/view";
 import type { LatexCatalog, RankedLatexEntry } from "../../catalog/latexCatalog";
 import { matchCompletionTrigger, type CompletionTriggerMatch } from "../../math/completionRules";
 import type { MathContext } from "../../math/mathParser";
+import { environmentToClose } from "../../math/mathStructure";
 import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
 import { editedAtCaret, endEditingEffect, movedSelection, typedFrom } from "../editing";
 import { popupsHidden, setHiddenFormula } from "../popups";
-import { formulaText, manualMathAt, mathAt } from "../mathIndex";
+import { formulaText, manualMathAt, mathAt, structureAt } from "../mathIndex";
 
 export interface SuggestEnvConfig {
 	getSettings: () => PrismTexSettings;
@@ -62,6 +63,21 @@ function closedSuggest(detailOverride: boolean | null, dismissedCursor: number |
 	return { open: false, items: [], selectedIndex: 0, detailOverride, dismissedCursor };
 }
 
+function closingSuggestion(
+	state: EditorState, math: MathContext, match: CompletionTriggerMatch,
+): RankedLatexEntry[] {
+	const name = environmentToClose(structureAt(state, math), match.replaceFrom);
+	if (!name || !name.startsWith(match.query)) return [];
+	const label = "\\end{" + name + "}";
+	return [{
+		entry: {
+			id: "end-" + name, label, insert: label, category: "environment", mode: "env",
+			description: "\\begin{" + name + "}", preview: "", preserveArguments: false,
+		},
+		matchIndices: [], score: 0,
+	}];
+}
+
 function computeSuggestState(
 	state: EditorState,
 	prev: SuggestState,
@@ -109,7 +125,7 @@ function computeSuggestState(
 		if (from === null || trigger.replaceFrom < from) return closedSuggest(prev.detailOverride);
 	}
 
-	const items = cfg.catalog.searchWithMatches(
+	const items = match.closing ? closingSuggestion(state, mathCtx, match) : cfg.catalog.searchWithMatches(
 		trigger.mode,
 		trigger.query,
 		settings.maxSuggestions,

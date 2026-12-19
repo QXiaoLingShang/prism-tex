@@ -62,3 +62,27 @@ export function scanMathStructure(source: string) {
 }
 
 export type MathStructure = ReturnType<typeof scanMathStructure>;
+
+/** Ignore the tag being typed, including an editor-supplied closing brace. */
+export function environmentToClose({ environments }: MathStructure, from: number): string | undefined {
+	const open: string[] = [];
+	let i = 0;
+	for (; i < environments.length; i++) {
+		const tag = environments[i]!;
+		if (tag.from >= from) break;
+		if (!tag.closing) open.push(tag.name);
+		else if (open.pop() !== tag.name) return;
+	}
+	const name = open.pop();
+	if (!name) return;
+
+	// A later, separate pair of the same name does not close this environment.
+	let nested = 0;
+	for (; i < environments.length; i++) {
+		const tag = environments[i]!;
+		if (tag.from === from || tag.name !== name) continue;
+		if (tag.closing && nested === 0) return;
+		nested += tag.closing ? -1 : 1;
+	}
+	return name;
+}

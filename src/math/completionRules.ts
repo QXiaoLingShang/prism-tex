@@ -5,6 +5,7 @@ export type CompletionMode = "command" | "env" | "bare";
 
 export interface CompletionTriggerMatch {
 	mode: CompletionMode;
+	closing?: boolean;
 	query: string;
 	/** Offset in document where the replacement should start. */
 	replaceFrom: number;
@@ -98,14 +99,15 @@ function matchPrefix(
 		};
 	}
 
-	// 1. Environment trigger: \begin{envPrefix
-	const envMatch = /\\begin\{([a-zA-Z*]*)$/.exec(beforeCursor);
-	if (envMatch && envMatch[1] !== undefined && !isEscaped(beforeCursor, envMatch.index)) {
+	// Opening tags expand a template. Closing tags only complete the name.
+	const envMatch = /\\(begin|end)\{([a-zA-Z*]*)$/.exec(beforeCursor);
+	if (envMatch && envMatch[2] !== undefined && !isEscaped(beforeCursor, envMatch.index)) {
 		const fullMatchStart = cursorOffset - envMatch[0].length;
 		const replaceTo = doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset;
 		return {
 			mode: "env",
-			query: envMatch[1],
+			...(envMatch[1] === "end" ? { closing: true } : {}),
+			query: envMatch[2],
 			replaceFrom: fullMatchStart,
 			replaceTo,
 		};
@@ -168,7 +170,7 @@ export function matchCompletionTrigger(
 		// A new environment may have an auto-paired brace, but never consume
 		// part of a name or expand a second body inside a completed environment.
 		if (/[A-Za-z0-9*]/.test(right)) return null;
-		if (right === "}") {
+		if (!trigger.closing && right === "}") {
 			const before = doc.slice(contentFrom, trigger.replaceFrom);
 			const after = doc.slice(head + 1);
 			if (environmentBalance(before) + environmentBalance(after) < 0) return null;
