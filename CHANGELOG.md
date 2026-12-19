@@ -6,6 +6,7 @@
 
 ### Added
 
+- The formula scanner identifies the first extra closing brace, stray end tag or conflicting environment name or nesting order.
 - Typing `\end{` suggests the innermost open environment unless its closing tag already exists.
 - Placing the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
 

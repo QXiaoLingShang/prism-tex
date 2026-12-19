@@ -34,6 +34,33 @@ test("unfinished or mismatched tokens do not invent partners", () => {
 	}
 });
 
+test("report only the first conflicting closer, independently of visual pairing", () => {
+	for (const [marked, kind, close] of [
+		["🍎\\text{a (b}¦}\\end{x}", "extraBrace", "}"],
+		["\\begin{a}\\end{a}¦\\end {a}}", "extraEnd", "\\end {a}"],
+		["\\begin{align*}\n(a,b]¦\\end{align}}", "mismatch", "\\end{align}"],
+		["\\begin{a}\\begin{b}¦\\end{a}\\end{b}", "nesting", "\\end{a}"],
+	] as const) {
+		const source = marked.replace("¦", "");
+		const { issue } = scanMathStructure(source);
+		assert.ok(issue);
+		assert.equal(issue.kind, kind);
+		assert.equal(source.slice(issue.close.from, issue.close.to), close);
+		assert.equal(issue.close.from, marked.indexOf("¦"));
+		if ("open" in issue) assert.equal(issue.open.name, kind === "nesting" ? "b" : "align*");
+	}
+});
+
+test("unfinished, ambiguous and visually asymmetric structures stay quiet", () => {
+	for (const source of [
+		"\\begin{matrix} x & y", "\\frac{a}{b", "\\frac{}{}", "\\left( x \\right]",
+		"\\text{a (b}", "(a,b]", "\\{x\\}", "\\left\\{x\\right.", "\\langle x",
+		"\\begin{matrix}a&b\\\\c\\end{matrix}", "\\begin{a}\\begin{a}\\end{a}\\end{a}",
+		"\\begin{}x\\end{matrix}", "\\begin{a-1}\\end{a}", "\\verb|}|",
+		"\\begin{align*}% } \\end{x}\n\\end{align*}", "\\begin{a}\\end{}\\end{b}",
+	]) assert.equal(scanMathStructure(source).issue, null, source);
+});
+
 test("reuse the current formula across caret moves and invalidate on edits or formula changes", () => {
 	const state = EditorState.create({ doc: "$[x]$ and $(y)$", extensions: mathIndex });
 	const first = structureAt(state, mathAt(state, 1)!);
