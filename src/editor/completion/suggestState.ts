@@ -75,12 +75,21 @@ function computeSuggestState(
 
 	const source = formulaText(state, mathCtx);
 	const start = mathCtx.contentFrom;
+	const acceptsName = cfg.catalog.acceptsName(mathCtx.type === "inline");
 	const match = matchCompletionTrigger(source, head - start, {
 		backslashOnly: settings.triggerOnBackslashOnly, manual,
-		acceptName: cfg.catalog.acceptsName(mathCtx.type === "inline"),
+		// An explicit search can start with one letter without turning variables into shortcuts.
+		acceptName: manual
+			? (name, bare) => (bare && /^[a-zA-Z]$/.test(name)) || acceptsName(name, bare)
+			: acceptsName,
 	});
 	if (!match) return closedSuggest(prev.detailOverride);
 	const trigger = { ...match, replaceFrom: start + match.replaceFrom, replaceTo: start + match.replaceTo };
+
+	// Manual invocation also matches an empty caret. Never carry that fallback past a separator.
+	if (manual && prev.open && prev.manual && trigger.replaceFrom !== prev.trigger.replaceFrom) {
+		return closedSuggest(prev.detailOverride);
+	}
 
 	if (!manual && trigger.mode === "bare") {
 		const from = state.field(typedFrom);
@@ -160,7 +169,7 @@ export const vscodeSuggestField = StateField.define<SuggestState>({
 			if (!editedAtCaret(tr) || (tr.isUserEvent("delete") && !next.open)) {
 				return closedSuggest(next.detailOverride);
 			}
-			return computeSuggestState(tr.state, { ...next, dismissedCursor: null }, false);
+			return computeSuggestState(tr.state, { ...next, dismissedCursor: null }, next.open && next.manual);
 		}
 		if (movedSelection(tr)) {
 			return closedSuggest(next.detailOverride);

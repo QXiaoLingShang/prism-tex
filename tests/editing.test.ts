@@ -123,6 +123,43 @@ test("backspace refines active suggestions but does not summon one during revisi
 	e.check(false, true);
 });
 
+test("manual completion keeps filtering the same token with automatic suggestions disabled", () => {
+	for (const prefix of ["\\f", ""]) {
+		const e = editing("$x+" + prefix + "$", 3 + prefix.length);
+		e.settings.enableAutocomplete = false;
+		assert.ok(triggerSuggestOnView(e.view));
+		const query = () => {
+			const menu = visibleMenu(e.view.state);
+			assert.ok(menu?.manual);
+			return menu.trigger.query;
+		};
+		if (!prefix) e.type("f");
+		assert.equal(query(), "f");
+		e.type("r");
+		assert.equal(query(), "fr");
+		const { head } = e.view.state.selection.main;
+		e.view.dispatch({ changes: { from: head - 1, to: head }, userEvent: "delete.backward" });
+		assert.equal(query(), "f");
+		e.type("ra");
+		assert.equal(query(), "fra");
+		assert.ok(tab(e.view));
+		assert.equal(e.view.state.sliceDoc(), "$x+\\frac{}{}$");
+		e.check(false, true);
+	}
+});
+
+test("manual completion ends at a token boundary or dismissal", () => {
+	for (const end of [" ", "+", "\\s", "Escape"]) {
+		const e = editing("$\\f$", 3);
+		e.settings.enableAutocomplete = false;
+		assert.ok(triggerSuggestOnView(e.view));
+		if (end === "Escape") assert.ok(pressKey(e.view, end));
+		else e.type(end);
+		e.type("r");
+		e.check(false, true);
+	}
+});
+
 test("manual completion replaces the whole command without duplicating its arguments", () => {
 	for (const [doc, result] of [["$\\fra$", "$\\frac{}{}$"], ["$\\frac{a}{b}$", "$\\frac{a}{b}$"]]) {
 		const e = editing(doc, 4);
