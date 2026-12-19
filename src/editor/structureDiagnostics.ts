@@ -6,18 +6,23 @@ import { endEditingEffect } from "./editing";
 import { mathAt, structureAt } from "./mathIndex";
 import { tabStopsField } from "./navigation/tabStopState";
 
-export function structureDiagnostic(state: EditorState) {
+function diagnosticContext(state: EditorState) {
 	const config = state.facet(suggestConfigFacet);
 	if (!config.getSettings().enableStructureDiagnostics) return null;
 	const { main, ranges } = state.selection;
 	if (!main.empty || ranges.length !== 1 || state.field(composing) || visibleMenu(state)) return null;
 	const math = mathAt(state, main.head);
-	if (!math?.closed) return null;
+	return math?.closed ? math : null;
+}
+
+export function structureDiagnostic(state: EditorState) {
+	const math = diagnosticContext(state);
+	if (!math) return null;
 	const { issue } = structureAt(state, math);
 	if (!issue) return null;
 
 	const offset = math.contentFrom;
-	const pos = main.head - offset;
+	const pos = state.selection.main.head - offset;
 	const session = state.field(tabStopsField);
 	const slot = session?.stops[session.activeIndex];
 	// An auto-inserted closing brace can make an unfinished name look complete.
@@ -28,7 +33,7 @@ export function structureDiagnostic(state: EditorState) {
 	}
 	if (editing(issue.close) || ("open" in issue && editing(issue.open))) return null;
 
-	const msg = getMessages(config.getLocale());
+	const msg = getMessages(state.facet(suggestConfigFacet).getLocale());
 	const from = offset + issue.close.from;
 	const to = offset + issue.close.to;
 	switch (issue.kind) {
@@ -43,7 +48,7 @@ export function structureDiagnostic(state: EditorState) {
 	}
 }
 
-const idle = StateEffect.define<null>();
+const showIssue = StateEffect.define<NonNullable<ReturnType<typeof structureDiagnostic>>>();
 const mark = Decoration.mark({ class: "prismtex-structure-error" });
 
 const diagnostics = ViewPlugin.fromClass(class {
@@ -63,18 +68,27 @@ const diagnostics = ViewPlugin.fromClass(class {
 			visibleMenu(state) !== visibleMenu(startState) ||
 			update.transactions.some(tr => tr.effects.some(e => e.is(refreshSuggestEffect)))) {
 			this.refresh();
-		} else if (this.current && update.transactions.some(tr => tr.effects.some(e => e.is(idle)))) {
-			this.decorations = Decoration.set([mark.range(this.current.from, this.current.to)]);
+			return;
+		}
+		for (const tr of update.transactions) {
+			for (const effect of tr.effects) {
+				if (!effect.is(showIssue)) continue;
+				this.current = effect.value;
+				this.decorations = Decoration.set([mark.range(this.current.from, this.current.to)]);
+			}
 		}
 	}
 
 	private refresh() {
 		window.clearTimeout(this.timer);
 		this.decorations = Decoration.none;
-		this.current = this.view.hasFocus ? structureDiagnostic(this.view.state) : null;
-		if (this.current) {
-			this.timer = window.setTimeout(() => this.view.dispatch({ effects: idle.of(null) }), 600);
-		}
+		this.current = null;
+		if (!this.view.hasFocus || !diagnosticContext(this.view.state)) return;
+		this.timer = window.setTimeout(() => {
+			if (!this.view.hasFocus) return;
+			const issue = structureDiagnostic(this.view.state);
+			if (issue) this.view.dispatch({ effects: showIssue.of(issue) });
+		}, 600);
 	}
 
 	destroy() {

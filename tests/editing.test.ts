@@ -154,6 +154,25 @@ test("the caret highlights only one nested pair, including both ends of a multil
 	assert.equal(e.view.state.sliceDoc(), doc);
 });
 
+test("caret filtering keeps command interiors, spaced tags and invisible delimiters", () => {
+	assert.deepEqual(highlighted(editing("$(a)", 3).view), ["(", ")"]);
+	for (const [open, close] of [
+		["\\begin   {matrix}", "\\end\n{matrix}"], ["\\langle", "\\rangle"],
+		["\\left  .", "\\right|"], ["\\left\\langle", "\\right\\rangle"],
+	] as const) {
+		const doc = "$$\n" + open + " abc " + close + "\n$$";
+		const { view } = editing(doc, 3);
+		for (const token of [open, close]) {
+			for (let i = 0; i <= token.length; i++) {
+				view.dispatch({ selection: { anchor: doc.indexOf(token) + i } });
+				assert.deepEqual(highlighted(view), [open, close], token + " at " + i);
+			}
+		}
+		view.dispatch({ selection: { anchor: doc.indexOf("abc") + 1 } });
+		assert.deepEqual(highlighted(view), []);
+	}
+});
+
 test("matching pairs stay quiet for selections, IME composition, code and deleted partners", () => {
 	const e = editing("$\\left( x \\right)$", 5);
 	assert.deepEqual(highlighted(e.view), ["\\left(", "\\right)"]);

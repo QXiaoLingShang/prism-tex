@@ -10,6 +10,10 @@
 - Typing `\end{` suggests the innermost open environment unless its closing tag already exists.
 - Placing the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
 
+### Changed
+
+- Typing away from delimiters skips pair indexing. Formula diagnostics run after typing pauses.
+
 ### Fixed
 
 - Environment completion preserves enclosing braces and recognizes closing tags split across lines.
