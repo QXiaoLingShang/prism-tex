@@ -44,6 +44,7 @@ export function scanMathStructure(source: string) {
 	// Only TeX groups and environments constrain diagnostics. Visible brackets can be asymmetric.
 	const openEnvironments: EnvironmentTag[] = [];
 	let depth = 0;
+	let textDepth = 0;
 	let issue: StructureIssue | null = null;
 	let uncertain = false;
 	// Consume escaped characters and entire control words before interpreting punctuation.
@@ -62,6 +63,7 @@ export function scanMathStructure(source: string) {
 		let expected = delimiters.get(token);
 		let closing = token;
 		if (match[1] && match[2]) {
+			if (textDepth) continue;
 			const name = match[2];
 			const tag = { ...span, name, closing: match[1] === "end" };
 			environments.push(tag);
@@ -85,10 +87,15 @@ export function scanMathStructure(source: string) {
 		} else if (token === "{") {
 			depth++;
 		} else if (token === "}") {
+			if (depth === textDepth) textDepth = 0;
 			if (--depth < 0 && !uncertain && !issue) issue = { kind: "extraBrace", close: span };
 		} else if (!expected && !closers.has(token)) {
-			// A partial tag makes later closing tokens ambiguous.
-			if (token === "\\begin" || token === "\\end") uncertain = true;
+			if (!textDepth && token !== "\\textstyle" && /^\\(?:text[a-zA-Z]*|mbox|operatorname)$/.test(token) &&
+				/^\*?\s*\{/.test(source.slice(tokens.lastIndex))) textDepth = depth + 1;
+			// A partial tag or macro expansion can change the meaning of later closers.
+			if (!textDepth && /^\\(?:begin|end|[egx]?def|(?:re)?newcommand|providecommand)$/.test(token)) {
+				uncertain = true;
+			}
 			continue;
 		}
 		const boundary = token === "{" || token === "}" || !!match[1] || !!match[3];

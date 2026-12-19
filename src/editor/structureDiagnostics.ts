@@ -10,7 +10,7 @@ function diagnosticContext(state: EditorState) {
 	const config = state.facet(suggestConfigFacet);
 	if (!config.getSettings().enableStructureDiagnostics) return null;
 	const { main, ranges } = state.selection;
-	if (!main.empty || ranges.length !== 1 || state.field(composing) || visibleMenu(state)) return null;
+	if (!main.empty || ranges.length !== 1 || state.field(composing)) return null;
 	const math = mathAt(state, main.head);
 	return math?.closed ? math : null;
 }
@@ -25,9 +25,11 @@ export function structureDiagnostic(state: EditorState) {
 	const pos = state.selection.main.head - offset;
 	const session = state.field(tabStopsField);
 	const slot = session?.stops[session.activeIndex];
+	const trigger = visibleMenu(state)?.trigger;
 	// An auto-inserted closing brace can make an unfinished name look complete.
 	function editing(span: { from: number; to: number }) {
 		if (pos > span.from && pos < span.to) return true;
+		if (trigger && trigger.replaceFrom < offset + span.to && trigger.replaceTo > offset + span.from) return true;
 		return slot && slot.tabIndex !== 0 && (slot.start ?? slot.from) < offset + span.to &&
 			slot.to > offset + span.from;
 	}
@@ -67,7 +69,7 @@ const diagnostics = ViewPlugin.fromClass(class {
 			state.field(tabStopsField) !== startState.field(tabStopsField) ||
 			visibleMenu(state) !== visibleMenu(startState) ||
 			update.transactions.some(tr => tr.effects.some(e => e.is(refreshSuggestEffect)))) {
-			this.refresh();
+			this.refresh(!update.docChanged);
 			return;
 		}
 		for (const tr of update.transactions) {
@@ -79,11 +81,19 @@ const diagnostics = ViewPlugin.fromClass(class {
 		}
 	}
 
-	private refresh() {
+	private refresh(unchangedDocument = false) {
 		window.clearTimeout(this.timer);
+		const math = this.view.hasFocus && diagnosticContext(this.view.state);
+		// A selection-only move within the same formula can reuse the cached conflict.
+		if (unchangedDocument && math && this.current &&
+			this.current.from >= math.contentFrom && this.current.to <= math.contentTo) {
+			const next = structureDiagnostic(this.view.state);
+			if (next && next.message === this.current.message &&
+				next.from === this.current.from && next.to === this.current.to) return;
+		}
 		this.decorations = Decoration.none;
 		this.current = null;
-		if (!this.view.hasFocus || !diagnosticContext(this.view.state)) return;
+		if (!math) return;
 		this.timer = window.setTimeout(() => {
 			if (!this.view.hasFocus) return;
 			const issue = structureDiagnostic(this.view.state);

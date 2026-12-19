@@ -74,6 +74,16 @@ test("unfinished, ambiguous and visually asymmetric structures stay quiet", () =
 	]) assert.equal(scanMathStructure(source).issue, null, source);
 });
 
+test("macro definitions defer ambiguous diagnostics and literal text supplies no environment", () => {
+	for (const definition of ["\\def\\stopmat{\\end{matrix}}", "\\newcommand{\\stopmat}{\\end{matrix}}"]) {
+		assert.equal(scanMathStructure(definition + "\\begin{matrix}x\\stopmat").issue, null);
+	}
+	const text = "\\text{example {a} \\begin{matrix}} \\begin{cases}x\\end{cases}";
+	assert.deepEqual(scanMathStructure(text).environments.map(tag => tag.name), ["cases", "cases"]);
+	assert.equal(scanMathStructure("\\text{\\end{matrix}} x}").issue?.kind, "extraBrace");
+	assert.equal(scanMathStructure("% \\def\\x{a}\nx}").issue?.kind, "extraBrace");
+});
+
 test("reuse the current formula across caret moves and invalidate on edits or formula changes", () => {
 	const state = EditorState.create({ doc: "$[x]$ and $(y)$", extensions: mathIndex });
 	const first = structureAt(state, mathAt(state, 1)!);

@@ -416,7 +416,7 @@ button.prismtex-status-action {
 	border-bottom: 1px dotted var(--text-accent);
 }
 
-.cm-editor.cm-focused .prismtex-matching-pair {
+.cm-editor.cm-focused:not(.prismtex-composing) .prismtex-matching-pair {
 	background-color: var(--text-selection);
 	border-radius: 2px;
 	box-shadow: inset 0 -1px var(--interactive-accent);

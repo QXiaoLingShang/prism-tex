@@ -18,6 +18,7 @@
 
 - Environment completion preserves enclosing braces and recognizes closing tags split across lines.
 - Fenced code in blockquotes no longer triggers formula editing features.
+- Moving within a formula keeps unrelated errors visible. Pair highlights clear during IME composition, and macro definitions no longer trigger false environment errors.
 - One-sided punctuation no longer breaks group highlighting. Closing suggestions account for same-name nesting and ignore verbatim examples.
 
 ## [0.5.1] - 2026-12-19

@@ -85,7 +85,12 @@ test("diagnostics respect unfinished math, completion and the active placeholder
 	assert.ok(structureDiagnostic(e.view.state));
 	e.type("\\fra");
 	assert.ok(visibleMenu(e.view.state));
-	assert.equal(structureDiagnostic(e.view.state), null);
+	assert.equal(structureDiagnostic(e.view.state)?.message, "Extra closing brace.");
+	const prefix = "$\\begin{matrix}x";
+	const partial = editing(prefix + "}$", prefix.length);
+	partial.type("\\end{m");
+	assert.ok(visibleMenu(partial.view.state));
+	assert.equal(structureDiagnostic(partial.view.state), null);
 	const { view } = editing("$x}$", 3);
 	view.dispatch({ effects: setTabStopsEffect.of({
 		kind: "snippet", parent: null, boundsFrom: 1, boundsTo: 3, activeIndex: 0,
@@ -512,8 +517,16 @@ test("same-name ancestors reserve exactly their own closing tags", () => {
 	assert.equal(visibleMenu(full.view.state), null);
 });
 
+test("textstyle keeps its contents in math mode", () => {
+	const prefix = "$\\textstyle{\\begin{matrix}x";
+	const e = editing(prefix + "}$", prefix.length);
+	e.type("\\end{m");
+	assert.ok(tab(e.view));
+	assert.equal(e.view.state.sliceDoc(), prefix + "\\end{matrix}}$");
+});
+
 test("verbatim examples do not supply environment names or accept end tags", () => {
-	for (const before of ["\\verb+\\begin{matrix}+ x", "\\begin{matrix}\\verb+x "]) {
+	for (const before of ["\\verb+\\begin{matrix}+ x", "\\begin{matrix}\\verb+x ", "\\text{\\begin{matrix}}"]) {
 		const prefix = "$$" + before;
 		const e = editing(prefix + "$$", prefix.length);
 		e.type("\\end{");
