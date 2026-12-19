@@ -422,6 +422,22 @@ button.prismtex-status-action {
 	box-shadow: inset 0 -1px var(--interactive-accent);
 }
 
+.cm-editor.cm-focused .prismtex-structure-error {
+	text-decoration-line: underline;
+	text-decoration-style: wavy;
+	text-decoration-color: var(--text-error);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+
+.cm-tooltip .prismtex-structure-tip {
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	padding: 4px 8px;
+	font-size: var(--font-ui-small);
+	overflow-wrap: anywhere;
+}
+
 /* Tab-stop visual indicators */
 .prismtex-tabstop-pending {
 	background-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.14);

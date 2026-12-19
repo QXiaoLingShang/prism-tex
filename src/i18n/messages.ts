@@ -32,6 +32,7 @@ const SETTINGS_KEYS = [
 ] as const;
 
 const UI_KEYS = [
+	"extraBrace", "extraEnd", "environmentMismatch", "unclosedInner",
 	"pluginDisplayName", "commandTogglePreview", "commandToggleAutocomplete",
 	"commandInsertRow", "commandInsertColumn", "commandExitGrid",
 	"commandTriggerSuggest", "commandTogglePopups", "commandResumeGrid", "noticePreviewOn", "noticePreviewOff", "noticeAutocompleteOn",

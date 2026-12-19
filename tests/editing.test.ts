@@ -15,9 +15,10 @@ import {
 	dismissSuggestEffect, manualTriggerSuggestEffect, refreshSuggestEffect, vscodeSuggestField, detailCoversFormula, visibleMenu, setComposing,
 } from "../src/editor/completion/suggestState.ts";
 import { jumpToNextTabStop } from "../src/editor/navigation/tabStops.ts";
-import { tabStopsField } from "../src/editor/navigation/tabStopState.ts";
+import { setTabStopsEffect, tabStopsField } from "../src/editor/navigation/tabStopState.ts";
 import { EditorView, keymap } from "@codemirror/view";
 import { testView } from "./editor.ts";
+import { structureDiagnostic } from "../src/editor/structureDiagnostics.ts";
 
 function editing(doc = "$ $", head = 1) {
 	const settings = { ...DEFAULT_SETTINGS };
@@ -41,6 +42,59 @@ function editing(doc = "$ $", head = 1) {
 		},
 	};
 }
+
+test("localize the first conflict in document coordinates, even in quoted blocks", () => {
+	const doc = "Intro\n> $$\n> \\begin{align*}\n> x & = y\n> \\end {aligned}}\n> $$";
+	const { view } = editing(doc, doc.indexOf("x"));
+	const from = doc.indexOf("aligned");
+	assert.deepEqual(structureDiagnostic(view.state), {
+		from, to: from + 7, message: "Does not match \\begin{align*} on line 3.",
+	});
+	view.dispatch({ changes: { from, to: from + 7, insert: "align*" } });
+	assert.equal(structureDiagnostic(view.state)?.message, "Extra closing brace.");
+	view.dispatch({ changes: { from: from + 7, to: from + 8 } });
+	assert.equal(structureDiagnostic(view.state), null);
+});
+
+test("a partial tag with an automatic brace stays quiet until the caret leaves either name", () => {
+	const doc = "$\\begin{pmatrix}x\\end{p}$";
+	const { view } = editing(doc, doc.lastIndexOf("}"));
+	assert.equal(structureDiagnostic(view.state), null);
+	view.dispatch({ selection: { anchor: doc.length - 1 } });
+	assert.equal(structureDiagnostic(view.state)?.from, doc.lastIndexOf("p"));
+	view.dispatch({ selection: { anchor: doc.indexOf("matrix") } });
+	assert.equal(structureDiagnostic(view.state), null);
+	view.dispatch({ selection: { anchor: doc.indexOf("x\\") } });
+	assert.ok(structureDiagnostic(view.state));
+	view.dispatch({ effects: setComposing.of(true) });
+	assert.equal(structureDiagnostic(view.state), null);
+	view.dispatch({ effects: setComposing.of(false) });
+	assert.ok(structureDiagnostic(view.state));
+	view.dispatch({ selection: { anchor: 1, head: 5 } });
+	assert.equal(structureDiagnostic(view.state), null);
+	view.dispatch({ selection: EditorSelection.create([EditorSelection.cursor(1), EditorSelection.cursor(5)]) });
+	assert.equal(structureDiagnostic(view.state), null);
+});
+
+test("diagnostics respect unfinished math, completion and the active placeholder", () => {
+	for (const marked of ["$x}¦", "$$\nx}¦", "`$x}¦$`", "$x}$ and $b¦$", "$x}$ text¦"]) {
+		const { view } = editing(marked.replace("¦", ""), marked.indexOf("¦"));
+		assert.equal(structureDiagnostic(view.state), null, marked);
+	}
+	const e = editing("$x} $", 4);
+	assert.ok(structureDiagnostic(e.view.state));
+	e.type("\\fra");
+	assert.ok(visibleMenu(e.view.state));
+	assert.equal(structureDiagnostic(e.view.state), null);
+	const { view } = editing("$x}$", 3);
+	view.dispatch({ effects: setTabStopsEffect.of({
+		kind: "snippet", parent: null, boundsFrom: 1, boundsTo: 3, activeIndex: 0,
+		stops: [{ start: 1, from: 3, to: 3, tabIndex: 1 }],
+	}) });
+	assert.equal(structureDiagnostic(view.state), null);
+	view.dispatch({ effects: setTabStopsEffect.of(null) });
+	assert.ok(structureDiagnostic(view.state));
+});
 
 function highlighted(view: EditorView): string[] {
 	const spans: string[] = [];
