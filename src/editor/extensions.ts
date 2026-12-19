@@ -1,5 +1,6 @@
 import type { Extension, TransactionSpec } from "@codemirror/state";
 import { hiddenFormula } from "./popups";
+import { pairHighlight } from "./pairHighlight";
 import { createInlineMathPreviewExtension } from "./preview/inlineMathPreview";
 import { isVscodeSuggestOpen, refreshSuggestEffect, type SuggestEnvConfig } from "./completion/suggestState";
 import { createTabStopExtension, tabKeys } from "./navigation/navigationKeys";
@@ -14,6 +15,7 @@ export function createEditorExtensions(config: SuggestEnvConfig): Extension {
 		hiddenFormula,
 		createInlineMathPreviewExtension(config),
 		createVscodeSuggestExtension(config),
+		pairHighlight,
 		createTabStopExtension(config.getSettings, view => isVscodeSuggestOpen(view.state)),
 	];
 }

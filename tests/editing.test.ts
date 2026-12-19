@@ -42,6 +42,50 @@ function editing(doc = "$ $", head = 1) {
 	};
 }
 
+function highlighted(view: EditorView): string[] {
+	const spans: string[] = [];
+	for (const set of view.state.facet(EditorView.decorations)) {
+		if (typeof set === "function") continue;
+		set.between(0, view.state.doc.length, (from, to, decoration) => {
+			if (decoration.spec.class === "prismtex-matching-pair") spans.push(view.state.sliceDoc(from, to));
+		});
+	}
+	return spans;
+}
+
+test("the caret highlights only one nested pair, including both ends of a multiline environment", () => {
+	const doc = "note\n$$\n\\begin{aligned}\n\\frac{\\sqrt{xy}}{[z]}\n\\end{aligned}\n$$";
+	const e = editing(doc, doc.indexOf("xy"));
+	assert.deepEqual(highlighted(e.view), ["{", "}"]);
+	for (const token of ["\\begin", "\\end", "aligned"]) {
+		e.view.dispatch({ selection: { anchor: doc.indexOf(token) + 2 } });
+		assert.deepEqual(highlighted(e.view), ["\\begin{aligned}", "\\end{aligned}"]);
+	}
+	const anchor = doc.indexOf("xy") + 1;
+	e.view.dispatch({ selection: { anchor } });
+	assert.deepEqual(highlighted(e.view), []);
+	e.view.dispatch({ selection: { anchor: doc.indexOf("[") } });
+	assert.deepEqual(highlighted(e.view), ["[", "]"]);
+	assert.equal(e.view.state.sliceDoc(), doc);
+});
+
+test("matching pairs stay quiet for selections, IME composition, code and deleted partners", () => {
+	const e = editing("$\\left( x \\right)$", 5);
+	assert.deepEqual(highlighted(e.view), ["\\left(", "\\right)"]);
+	e.view.dispatch({ effects: setComposing.of(true) });
+	assert.deepEqual(highlighted(e.view), []);
+	e.view.dispatch({ effects: setComposing.of(false) });
+	assert.equal(highlighted(e.view).length, 2);
+	e.view.dispatch({ selection: { anchor: 5, head: 8 } });
+	assert.deepEqual(highlighted(e.view), []);
+	e.view.dispatch({ selection: EditorSelection.create([EditorSelection.cursor(5), EditorSelection.cursor(8)]) });
+	assert.deepEqual(highlighted(e.view), []);
+	e.view.dispatch({ selection: { anchor: 5 }, changes: { from: 10, to: 17 } });
+	assert.deepEqual(highlighted(e.view), []);
+	assert.deepEqual(highlighted(editing("~~~\n$(x)$\n~~~", 6).view), []);
+	assert.deepEqual(highlighted(editing("plain (x)", 7).view), []);
+});
+
 test("entering or selecting a finished command previews it without starting completion", () => {
 	const doc = "$\\frac{a+b}{c}+\\alpha$";
 	const e = editing(doc, 4);
@@ -378,12 +422,19 @@ test("hiding markers updates decorations without discarding navigation", () => {
 	const e = editing();
 	e.type("\\fra");
 	assert.ok(tab(e.view));
-	const marks = () => e.view.state.facet(EditorView.decorations)
-		.reduce((n, d) => n + (typeof d === "function" ? 0 : d.size), 0);
-	assert.equal(marks(), 1);
+	const pendingDots = () => {
+		let count = 0;
+		for (const set of e.view.state.facet(EditorView.decorations)) {
+			if (typeof set !== "function") set.between(0, e.view.state.doc.length, (from, to) => {
+				if (from === to) count++;
+			});
+		}
+		return count;
+	};
+	assert.equal(pendingDots(), 1);
 	e.settings.showTabStops = false;
 	e.view.dispatch(refreshEditorSettings());
-	assert.equal(marks(), 0);
+	assert.equal(pendingDots(), 0);
 	assert.ok(tab(e.view));
 	assert.equal(e.view.state.selection.main.head, 9);
 	e.settings.enableTabStops = false;

@@ -6,7 +6,7 @@
 
 ### Added
 
-- PrismTeX now tracks delimiter and environment pairs within the active formula.
+- Placing the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
 
 ## [0.5.1] - 2026-12-19
 
