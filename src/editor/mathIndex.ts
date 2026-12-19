@@ -1,4 +1,5 @@
 import { StateField, type EditorState, type Text, type Transaction } from "@codemirror/state";
+import { scanMathStructure, type MathStructure } from "../math/mathStructure";
 import {
 	detectMathContext, plainLine, sameLineState, scanMathLine, type LineState, type MathContext,
 } from "../math/mathParser";
@@ -112,9 +113,27 @@ export function manualMathAt(state: EditorState, pos: number): MathContext | nul
 	};
 }
 
+function formulaEnd(state: EditorState, math: MathContext): number {
+	if (math.closed) return math.contentTo;
+	return math.type === "inline" ? state.doc.lineAt(math.contentFrom).to : math.to;
+}
+
 /** Structural edits need the full suffix even when the preview has a shorter range. */
 export function formulaText(state: EditorState, math: MathContext): string {
 	if (math.closed) return math.content;
-	const end = math.type === "inline" ? state.doc.lineAt(math.contentFrom).to : math.to;
+	const end = formulaEnd(state, math);
 	return maskQuotes(state.doc.sliceString(math.contentFrom, end), quotePrefix(state, math));
+}
+
+// CodeMirror shares the immutable document across selection-only transactions.
+const structures = new WeakMap<Text, { from: number; to: number; value: MathStructure }>();
+
+export function structureAt(state: EditorState, math: MathContext): MathStructure {
+	const from = math.contentFrom;
+	const to = formulaEnd(state, math);
+	const cached = structures.get(state.doc);
+	if (cached && cached.from === from && cached.to === to) return cached.value;
+	const value = scanMathStructure(formulaText(state, math));
+	structures.set(state.doc, { from, to, value });
+	return value;
 }

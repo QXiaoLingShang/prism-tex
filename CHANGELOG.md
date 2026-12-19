@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- PrismTeX now tracks delimiter and environment pairs within the active formula.
+
 ## [0.5.1] - 2026-12-19
 
 ### Fixed
