@@ -142,6 +142,33 @@ test("existing function arguments survive acceptance without dropping a custom d
 	}
 });
 
+test("only complete groups matching the template suppress its placeholders", () => {
+	const open = input("", "$¦{a}{b}");
+	open.type("ff");
+	assert.ok(open.tab());
+	assert.equal(open.text(), "$\\frac¦{a}{b}");
+	for (const suffix of ["^2", "_i", "[n]", "{a}", "{a}{", "{a}{b\\}"]) {
+		for (const key of ["ff", "\\frac", "pair"]) {
+			const e = input("pair = \\frac{$2}{$1}$0", "$¦" + suffix + "$");
+			e.type(key);
+			assert.ok(e.tab());
+			const template = key === "pair" ? "\\frac{}{¦}" : "\\frac{¦}{}";
+			assert.equal(e.text(), "$" + template + suffix + "$");
+		}
+	}
+	for (const [key, command, suffix] of [
+		["ff", "\\frac", "{\\sqrt{x}} {\\{y\\}}"],
+		["pair", "\\frac", "{a}{b}^2"],
+		["root", "\\sqrt", "[n]{x}"],
+		["sum", "\\sum", "_{i=0}^{n}"],
+	] as const) {
+		const e = input("pair = \\frac{$2}{$1}$0\nroot = \\sqrt[$1]{$2}$0", "$¦" + suffix + "$");
+		e.type(key);
+		assert.ok(e.tab());
+		assert.equal(e.text(), "$" + command + "¦" + suffix + "$");
+	}
+});
+
 test("a no-op shortcut releases Tab to the host or enclosing snippet", () => {
 	const e = input("foo = foo$0");
 	e.type("foo");

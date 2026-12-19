@@ -213,6 +213,7 @@ export function planAt(
 	state: EditorState, entry: LatexEntry, math: MathContext, trigger: CompletionTriggerMatch,
 ) {
 	const end = trigger.replaceTo;
-	const suffix = state.sliceDoc(end, state.doc.lineAt(end).to);
+	const lineEnd = state.doc.lineAt(end).to;
+	const suffix = state.sliceDoc(end, math.closed ? Math.min(math.contentTo, lineEnd) : lineEnd);
 	return prepareCompletion(entry, math.type === "inline", suffix);
 }
