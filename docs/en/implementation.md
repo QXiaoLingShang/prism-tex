@@ -103,6 +103,8 @@ From the plugin root, install dependencies with pnpm 10.26 or later using `pnpm 
 | Matrices | [Structural edits](../../tests/gridEditing.test.ts), [command checks](../../tests/editing.test.ts) | Trailing comments, nested environments and key conflicts |
 | Preview and settings | [Rendering](../../tests/mathRenderer.test.ts), [placement](../../tests/floatingRegistry.test.ts), [controls](../../tests/settingGroups.test.ts), [locales](../../tests/i18n.test.ts) | Multiple windows, rendering failures, plugin reload and language switching |
 
+In a narrow split pane, open completion details for a wide formula. Scroll the preview horizontally to the end and back. The source and header should stay in place. Switch to a short formula and check that it fits and stays centered.
+
 To check the detail shortcut, type `\fra` inside math and toggle details twice. Verify that the source and selection stay intact. Press `Esc`, select some prose and use the same shortcut to apply italics.
 
 For performance comparisons, keep the Obsidian version, note and visible UI consistent. Measure prose, inline math, display math and an open suggestion list separately. Report warmups, sample count, median and P95. Measure synchronous dispatch and final paint separately.

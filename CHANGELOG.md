@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Wide formulas in completion details scroll horizontally while the source stays in place.
 - Manual completion opens between the dollar signs of an empty inline formula.
 - Suggestions pause during IME composition so clicks and keystrokes cannot accept unfinished input.
 - Multiline templates and new matrix rows retain list indentation and blockquote markers, including in callouts.

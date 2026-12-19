@@ -353,6 +353,8 @@ button.prismtex-status-action {
 	display: flex;
 	flex: none;
 	align-items: center;
+	overflow-x: auto;
+	overflow-y: hidden;
 	min-height: 56px;
 	padding: 8px 6px;
 	font-size: 1.24em;
