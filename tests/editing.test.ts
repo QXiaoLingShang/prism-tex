@@ -96,6 +96,19 @@ test("diagnostics respect unfinished math, completion and the active placeholder
 	assert.ok(structureDiagnostic(view.state));
 });
 
+test("IME composition hides an existing underline even when the browser retains the marked node", () => {
+	const { view } = editing("$x}$", 3);
+	const suppressed = () => view.state.facet(EditorView.editorAttributes)
+		.some(attrs => typeof attrs !== "function" && attrs.class === "prismtex-composing");
+	assert.ok(structureDiagnostic(view.state));
+	view.dispatch({ effects: setComposing.of(true) });
+	assert.ok(suppressed());
+	assert.equal(structureDiagnostic(view.state), null);
+	view.dispatch({ effects: setComposing.of(false) });
+	assert.ok(!suppressed());
+	assert.ok(structureDiagnostic(view.state));
+});
+
 test("the diagnostics toggle is independent of preview, pairing and end completion", () => {
 	const e = editing("$[x]}$", 2);
 	e.settings.enableInlinePreview = false;

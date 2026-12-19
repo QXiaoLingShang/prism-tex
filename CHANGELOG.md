@@ -6,7 +6,7 @@
 
 ### Added
 
-- After a pause, PrismTeX underlines the first extra closing brace, stray end tag or mismatched environment in the active formula. Hover for details or disable **Highlight formula errors** under **General**.
+- After a pause, PrismTeX underlines the first extra closing brace, stray end tag or mismatched environment in the active formula. Underlines disappear during IME composition. Hover for details or disable **Highlight formula errors** under **General**.
 - Typing `\end{` suggests the innermost open environment unless its closing tag already exists.
 - Placing the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
 

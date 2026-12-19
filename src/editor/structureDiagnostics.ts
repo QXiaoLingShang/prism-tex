@@ -1,5 +1,5 @@
 import { StateEffect, type EditorState } from "@codemirror/state";
-import { Decoration, hoverTooltip, ViewPlugin, type EditorView, type ViewUpdate } from "@codemirror/view";
+import { Decoration, EditorView, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { getMessages } from "../i18n/messages";
 import { composing, refreshSuggestEffect, setComposing, suggestConfigFacet, visibleMenu } from "./completion/suggestState";
 import { endEditingEffect } from "./editing";
@@ -98,4 +98,9 @@ const explanation = hoverTooltip((view, pos, side) => {
 		!!visibleMenu(tr.state),
 });
 
-export const structureDiagnostics = [diagnostics, explanation];
+// CodeMirror keeps the composing DOM node alive even after its decoration is removed.
+const compositionClass = EditorView.editorAttributes.from(composing, active => ({
+	class: active ? "prismtex-composing" : "",
+}));
+
+export const structureDiagnostics = [diagnostics, explanation, compositionClass];
