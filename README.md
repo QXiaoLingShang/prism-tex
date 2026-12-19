@@ -31,6 +31,7 @@
 ## Features
 
 - **[Command completion](#formula-editor-keys)** — Preview LaTeX commands and environments before insertion.
+- **Formula structure** — Highlight matching pairs and complete `\end{`. Hover over a wavy underline to identify an extra `}` or a mismatched environment.
 - **Live preview** — The current inline formula stays visible as you type, move the cursor or select text. Enable floating previews for display math under **Settings → PrismTeX → Live preview**.
 - **[Short codes](#quick-input)** — Expand `ff` with `Tab` and nest a square root with `sq`.
 - **[Matrix editing](#matrices-and-multiline-equations)** — Choose dimensions, navigate cells and insert rows or columns.

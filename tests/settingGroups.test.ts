@@ -40,6 +40,7 @@ test("dependent settings follow the current preview and suggestion switches", ()
 	settings.previewBlockMath = true;
 	assert.ok(visible("suppressDuplicateBlockPreview"));
 	settings.enableInlinePreview = settings.enableAutocomplete = false;
+	assert.ok(visible("enableStructureDiagnostics"));
 	for (const key of ["previewBlockMath", "previewPosition", "previewUnclosedMath", "suppressDuplicateBlockPreview", "triggerOnBackslashOnly"]) {
 		assert.ok(!visible(key));
 	}

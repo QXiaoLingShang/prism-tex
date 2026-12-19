@@ -96,6 +96,24 @@ test("diagnostics respect unfinished math, completion and the active placeholder
 	assert.ok(structureDiagnostic(view.state));
 });
 
+test("the diagnostics toggle is independent of preview, pairing and end completion", () => {
+	const e = editing("$[x]}$", 2);
+	e.settings.enableInlinePreview = false;
+	e.view.dispatch(refreshEditorSettings());
+	assert.ok(structureDiagnostic(e.view.state));
+	e.settings.enableStructureDiagnostics = false;
+	e.view.dispatch(refreshEditorSettings());
+	assert.equal(structureDiagnostic(e.view.state), null);
+	assert.deepEqual(highlighted(e.view), ["[", "]"]);
+	e.settings.enableStructureDiagnostics = true;
+	e.view.dispatch(refreshEditorSettings());
+	assert.ok(structureDiagnostic(e.view.state));
+	const other = editing("$\\begin{matrix}x$", 16);
+	other.settings.enableStructureDiagnostics = false;
+	other.type("\\end{");
+	assert.equal(visibleMenu(other.view.state)?.items[0]?.entry.label, "\\end{matrix}");
+});
+
 function highlighted(view: EditorView): string[] {
 	const spans: string[] = [];
 	for (const set of view.state.facet(EditorView.decorations)) {

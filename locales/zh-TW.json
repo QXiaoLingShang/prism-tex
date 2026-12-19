@@ -34,6 +34,8 @@
 		"customDefaultDesc": "自訂片段",
 		"settings": {
 			"headingGeneral": "一般",
+			"structureDiagnosticsName": "公式結構錯誤提示",
+			"structureDiagnosticsDesc": "暫停輸入後，以波浪線標出多餘的右大括號和環境配對錯誤。將游標移到波浪線上可查看原因。",
 			"languageName": "介面語言",
 			"languageAuto": "跟隨 Obsidian",
 			"languageZhCn": "简体中文",

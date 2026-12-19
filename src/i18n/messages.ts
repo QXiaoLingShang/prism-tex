@@ -7,6 +7,7 @@ import { LATEX_CATEGORIES, type LatexCategory, type LatexEntry } from "../catalo
 import type { LanguageSetting, ResolvedLocale } from "../settings/settings";
 
 const SETTINGS_KEYS = [
+	"structureDiagnosticsName", "structureDiagnosticsDesc",
 	"headingGeneral", "languageName", "languageAuto", "languageZhCn", "languageZhTw",
 	"languageEn", "languageJa", "headingPreview", "enableInlinePreviewName", "avoidMathBlocksName",
 	"avoidMathBlocksDesc", "enableInlinePreviewDesc", "previewUnclosedName",

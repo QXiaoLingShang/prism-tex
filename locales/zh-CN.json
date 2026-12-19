@@ -34,6 +34,8 @@
 		"customDefaultDesc": "自定义片段",
 		"settings": {
 			"headingGeneral": "常规",
+			"structureDiagnosticsName": "公式结构错误提示",
+			"structureDiagnosticsDesc": "暂停输入后，用波浪线标出多余的右花括号和环境配对错误。悬停可查看原因。",
 			"languageName": "界面语言",
 			"languageAuto": "跟随 Obsidian",
 			"languageZhCn": "简体中文",

@@ -7,6 +7,8 @@ import { mathAt, structureAt } from "./mathIndex";
 import { tabStopsField } from "./navigation/tabStopState";
 
 export function structureDiagnostic(state: EditorState) {
+	const config = state.facet(suggestConfigFacet);
+	if (!config.getSettings().enableStructureDiagnostics) return null;
 	const { main, ranges } = state.selection;
 	if (!main.empty || ranges.length !== 1 || state.field(composing) || visibleMenu(state)) return null;
 	const math = mathAt(state, main.head);
@@ -26,7 +28,7 @@ export function structureDiagnostic(state: EditorState) {
 	}
 	if (editing(issue.close) || ("open" in issue && editing(issue.open))) return null;
 
-	const msg = getMessages(state.facet(suggestConfigFacet).getLocale());
+	const msg = getMessages(config.getLocale());
 	const from = offset + issue.close.from;
 	const to = offset + issue.close.to;
 	switch (issue.kind) {

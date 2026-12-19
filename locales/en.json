@@ -34,6 +34,8 @@
 		"customDefaultDesc": "Custom snippet",
 		"settings": {
 			"headingGeneral": "General",
+			"structureDiagnosticsName": "Highlight formula errors",
+			"structureDiagnosticsDesc": "Underline extra closing braces and mismatched environments after a pause. Hover for details.",
 			"languageName": "Language",
 			"languageAuto": "Follow Obsidian",
 			"languageZhCn": "简体中文",

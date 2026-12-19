@@ -42,6 +42,11 @@ export function buildSettingGroups(
 					visible: () => true,
 					render: renderInput,
 				},
+				{
+					name: s.structureDiagnosticsName,
+					desc: s.structureDiagnosticsDesc,
+					control: { type: "toggle", key: "enableStructureDiagnostics" },
+				},
 			],
 		},
 		{

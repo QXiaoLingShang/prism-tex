@@ -27,6 +27,12 @@ The [line index](../../src/editor/mathIndex.ts) and [full parser](../../src/math
 
 Changing a fence near the start of a note or editing a long unclosed block can still require a large scan.
 
+### Formula structure
+
+`structureAt` caches [scan results](../../src/math/mathStructure.ts) by document and formula range. Pair highlighting, environment completion and [diagnostics](../../src/editor/structureDiagnostics.ts) share one scan. Diagnostics track brace depth and environment nesting separately so intervals such as `(a,b]` remain valid.
+
+Only the active formula with closed math delimiters is eligible. After 600 ms of inactivity the editor marks the first conflict. Selections, IME composition, an open completion menu and edits to the affected tags or placeholders suppress the mark. Turning off **Highlight formula errors** leaves pair highlighting and completion enabled.
+
 ### Offsets
 
 Offsets count UTF-16 code units. Ranges exclude the end position.

@@ -17,6 +17,7 @@ export const EXAMPLE_COMMANDS = [
 ].join("\n");
 
 export interface PrismTexSettings extends CatalogInput {
+	enableStructureDiagnostics: boolean;
 	showTabStops: boolean;
 	enterToAccept: boolean;
 	language: LanguageSetting;
@@ -37,6 +38,7 @@ export interface PrismTexSettings extends CatalogInput {
 }
 
 export const DEFAULT_SETTINGS: PrismTexSettings = {
+	enableStructureDiagnostics: true,
 	showTabStops: true,
 	enterToAccept: true,
 	language: "auto",

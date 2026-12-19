@@ -34,6 +34,8 @@
 		"customDefaultDesc": "カスタムスニペット",
 		"settings": {
 			"headingGeneral": "一般",
+			"structureDiagnosticsName": "数式の構造エラーを表示",
+			"structureDiagnosticsDesc": "入力が止まると、余分な閉じ波括弧や環境の不一致に波線を表示します。マウスを合わせると理由を確認できます。",
 			"languageName": "表示言語",
 			"languageAuto": "Obsidian に合わせる",
 			"languageZhCn": "简体中文",
