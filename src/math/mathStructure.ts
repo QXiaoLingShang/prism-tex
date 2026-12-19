@@ -26,11 +26,21 @@ const delimiters = new Map([
 ]);
 const closers = new Set(delimiters.values());
 
+/** The character following \verb delimits a literal payload on the same line. */
+export function verbatimEnd(source: string, from: number): number {
+	const delimiter = source[from];
+	if (!delimiter || delimiter === "\n") return -1;
+	for (let i = from + 1; i < source.length && source[i] !== "\n"; i++) {
+		if (source[i] === delimiter) return i + 1;
+	}
+	return -1;
+}
+
 /** Scan once. Index both ends so moving the caret only needs a lookup. */
 export function scanMathStructure(source: string) {
 	const pairs = new Map<number, Pair>();
 	const environments: EnvironmentTag[] = [];
-	const stack: { span: Span; expected: string }[] = [];
+	const stack: { span: Span; expected: string; boundary: boolean }[] = [];
 	// Only TeX groups and environments constrain diagnostics. Visible brackets can be asymmetric.
 	const openEnvironments: EnvironmentTag[] = [];
 	let depth = 0;
@@ -42,6 +52,12 @@ export function scanMathStructure(source: string) {
 	while ((match = tokens.exec(source))) {
 		const token = match[0];
 		if (token.startsWith("%")) continue;
+		if (token === "\\verb") {
+			const end = verbatimEnd(source, tokens.lastIndex);
+			if (end < 0) break;
+			tokens.lastIndex = end;
+			continue;
+		}
 		const span = { from: match.index, to: tokens.lastIndex };
 		let expected = delimiters.get(token);
 		let closing = token;
@@ -71,14 +87,19 @@ export function scanMathStructure(source: string) {
 		} else if (token === "}") {
 			if (--depth < 0 && !uncertain && !issue) issue = { kind: "extraBrace", close: span };
 		} else if (!expected && !closers.has(token)) {
-			// A partial tag or verbatim payload makes later closing tokens ambiguous.
-			if (token === "\\begin" || token === "\\end" || token === "\\verb") uncertain = true;
+			// A partial tag makes later closing tokens ambiguous.
+			if (token === "\\begin" || token === "\\end") uncertain = true;
 			continue;
 		}
+		const boundary = token === "{" || token === "}" || !!match[1] || !!match[3];
 		if (expected) {
-			stack.push({ span, expected });
+			stack.push({ span, expected, boundary });
 			continue;
 		}
+		// Visible punctuation can be one-sided, but cannot consume a group or escape it.
+		if (boundary) {
+			while (stack.length && !stack[stack.length - 1]!.boundary) stack.pop();
+		} else if (stack[stack.length - 1]?.boundary) continue;
 		const open = stack.pop();
 		if (open?.expected !== closing) continue;
 		const pair = { open: open.span, close: span };
@@ -104,13 +125,16 @@ export function environmentToClose({ environments }: MathStructure, from: number
 	const name = open.pop();
 	if (!name) return;
 
-	// A later, separate pair of the same name does not close this environment.
+	// Reserve one closing tag per outer environment, including same-name ancestors.
+	// Ignore complete sibling environments following the caret.
 	let nested = 0;
 	for (; i < environments.length; i++) {
 		const tag = environments[i]!;
-		if (tag.from === from || tag.name !== name) continue;
-		if (tag.closing && nested === 0) return;
-		nested += tag.closing ? -1 : 1;
+		if (tag.from === from) continue;
+		if (!tag.closing) nested++;
+		else if (nested) nested--;
+		else if (open[open.length - 1] === tag.name) open.pop();
+		else if (tag.name === name) return;
 	}
 	return name;
 }

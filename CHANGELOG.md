@@ -14,6 +14,7 @@
 
 - Environment completion preserves enclosing braces and recognizes closing tags split across lines.
 - Fenced code in blockquotes no longer triggers formula editing features.
+- One-sided punctuation no longer breaks group highlighting. Closing suggestions account for same-name nesting and ignore verbatim examples.
 
 ## [0.5.1] - 2026-12-19
 

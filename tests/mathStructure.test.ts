@@ -28,6 +28,19 @@ test("comments, escaped percent signs, row breaks and command boundaries", () =>
 	assert.deepEqual(pairs("\\left\\langle x \\right\\rangle"), [["\\left\\langle", "\\right\\rangle"]]);
 });
 
+test("literal punctuation cannot displace group, environment or scalable boundaries", () => {
+	const source = "\\frac{(x}{y)}";
+	const { pairs: index } = scanMathStructure(source);
+	assert.equal(index.get(5)?.close.from, 8);
+	assert.equal(index.get(9)?.close.from, 12);
+	assert.equal(index.get(6), undefined);
+	assert.deepEqual(pairs("\\text{a (b}"), [["{", "}"]]);
+	assert.deepEqual(pairs("\\begin{matrix}x)&y\\end{matrix}"), [["\\begin{matrix}", "\\end{matrix}"]]);
+	assert.deepEqual(pairs("\\left. x) \\right|"), [["\\left.", "\\right|"]]);
+	assert.deepEqual(pairs("\\verb+\\begin{a}%}+ (x)"), [["(", ")"]]);
+	assert.equal(scanMathStructure("\\verb+\\end{matrix}+ x}").issue?.kind, "extraBrace");
+});
+
 test("unfinished or mismatched tokens do not invent partners", () => {
 	for (const source of ["\\begin{a}x\\end{b}", "\\left(", "([)]", "(a,b]", "\\langlex\\rangle", "x}"]) {
 		assert.deepEqual(pairs(source), [], source);

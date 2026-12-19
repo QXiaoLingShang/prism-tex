@@ -1,4 +1,5 @@
 import { isEscaped } from "./mathParser";
+import { verbatimEnd } from "./mathStructure";
 import { gridName, isGridPrefix, parseGridQuery } from "./environments";
 
 export type CompletionMode = "command" | "env" | "bare";
@@ -56,10 +57,16 @@ export function matchBareToken(
 function openGroups(before: string): number {
 	let depth = 0;
 	let literalDepth = 0;
-	const tokens = /\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|(?:eq)?ref|url|href|tag\*?|color|class|style|cssId)\s*\{|\\.|%[^\n]*|[{}]/g;
+	const tokens = /\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|(?:eq)?ref|url|href|tag\*?|color|class|style|cssId)\s*\{|\\verb(?![a-zA-Z])|\\.|%[^\n]*|[{}]/g;
 	let token: RegExpExecArray | null;
 	while ((token = tokens.exec(before)) !== null) {
 		const part = token[0];
+		if (part === "\\verb") {
+			const end = verbatimEnd(before, tokens.lastIndex);
+			if (end < 0) return -1;
+			tokens.lastIndex = end;
+			continue;
+		}
 		if (part.startsWith("%") && token.index + part.length === before.length) {
 			return -1;
 		}
@@ -84,10 +91,15 @@ function environmentEnd(doc: string, head: number, outer: number): number {
 	if (!right) return head;
 	const end = head + right[0].length;
 	if (!outer) return end;
-	const tokens = /\\.|%[^\n]*|[{}]/g;
+	const tokens = /\\verb(?![a-zA-Z])|\\.|%[^\n]*|[{}]/g;
 	tokens.lastIndex = end;
 	let token: RegExpExecArray | null;
 	while ((token = tokens.exec(doc))) {
+		if (token[0] === "\\verb") {
+			const next = verbatimEnd(doc, tokens.lastIndex);
+			if (next < 0) return head;
+			tokens.lastIndex = next;
+		}
 		if (token[0] === "{") outer++;
 		if (token[0] === "}" && --outer === 0) return end;
 	}

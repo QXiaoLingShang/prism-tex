@@ -479,6 +479,29 @@ test("end completion closes only the innermost open environment and keeps the ou
 	}
 });
 
+test("same-name ancestors reserve exactly their own closing tags", () => {
+	const prefix = "$$\\begin{matrix}\\begin{matrix}x";
+	const close = "\\end{matrix}";
+	for (const after of [close, close + "\\begin{matrix}x" + close]) {
+		const e = editing(prefix + after + "$$", prefix.length);
+		e.type("\\end{ma");
+		assert.ok(tab(e.view));
+		assert.equal(e.view.state.sliceDoc(), prefix + close + after + "$$");
+	}
+	const full = editing(prefix + close + close + "$$", prefix.length);
+	full.type("\\end{");
+	assert.equal(visibleMenu(full.view.state), null);
+});
+
+test("verbatim examples do not supply environment names or accept end tags", () => {
+	for (const before of ["\\verb+\\begin{matrix}+ x", "\\begin{matrix}\\verb+x "]) {
+		const prefix = "$$" + before;
+		const e = editing(prefix + "$$", prefix.length);
+		e.type("\\end{");
+		assert.equal(visibleMenu(e.view.state), null);
+	}
+});
+
 test("manual end completion supports starred names, comments and adjacent complete environments", () => {
 	const prefix = "$$\n\\begin{align*}\n% \\end{align*}\n\\begin{matrix}x\\end{matrix}\n\\end{al";
 	const suffix = "\n\\begin{align*}y\\end{align*}\n$$";
