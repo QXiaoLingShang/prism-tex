@@ -522,6 +522,51 @@ test("end completion keeps the surrounding group's brace and Escape leaves the s
 	assert.equal(e.view.state.selection.main.head, e.view.state.doc.length - 2);
 });
 
+test("end completion preserves outer groups with and without automatic braces", () => {
+	for (const [before, after, suffix] of [
+		["\\boxed{", "}", "}"], ["\\boxed{", "}}", "}"], ["\\boxed{", " }\n}", "\n}"],
+		["\\frac{\\boxed{", "}}{y}", "}}{y}"], ["\\frac{", "}}{y}", "}{y}"],
+		["\\boxed{", "}+\\{x\\} % }\n", "}+\\{x\\} % }\n"], ["", " }", ""],
+	] as const) {
+		const prefix = "$$\n" + before + "\\begin{matrix}x";
+		const e = editing(prefix + after + "\n$$", prefix.length);
+		e.type("\\end{m");
+		assert.ok(tab(e.view), prefix + after);
+		const end = prefix + "\\end{matrix}";
+		assert.equal(e.view.state.sliceDoc(), end + suffix + "\n$$");
+		assert.equal(e.view.state.selection.main.head, end.length);
+	}
+});
+
+test("end completion respects literal arguments and whitespace around existing tags", () => {
+	for (const [before, after] of [
+		["\\text{abc ", "}"], ["\\text{a {b ", "}}"], ["\\operatorname{", "}"],
+		["", "\\end\n{matrix}"], ["", "\\end {matrix}"],
+	] as const) {
+		const prefix = "$$\n\\begin{matrix}" + before;
+		const e = editing(prefix + after + "\n$$", prefix.length);
+		e.type("\\end{");
+		assert.equal(visibleMenu(e.view.state), null);
+		triggerSuggestOnView(e.view);
+		assert.equal(visibleMenu(e.view.state), null);
+	}
+});
+
+test("quoted code fences isolate completion, highlighting, diagnostics and preview", () => {
+	for (const quote of ["> ", "> > ", ">> "]) {
+		for (const fence of ["~~~", "```"]) {
+			const prefix = quote + fence + "latex\n" + quote + "$\\begin{matrix}x";
+			const e = editing(prefix + "}()$\n" + quote + fence, prefix.length);
+			e.type("\\end{");
+			e.check(false, false);
+			assert.equal(triggerSuggestOnView(e.view), false);
+			assert.equal(structureDiagnostic(e.view.state), null);
+			e.view.dispatch({ selection: { anchor: prefix.length + 6 } });
+			assert.deepEqual(highlighted(e.view), []);
+		}
+	}
+});
+
 test("end completion works inline and never reads the next formula", () => {
 	const prefix = "$\\begin{pmatrix}x";
 	const suffix = "$ then $\\end{pmatrix}$";

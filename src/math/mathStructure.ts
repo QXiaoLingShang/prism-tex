@@ -37,7 +37,7 @@ export function scanMathStructure(source: string) {
 	let issue: StructureIssue | null = null;
 	let uncertain = false;
 	// Consume escaped characters and entire control words before interpreting punctuation.
-	const tokens = /%[^\n]*|\\(begin|end)[ \t]*\{([a-zA-Z]+\*?)\}|\\(left|right)(?![a-zA-Z])[ \t]*(?:\\[a-zA-Z]+|\\.|[()[\].|<>/])|\\[a-zA-Z]+|\\.|[()[\]{}]/g;
+	const tokens = /%[^\n]*|\\(begin|end)\s*\{([a-zA-Z]+\*?)\}|\\(left|right)(?![a-zA-Z])[ \t]*(?:\\[a-zA-Z]+|\\.|[()[\].|<>/])|\\[a-zA-Z]+|\\.|[()[\]{}]/g;
 	let match: RegExpExecArray | null;
 	while ((match = tokens.exec(source))) {
 		const token = match[0];

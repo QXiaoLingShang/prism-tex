@@ -10,6 +10,11 @@
 - Typing `\end{` suggests the innermost open environment unless its closing tag already exists.
 - Placing the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
 
+### Fixed
+
+- Environment completion preserves enclosing braces and recognizes closing tags split across lines.
+- Fenced code in blockquotes no longer triggers formula editing features.
+
 ## [0.5.1] - 2026-12-19
 
 ### Fixed

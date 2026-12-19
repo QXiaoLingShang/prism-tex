@@ -56,7 +56,7 @@ function readContext(state: EditorState, pos: number): MathContext | null {
 	const ends = state.field(mathIndex);
 	const line = doc.lineAt(pos);
 	const before = ends[line.number - 1]!;
-	if (before.fence || (!before.display && !line.text.includes("$"))) return null;
+	if ((before.fence && ends[line.number]!.fence) || (!before.display && !line.text.includes("$"))) return null;
 
 	let first = line.number;
 	let last = first;

@@ -47,6 +47,13 @@ export function matchBareToken(
 		return null;
 	}
 
+	return openGroups(before) < 0 ? null : {
+		mode: "bare", query, replaceFrom: cursor - query.length, replaceTo: cursor,
+	};
+}
+
+/** Negative depth means the caret is in a literal argument or a comment. */
+function openGroups(before: string): number {
 	let depth = 0;
 	let literalDepth = 0;
 	const tokens = /\\(?:text[a-zA-Z]*|operatorname\*?|mbox|begin|end|label|(?:eq)?ref|url|href|tag\*?|color|class|style|cssId)\s*\{|\\.|%[^\n]*|[{}]/g;
@@ -54,7 +61,7 @@ export function matchBareToken(
 	while ((token = tokens.exec(before)) !== null) {
 		const part = token[0];
 		if (part.startsWith("%") && token.index + part.length === before.length) {
-			return null;
+			return -1;
 		}
 		if (part === "}") {
 			if (depth === literalDepth) {
@@ -68,9 +75,23 @@ export function matchBareToken(
 			}
 		}
 	}
-	return literalDepth ? null : {
-		mode: "bare", query, replaceFrom: cursor - query.length, replaceTo: cursor,
-	};
+	return literalDepth ? -1 : depth;
+}
+
+// Reserve closing braces needed by outer groups, even with editor auto-pairing off.
+function environmentEnd(doc: string, head: number, outer: number): number {
+	const right = /^[ \t]*\}/.exec(doc.slice(head));
+	if (!right) return head;
+	const end = head + right[0].length;
+	if (!outer) return end;
+	const tokens = /\\.|%[^\n]*|[{}]/g;
+	tokens.lastIndex = end;
+	let token: RegExpExecArray | null;
+	while ((token = tokens.exec(doc))) {
+		if (token[0] === "{") outer++;
+		if (token[0] === "}" && --outer === 0) return end;
+	}
+	return head;
 }
 
 /**
@@ -95,21 +116,20 @@ function matchPrefix(
 			mode: env ? "env" : "command",
 			query: grid[2],
 			replaceFrom: sliceStart + grid.index,
-			replaceTo: env && doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset,
+			replaceTo: cursorOffset,
 		};
 	}
 
 	// Opening tags expand a template. Closing tags only complete the name.
-	const envMatch = /\\(begin|end)\{([a-zA-Z*]*)$/.exec(beforeCursor);
+	const envMatch = /\\(begin|end)[ \t]*\{([a-zA-Z*]*)$/.exec(beforeCursor);
 	if (envMatch && envMatch[2] !== undefined && !isEscaped(beforeCursor, envMatch.index)) {
 		const fullMatchStart = cursorOffset - envMatch[0].length;
-		const replaceTo = doc[cursorOffset] === "}" ? cursorOffset + 1 : cursorOffset;
 		return {
 			mode: "env",
 			...(envMatch[1] === "end" ? { closing: true } : {}),
 			query: envMatch[2],
 			replaceFrom: fullMatchStart,
-			replaceTo,
+			replaceTo: cursorOffset,
 		};
 	}
 
@@ -170,9 +190,12 @@ export function matchCompletionTrigger(
 		// A new environment may have an auto-paired brace, but never consume
 		// part of a name or expand a second body inside a completed environment.
 		if (/[A-Za-z0-9*]/.test(right)) return null;
-		if (!trigger.closing && right === "}") {
-			const before = doc.slice(contentFrom, trigger.replaceFrom);
-			const after = doc.slice(head + 1);
+		const before = doc.slice(contentFrom, trigger.replaceFrom);
+		const outer = openGroups(before);
+		if (outer < 0) return null;
+		trigger.replaceTo = environmentEnd(doc, head, outer);
+		if (!trigger.closing && trigger.replaceTo > head) {
+			const after = doc.slice(trigger.replaceTo);
 			if (environmentBalance(before) + environmentBalance(after) < 0) return null;
 		}
 	}
@@ -189,7 +212,7 @@ export function matchCompletionTrigger(
 
 // An unmatched closing tag belongs to this trigger. Outer pairs cancel out.
 function environmentBalance(text: string): number {
-	const tokens = /\\(begin|end)\{[A-Za-z*]+\}|\\.|%[^\n]*/g;
+	const tokens = /\\(begin|end)\s*\{[A-Za-z*]+\}|\\.|%[^\n]*/g;
 	let depth = 0;
 	let match: RegExpExecArray | null;
 	while ((match = tokens.exec(text)) !== null) {

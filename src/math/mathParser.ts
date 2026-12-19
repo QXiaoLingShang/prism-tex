@@ -27,9 +27,10 @@ export function isEscaped(text: string, index: number): boolean {
 interface FenceState {
 	char: "`" | "~";
 	length: number;
+	quotes: number;
 }
 
-function parseFenceLine(line: string): FenceState | null {
+function parseFenceLine(line: string, quotes: number): FenceState | null {
 	const match = /^[ ]{0,3}(`{3,}|~{3,})/.exec(line);
 	if (!match?.[1]) {
 		return null;
@@ -39,7 +40,7 @@ function parseFenceLine(line: string): FenceState | null {
 	if (firstChar !== "`" && firstChar !== "~") {
 		return null;
 	}
-	return { char: firstChar, length: seq.length };
+	return { char: firstChar, length: seq.length, quotes };
 }
 
 function isClosingFence(line: string, fence: FenceState): boolean {
@@ -76,7 +77,8 @@ export const plainLine: LineState = { display: false, fence: null };
 
 export function sameLineState(a: LineState, b: LineState): boolean {
 	return a === b || (a.display === b.display &&
-		a.fence?.char === b.fence?.char && a.fence?.length === b.fence?.length);
+		a.fence?.char === b.fence?.char && a.fence?.length === b.fence?.length &&
+		a.fence?.quotes === b.fence?.quotes);
 }
 
 function codeSpanEnd(line: string, start: number): number {
@@ -93,11 +95,18 @@ interface LineEvents {
 
 // Indexing needs only the outgoing state. A cursor query also consumes offsets.
 export function scanMathLine(line: string, start: LineState, events?: LineEvents): LineState {
-	if (start.fence) {
+	// Strip quote markers only for fence recognition. Formula offsets stay in the source.
+	const prefix = /^(?: {0,3}>[ \t]?)+/.exec(line)?.[0] ?? "";
+	const quotes = prefix.match(/>/g)?.length ?? 0;
+	const body = line.slice(prefix.length);
+	if (start.fence && quotes >= start.fence.quotes) {
 		events?.onCode(0, line.length + 1);
-		return isClosingFence(line, start.fence) ? { display: start.display, fence: null } : start;
+		return quotes === start.fence.quotes && isClosingFence(body, start.fence)
+			? { display: start.display, fence: null } : start;
 	}
-	const fence = parseFenceLine(line);
+	// Leaving a blockquote also ends an unclosed fence in that quote.
+	if (start.fence) start = { display: start.display, fence: null };
+	const fence = parseFenceLine(body, quotes);
 	if (fence) {
 		events?.onCode(0, line.length + 1);
 		return { display: start.display, fence };

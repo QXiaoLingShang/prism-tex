@@ -38,6 +38,21 @@ test("incremental math matches the full scan after insertions, deletions and lin
 	}
 });
 
+test("fences end at their opening quote depth or when the quote ends", () => {
+	for (const doc of [
+		"> ~~~\n> $a$\n> ~~~\n> $b$",
+		"> ~~~\n> $a$\n$b$",
+		"> > ~~~\n>> $a$\n> $b$",
+		"~~~\n> ~~~\n$a$\n~~~\n$b$",
+	]) {
+		const state = EditorState.create({ doc, extensions: mathIndex });
+		assert.equal(mathAt(state, doc.indexOf("a")), null);
+		assert.equal(mathAt(state, doc.indexOf("b"))?.content, "b");
+		check(state);
+		check(state.update({ changes: { from: 0, insert: "> " } }).state);
+	}
+});
+
 test("ordinary prose reuses the index and cursor queries share one immutable context", () => {
 	const state = EditorState.create({ doc: "text\n$x$\n".repeat(250), extensions: mathIndex });
 	const next = state.update({ changes: { from: 1, insert: "abc" } }).state;
