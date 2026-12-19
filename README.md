@@ -31,7 +31,7 @@
 ## Features
 
 - **[Command completion](#formula-editor-keys)** — Preview LaTeX commands and environments before insertion.
-- **Formula structure** — Highlight matching pairs and complete `\end{`. Hover over a wavy underline to identify an extra `}` or a mismatched environment.
+- **[Formula structure](#formula-structure)** — Highlight matching pairs, complete environment names and locate mismatched closing tags.
 - **Live preview** — The current inline formula stays visible as you type, move the cursor or select text. Enable floating previews for display math under **Settings → PrismTeX → Live preview**.
 - **[Short codes](#quick-input)** — Expand `ff` with `Tab` and nest a square root with `sq`.
 - **[Matrix editing](#matrices-and-multiline-equations)** — Choose dimensions, navigate cells and insert rows or columns.
@@ -70,6 +70,14 @@ Inside `$…$` or `$$…$$`, type `\fra` and select `\dfrac` with `↓`. Press `
 | `Esc` | Dismiss suggestions or exit snippet navigation |
 
 Under **Settings → PrismTeX → Suggestions**, configure `Tab` and `Enter` confirmation independently. Enable **Keep the current formula visible** to reduce overlap between suggestions and the preview.
+
+## Formula structure
+
+- **Matching pairs** — Move the caret next to a delimiter such as `\left(` or inside a `\begin{…}` or `\end{…}` tag to highlight both ends.
+- **Environment completion** — Inside a `pmatrix` nested in `aligned`, type `\end{p` and press `Tab` to insert `\end{pmatrix}`. PrismTeX skips environments that already have a closing tag.
+- **Error hints** — Once the closing `$` or `$$` is in place, pause typing to see the first extra `}`, stray `\end` or mismatched environment underlined. Hover over the underline for details.
+
+To hide underlines while keeping pair highlighting and completion, turn off **Settings → PrismTeX → General → Highlight formula errors**.
 
 ## Command hotkeys
 

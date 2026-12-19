@@ -4,22 +4,21 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-19
+
 ### Added
 
-- After a pause, PrismTeX underlines the first extra closing brace, stray end tag or mismatched environment in the active formula. Underlines disappear during IME composition. Hover for details or disable **Highlight formula errors** under **General**.
-- Typing `\end{` suggests the innermost open environment unless its closing tag already exists.
-- Placing the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
+- Moving the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
+- Typing `\end{` suggests the innermost unclosed environment, including nested environments with the same name. Accepting a suggestion preserves surrounding braces.
+- After a pause, a wavy underline marks the first extra `}`, stray `\end` or mismatched environment in the active formula. Hover for details. Turn off **Highlight formula errors** under **General** to hide underlines.
 
 ### Changed
 
-- Typing away from delimiters skips pair indexing. Formula diagnostics run after typing pauses.
+- Ordinary typing away from delimiters skips pair indexing. Pair highlights and error underlines stay hidden during IME composition.
 
 ### Fixed
 
-- Environment completion preserves enclosing braces and recognizes closing tags split across lines.
-- Fenced code in blockquotes no longer triggers formula editing features.
-- Moving within a formula keeps unrelated errors visible. Pair highlights clear during IME composition, and macro definitions no longer trigger false environment errors.
-- One-sided punctuation no longer breaks group highlighting. Closing suggestions account for same-name nesting and ignore verbatim examples.
+- Fenced code blocks in blockquotes no longer trigger formula editing features.
 
 ## [0.5.1] - 2026-12-19
 
@@ -182,7 +181,8 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
-[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...HEAD
+[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.0...HEAD
+[0.6.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...0.6.0
 [0.5.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...0.5.0
 [0.4.4]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...0.4.4
