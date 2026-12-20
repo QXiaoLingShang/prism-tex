@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { matchBareToken } from "../../../src/math/completionRules.ts";
-import { getEntryDescription } from "../../../src/i18n/messages.ts";
+import { getMessages } from "../../fixtures/locales.ts";
 import { DEFAULT_SETTINGS } from "../../../src/settings/schema.ts";
 import { DEFAULT_SHORTCUTS, type CatalogSource } from "../../../src/catalog/bindings.ts";
 import { BUILTIN_STRUCTURE_ENTRIES } from "../../../src/catalog/builtin/structures.ts";
@@ -116,8 +116,8 @@ describe("Catalog bindings", () => {
 		assert.equal(catalog.quickEntry("R"), undefined);
 		const entry = catalog.search("command", "R")[0]!;
 		assert.equal(entry.insert, "\\mathbb{R}");
-		assert.equal(getEntryDescription(entry, "en"), "Custom snippet");
-		assert.equal(getEntryDescription(entry, "zh-CN"), "自定义片段");
+		assert.equal(getMessages("en").description(entry), "Custom snippet");
+		assert.equal(getMessages("zh-CN").description(entry), "自定义片段");
 		assert.equal(catalog.quickEntry("@q")?.insert, "OK");
 	});
 

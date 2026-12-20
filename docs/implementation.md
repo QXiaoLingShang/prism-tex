@@ -8,12 +8,14 @@
 
 | 作用范围 | 维护的状态 | 更新与清理 |
 | --- | --- | --- |
-| 插件实例 | 设置、词库、命令 | 卸载时由 Obsidian 注销命令 |
+| 插件实例 | 设置、翻译、词库、命令 | 卸载时由 Obsidian 注销命令 |
 | CodeMirror 编辑器状态 | 行索引、当前公式、补全和占位符会话 | 事务产生新状态，旧状态仍可读取 |
 | 编辑器视图 | 浮窗、布局帧、事件监听器 | 每个窗口独立维护，视图销毁时释放 |
-| 共享模块 | 语言包、MathJax 加载任务、候选预览缓存 | 插件卸载时清空预览缓存 |
+| 共享模块 | MathJax 加载任务、候选预览缓存 | 插件卸载时清空预览缓存 |
 
-新增设置时，先修改[默认值和读取逻辑](../src/settings/schema.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/messages.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
+新增设置时，先修改[默认值和读取逻辑](../src/settings/schema.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/overrides.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
+
+每次加载都从内置翻译开始。缺失文件可以忽略，无法读取或内容无效时合并提示路径。修改英文界面键后运行 `node scripts/locale-types.mjs` 生成兼容声明。
 
 [设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。[设置写入队列](../src/settings/settingsWriter.ts)从上次保存成功的快照合并变更。写入成功后才更新内存或切换词库。写入失败时，普通控件恢复原值，规则草稿留在编辑器中。
 

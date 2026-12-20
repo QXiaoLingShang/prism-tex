@@ -7,14 +7,14 @@ import { matchCompletionTrigger, type CompletionTriggerMatch } from "../../math/
 import type { MathContext } from "../../math/mathParser";
 import { environmentToClose } from "../../math/mathStructure";
 import type { PrismTexSettings } from "../../settings/schema";
-import type { ResolvedLocale } from "../../i18n/locales";
+import type { Messages } from "../../i18n/messages";
 import { editedAtCaret, endEditingEffect, movedSelection, typedFrom } from "../editing";
 import { popupsHidden, setHiddenFormula } from "../popups";
 import { formulaText, manualMathAt, mathAt, structureAt } from "../mathIndex";
 
 export interface SuggestEnvConfig {
 	getSettings: () => PrismTexSettings;
-	getLocale: () => ResolvedLocale;
+	getMessages: () => Messages;
 	catalog: LatexCatalog;
 	bindDetailShortcut?: (view: EditorView) => (() => void) | undefined;
 }

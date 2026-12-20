@@ -1,7 +1,7 @@
 import { Facet, MapMode, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
 import type { MathContext } from "../../math/mathParser";
 import type { PrismTexSettings } from "../../settings/schema";
-import type { ResolvedLocale } from "../../i18n/locales";
+import type { Messages } from "../../i18n/messages";
 import { insertionEndEffect } from "../editing";
 import { maskQuotes, mathAt, quotePrefix } from "../mathIndex";
 
@@ -9,7 +9,7 @@ export const refreshPreviewEffect = StateEffect.define<null>();
 
 export interface PreviewEnvConfig {
 	getSettings: () => PrismTexSettings;
-	getLocale: () => ResolvedLocale;
+	getMessages: () => Messages;
 }
 
 export const previewConfigFacet = Facet.define<PreviewEnvConfig, PreviewEnvConfig>({

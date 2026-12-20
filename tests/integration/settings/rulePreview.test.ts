@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
 import { rulePreview } from "../../../src/settings/rulePreview.ts";
-import { getMessages } from "../../../src/i18n/messages.ts";
+import { getMessages } from "../../fixtures/locales.ts";
 import { ensureMathJaxReady } from "../../../src/ui/mathRenderer.ts";
 import { renderMath } from "../../support/obsidian.mock.ts";
 import { find } from "../../support/dom.helper.ts";

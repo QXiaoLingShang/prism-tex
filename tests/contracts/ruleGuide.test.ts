@@ -2,11 +2,10 @@ import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { LatexCatalog } from "../../src/catalog/latexCatalog.ts";
 import { DERIVATIVE, EXAMPLE_COMMANDS } from "../../src/settings/schema.ts";
-import { getMessages } from "../../src/i18n/messages.ts";
+import { getMessages, locales } from "../fixtures/locales.ts";
 import { convertZeroBased } from "../../src/math/zeroBasedTemplate.ts";
 import { ruleGuide, ZERO_BASED_DERIVATIVE } from "../../src/settings/ruleGuide.ts";
 import { ruleMessage } from "../../src/settings/ruleMessage.ts";
-import { locales } from "../fixtures/locales.ts";
 import { draft } from "../fixtures/catalog.ts";
 
 describe("Localized examples and diagnostics", () => {

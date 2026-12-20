@@ -2,8 +2,7 @@ import type { EditorView } from "@codemirror/view";
 import { Platform, setIcon } from "obsidian";
 import type { RankedLatexEntry } from "../../catalog/latexCatalog";
 import type { LatexCategory } from "../../catalog/types";
-import { getEntryDescription, getMessages } from "../../i18n/messages";
-import type { ResolvedLocale } from "../../i18n/locales";
+import type { Messages } from "../../i18n/messages";
 import { acceptSuggestEntry } from "./completionActions";
 import {
 	selectIndexEffect, suggestConfigFacet, toggleDetailEffect, vscodeSuggestField, type SuggestState,
@@ -76,7 +75,7 @@ export class SuggestionList {
 	private rowEls: HTMLElement[] = [];
 	private lastItemsRef: RankedLatexEntry[] = [];
 	private lastQuery = "";
-	private lastLocale: ResolvedLocale | null = null;
+	private lastMessages: Messages | null = null;
 	private lastSelectedIndex = -1;
 	private lastDetailOpen: boolean | null = null;
 	private lastPointer = { x: -1, y: -1 };
@@ -98,18 +97,18 @@ export class SuggestionList {
 	}
 
 	/** Returns true when the detail panel also needs to be refreshed. */
-	update(state: Extract<SuggestState, { open: true }>, locale: ResolvedLocale, detailOpen: boolean): boolean {
+	update(state: Extract<SuggestState, { open: true }>, messages: Messages, detailOpen: boolean): boolean {
 		const query = state.trigger.query;
 
 		if (
 			state.items !== this.lastItemsRef ||
 			query !== this.lastQuery ||
-			locale !== this.lastLocale
+			messages !== this.lastMessages
 		) {
 			this.lastItemsRef = state.items;
 			this.lastQuery = query;
-			this.lastLocale = locale;
-			this.rebuildList(state.items, locale);
+			this.lastMessages = messages;
+			this.rebuildList(state.items, messages);
 			this.lastSelectedIndex = -1;
 		}
 
@@ -118,14 +117,14 @@ export class SuggestionList {
 			this.lastSelectedIndex = state.selectedIndex;
 			this.lastDetailOpen = detailOpen;
 			this.panelEl.toggleClass("docs-side", detailOpen);
-			this.updateStatusBar(getMessages(locale), state.selectedIndex, state.items.length, detailOpen);
+			this.updateStatusBar(messages, state.selectedIndex, state.items.length, detailOpen);
 			return true;
 		}
 		return false;
 	}
 
 	private updateStatusBar(
-		msg: ReturnType<typeof getMessages>,
+		msg: Messages,
 		selectedIndex: number,
 		total: number,
 		detailOpen: boolean,
@@ -150,7 +149,7 @@ export class SuggestionList {
 		this.statusRightBtn.toggleClass("is-active", detailOpen);
 	}
 
-	private rebuildList(items: RankedLatexEntry[], locale: ResolvedLocale): void {
+	private rebuildList(items: RankedLatexEntry[], messages: Messages): void {
 		this.listEl.empty();
 		this.rowEls = [];
 
@@ -170,7 +169,7 @@ export class SuggestionList {
 			const right = row.createDiv({ cls: "prismtex-suggest-row-right" });
 			right.createSpan({
 				cls: "prismtex-suggest-details-label",
-				text: getEntryDescription(entry, locale),
+				text: messages.description(entry),
 			});
 
 			const readMoreBtn = right.createEl("button", {

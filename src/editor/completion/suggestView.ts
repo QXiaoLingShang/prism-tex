@@ -75,7 +75,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 		const state = visibleMenu(this.view.state);
 		const cfg = this.view.state.facet(suggestConfigFacet);
 		const settings = cfg.getSettings();
-		const locale = cfg.getLocale();
+		const messages = cfg.getMessages();
 
 		if (!state || state.items.length === 0 || !this.view.dom.isConnected) {
 			if (this.lastOpen) {
@@ -102,7 +102,7 @@ class VscodeSuggestViewPlugin implements PluginValue {
 
 		const detailOpen = state.detailOverride ?? settings.showDetailPanel;
 		this.detailOpen = detailOpen;
-		if (this.list.update(state, locale, detailOpen)) {
+		if (this.list.update(state, messages, detailOpen)) {
 			this.detailPanelEl.toggleClass("is-hidden", !detailOpen);
 			if (detailOpen) renderSuggestionDetail(this.view, this.detailPanelEl);
 		}

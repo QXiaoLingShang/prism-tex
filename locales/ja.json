@@ -14,6 +14,7 @@
 		"noticeAutocompleteOn": "PrismTeX：LaTeX インテリセンスを有効化しました",
 		"noticeAutocompleteOff": "PrismTeX：LaTeX インテリセンスを無効化しました",
 		"noticeCopied": "LaTeX ソースをコピーしました",
+		"localeLoadFailed": "内蔵の翻訳を使用します。次のファイルの形式と読み取り権限を確認してください。",
 		"previewTitle": "ライブプレビュー",
 		"previewTyping": "入力中",
 		"previewSyntaxPending": "構文未完了",

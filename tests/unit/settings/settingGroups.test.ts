@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { getMessages } from "../../../src/i18n/messages.ts";
+import { getMessages } from "../../fixtures/locales.ts";
 import { DEFAULT_SETTINGS } from "../../../src/settings/schema.ts";
 import { buildSettingGroups } from "../../../src/settings/settingGroups.ts";
 

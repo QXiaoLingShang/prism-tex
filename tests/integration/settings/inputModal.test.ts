@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { InputModal } from "../../../src/settings/inputModal.ts";
 import { DEFAULT_SETTINGS } from "../../../src/settings/schema.ts";
-import { getMessages } from "../../../src/i18n/messages.ts";
+import { getMessages } from "../../fixtures/locales.ts";
 import { host } from "../../support/host.helper.ts";
 import { fill, find } from "../../support/dom.helper.ts";
 

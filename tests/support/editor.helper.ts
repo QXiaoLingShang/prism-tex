@@ -1,3 +1,4 @@
+import { getMessages } from "../fixtures/locales.ts";
 import assert from "node:assert/strict";
 import { EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import { LatexCatalog } from "../../src/catalog/latexCatalog.ts";
@@ -47,7 +48,7 @@ export function editing(doc = "$ $", head = 1, catalog = new LatexCatalog()) {
 	const settings = { ...DEFAULT_SETTINGS };
 	const cfg = {
 		getSettings: () => settings,
-		getLocale: () => "en" as const,
+		getMessages: () => getMessages("en"),
 		catalog,
 	};
 	const view = testView(doc, head, [

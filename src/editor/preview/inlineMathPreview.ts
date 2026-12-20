@@ -7,13 +7,12 @@ import { Notice, renderMath, setIcon } from "obsidian";
 import { detailCoversFormula } from "../completion/suggestState";
 import { popupsHidden } from "../popups";
 import { mathIndex } from "../mathIndex";
-import { getMessages } from "../../i18n/messages";
 import {
 	ensureMathJaxReady,
 	hasMathRenderError,
 	scheduleFinishRenderMath,
 } from "../../ui/mathRenderer";
-import type { ResolvedLocale } from "../../i18n/locales";
+import type { Messages } from "../../i18n/messages";
 import {
 	getEditorViewportRect,
 	getNativeBlockPreview,
@@ -36,7 +35,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 	private loadFailed = false;
 	private currentDisplay = false;
 	private currentClosed = true;
-	private currentLocale: ResolvedLocale | null = null;
+	private currentMessages: Messages | null = null;
 	private isVisible = false;
 	private rafId: number | null = null;
 	private destroyed = false;
@@ -69,7 +68,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 			evt.preventDefault();
 			evt.stopPropagation();
 			if (this.currentLatex) {
-				const msg = getMessages(this.view.state.facet(previewConfigFacet).getLocale());
+				const msg = this.view.state.facet(previewConfigFacet).getMessages();
 				void navigator.clipboard.writeText(this.currentLatex).then(() => {
 					new Notice(msg.noticeCopied);
 				});
@@ -115,7 +114,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 	private sync(): void {
 		const mathCtx = this.view.state.field(inlinePreviewStateField, false);
 		const cfg = this.view.state.facet(previewConfigFacet);
-		const locale = cfg.getLocale();
+		const messages = cfg.getMessages();
 
 		if (!mathCtx || popupsHidden(this.view.state) || !this.view.hasFocus || !this.view.dom.isConnected) {
 			this.hide();
@@ -137,13 +136,13 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 			latex !== this.currentLatex ||
 			isDisplay !== this.currentDisplay ||
 			mathCtx.closed !== this.currentClosed ||
-			locale !== this.currentLocale
+			messages !== this.currentMessages
 		) {
 			this.currentLatex = latex;
 			this.currentDisplay = isDisplay;
 			this.currentClosed = mathCtx.closed;
-			this.currentLocale = locale;
-			void this.renderContent(latex, isDisplay, mathCtx.closed, locale);
+			this.currentMessages = messages;
+			void this.renderContent(latex, isDisplay, mathCtx.closed, messages);
 		}
 
 		this.isVisible = true;
@@ -164,9 +163,9 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 		latex: string,
 		isDisplay: boolean,
 		closed: boolean,
-		locale: ResolvedLocale,
+		messages: Messages,
 	): Promise<void> {
-		const msg = getMessages(locale);
+		const msg = messages;
 		this.titleEl.setText(msg.previewTitle);
 		this.copyBtn.setAttribute("aria-label", msg.previewCopyTitle);
 		this.copyBtn.setAttribute("title", msg.previewCopyTitle);
@@ -177,7 +176,7 @@ class InlinePreviewOverlayPlugin implements PluginValue {
 			latex !== this.currentLatex ||
 			isDisplay !== this.currentDisplay ||
 			closed !== this.currentClosed ||
-			locale !== this.currentLocale
+			messages !== this.currentMessages
 		) {
 			return;
 		}

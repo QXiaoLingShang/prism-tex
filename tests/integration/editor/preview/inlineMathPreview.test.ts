@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test, vi } from "vitest";
-import { getMessages } from "../../../../src/i18n/messages.ts";
+import { getMessages } from "../../../fixtures/locales.ts";
 import { previewPlacement } from "../../../../src/ui/floatingRegistry.ts";
 import { find } from "../../../support/dom.helper.ts";
 import { mountEditor } from "../../../support/view.helper.ts";

@@ -1,6 +1,5 @@
 import { StateEffect, type EditorState } from "@codemirror/state";
 import { Decoration, EditorView, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { getMessages } from "../i18n/messages";
 import { composing, refreshSuggestEffect, setComposing, suggestConfigFacet, visibleMenu } from "./completion/suggestState";
 import { endEditingEffect } from "./editing";
 import { mathAt, structureAt } from "./mathIndex";
@@ -35,7 +34,7 @@ export function structureDiagnostic(state: EditorState) {
 	}
 	if (editing(issue.close) || ("open" in issue && editing(issue.open))) return null;
 
-	const msg = getMessages(state.facet(suggestConfigFacet).getLocale());
+	const msg = state.facet(suggestConfigFacet).getMessages();
 	const from = offset + issue.close.from;
 	const to = offset + issue.close.to;
 	switch (issue.kind) {

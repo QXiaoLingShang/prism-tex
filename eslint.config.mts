@@ -15,6 +15,7 @@ export default tseslint.config(
 						"eslint.config.mjs",
 						"eslint.config.mts",
 						"scripts/release-notes.mjs",
+						"scripts/locale-types.mjs",
 					],
 				},
 				tsconfigRootDir: import.meta.dirname,
@@ -23,7 +24,7 @@ export default tseslint.config(
 	},
 	...obsidianmd.configs.recommended,
 	{
-		files: ["scripts/release-notes.mjs"],
+		files: ["scripts/release-notes.mjs", "scripts/locale-types.mjs"],
 		languageOptions: { globals: globals.node },
 		rules: { "obsidianmd/no-nodejs-modules": "off" },
 	},

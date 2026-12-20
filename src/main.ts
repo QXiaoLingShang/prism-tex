@@ -6,21 +6,26 @@ import { bindDetailShortcut, getEditorView } from "./editor/obsidianBindings";
 import { gridCommand, resumeGridNavigation } from "./editor/navigation/gridNavigation";
 import { togglePopups } from "./editor/popups";
 import { triggerSuggestOnView } from "./editor/completion/completionActions";
-import { getAllEntryDescriptions, getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n/messages";
+import { translations } from "./i18n/messages";
+import { loadExternalLocaleOverrides } from "./i18n/overrides";
+import { resolveLocale, type ResolvedLocale } from "./i18n/locales";
 import { clearPreviewCache, ensureMathJaxReady } from "./ui/mathRenderer";
 import {
 	DEFAULT_SETTINGS,
 	readSettings,
 	type PrismTexSettings,
 } from "./settings/schema";
-import type { ResolvedLocale } from "./i18n/locales";
 import { initialCatalog, SettingsWriter } from "./settings/settingsWriter";
 import { PrismTexSettingTab } from "./settings/settingsTab";
 
 export default class PrismTexPlugin extends Plugin {
 	settings: PrismTexSettings = { ...DEFAULT_SETTINGS };
-	private catalog!: LatexCatalog;
+	private language = translations();
 	private writer?: SettingsWriter;
+
+	getMessages() {
+		return this.language.getMessages(this.getResolvedLocale());
+	}
 
 	getResolvedLocale(): ResolvedLocale {
 		const obsidianLang = requireApiVersion("1.8.7")
@@ -42,21 +47,23 @@ export default class PrismTexPlugin extends Plugin {
 			readable = false;
 		}
 		if (this.manifest.dir) {
-			await loadExternalLocaleOverrides(this.manifest.dir, this.app.vault.adapter);
+			const { messages, failed } = await loadExternalLocaleOverrides(this.manifest.dir, this.app.vault.adapter);
+			this.language = messages;
+			if (failed.length) new Notice([this.getMessages().localeLoadFailed, ...failed].join("\n"));
 		}
 
-		const catalog = initialCatalog(this.settings, getAllEntryDescriptions);
-		this.catalog = catalog ?? new LatexCatalog("", undefined, getAllEntryDescriptions);
-		if (readable) this.writer = new SettingsWriter(this.settings, this.catalog, snapshot => this.saveData({ ...saved, ...snapshot }));
-		const msg = getMessages(this.getResolvedLocale());
+		const catalog = initialCatalog(this.settings, this.language.searchDescriptions);
+		const activeCatalog = catalog ?? new LatexCatalog("", undefined, this.language.searchDescriptions);
+		if (readable) this.writer = new SettingsWriter(this.settings, activeCatalog, snapshot => this.saveData({ ...saved, ...snapshot }));
+		const msg = this.getMessages();
 
 		if (!readable) new Notice(msg.settings.loadFailed);
 		else if (!catalog) new Notice(msg.settings.invalidSaved);
 
 		this.registerEditorExtension(createEditorExtensions({
 			getSettings: () => this.settings,
-			getLocale: () => this.getResolvedLocale(),
-			catalog: this.catalog,
+			getMessages: () => this.getMessages(),
+			catalog: activeCatalog,
 			bindDetailShortcut: view => bindDetailShortcut(this.app.workspace, view),
 		}));
 
@@ -65,7 +72,7 @@ export default class PrismTexPlugin extends Plugin {
 			name: msg.commandTogglePreview,
 			callback: async () => {
 				if (!await this.updateSetting("enableInlinePreview", !this.settings.enableInlinePreview)) return;
-				const cur = getMessages(this.getResolvedLocale());
+				const cur = this.getMessages();
 				new Notice(
 					this.settings.enableInlinePreview
 						? cur.noticePreviewOn
@@ -79,7 +86,7 @@ export default class PrismTexPlugin extends Plugin {
 			name: msg.commandToggleAutocomplete,
 			callback: async () => {
 				if (!await this.updateSetting("enableAutocomplete", !this.settings.enableAutocomplete)) return;
-				const cur = getMessages(this.getResolvedLocale());
+				const cur = this.getMessages();
 				new Notice(
 					this.settings.enableAutocomplete
 						? cur.noticeAutocompleteOn
@@ -108,7 +115,7 @@ export default class PrismTexPlugin extends Plugin {
 		this.registerEvent(this.app.workspace.on("editor-menu", (menu, _editor, view) => {
 			const cm = view instanceof MarkdownView && getEditorView(view);
 			if (!cm || !resumeGridNavigation(cm, true)) return;
-			menu.addItem(item => item.setTitle(getMessages(this.getResolvedLocale()).commandResumeGrid)
+			menu.addItem(item => item.setTitle(this.getMessages().commandResumeGrid)
 				.setIcon("table").onClick(() => { resumeGridNavigation(cm); }));
 		}));
 
@@ -126,7 +133,7 @@ export default class PrismTexPlugin extends Plugin {
 	async updateSetting<K extends Exclude<keyof PrismTexSettings, keyof CatalogInput>>(
 		key: K, value: PrismTexSettings[K],
 	): Promise<boolean> {
-		const messages = getMessages(this.getResolvedLocale()).settings;
+		const messages = this.getMessages().settings;
 		if (!this.writer) {
 			new Notice(messages.loadFailed);
 			return false;

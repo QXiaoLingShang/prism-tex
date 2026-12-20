@@ -1,3 +1,4 @@
+import { getMessages } from "../fixtures/locales.ts";
 import { history } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -30,7 +31,7 @@ export function mountEditor() {
 		extensions: [
 			history(),
 			createEditorExtensions({
-				getSettings: () => settings, getLocale: () => "en",
+				getSettings: () => settings, getMessages: () => getMessages("en"),
 				catalog: new LatexCatalog(), bindDetailShortcut: bind,
 			}),
 		],

@@ -7,9 +7,8 @@ import {
 	type SettingDefinitionControl,
 	type SettingDefinitionItem,
 } from "obsidian";
-import { getMessages } from "../i18n/messages";
+import type { Messages } from "../i18n/messages";
 import type { CatalogInput } from "../catalog/types";
-import type { ResolvedLocale } from "../i18n/locales";
 import { InputModal } from "./inputModal";
 import { buildSettingGroups } from "./settingGroups";
 import { isSettingKey, isControlKey, isControlValue, type ControlKey, type PrismTexSettings } from "./schema";
@@ -18,7 +17,7 @@ type SettingKey = keyof PrismTexSettings;
 
 interface SettingsHost extends Plugin {
 	settings: PrismTexSettings;
-	getResolvedLocale(): ResolvedLocale;
+	getMessages(): Messages;
 	updateSetting<K extends ControlKey>(key: K, value: PrismTexSettings[K]): Promise<boolean>;
 	updateInput(input: CatalogInput): Promise<void>;
 }
@@ -68,7 +67,7 @@ export class PrismTexSettingTab extends PluginSettingTab {
 	}
 
 	private buildSettingGroups(): ReturnType<typeof buildSettingGroups> {
-		const messages = getMessages(this.plugin.getResolvedLocale()).settings;
+		const messages = this.plugin.getMessages().settings;
 		const settings = this.plugin.settings;
 		return buildSettingGroups(messages, settings, setting => {
 			setting.setDesc(messages.rulesDesc).addButton(button => button

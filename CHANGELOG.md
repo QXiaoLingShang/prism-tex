@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Reload language overrides per plugin and report unreadable files together. Deleted or invalid files fall back to bundled text and search descriptions.
 - Validate saved settings individually, bound suggestion counts and preserve unknown fields on save. Unreadable rule data remains read-only.
 
 ## [0.6.0] - 2026-12-19

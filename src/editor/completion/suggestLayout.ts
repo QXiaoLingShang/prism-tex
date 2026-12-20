@@ -1,7 +1,6 @@
 import type { EditorView } from "@codemirror/view";
 import type { RankedLatexEntry } from "../../catalog/latexCatalog";
-import { getEntryDescription } from "../../i18n/messages";
-import type { ResolvedLocale } from "../../i18n/locales";
+import type { Messages } from "../../i18n/messages";
 import {
 	getNativeBlockPreview,
 	getEditorViewportRect,
@@ -66,7 +65,7 @@ export class SuggestionLayout {
 		this.rootEl.style.setProperty("--prismtex-row-height", `${lineHeight}px`);
 	}
 
-	private measureContentWidth(items: RankedLatexEntry[], locale: ResolvedLocale): number {
+	private measureContentWidth(items: RankedLatexEntry[], messages: Messages): number {
 		if (!this.measureCtx) {
 			const canvas = createEl("canvas");
 			this.measureCtx = canvas.getContext("2d");
@@ -77,7 +76,7 @@ export class SuggestionLayout {
 		if (ctx) {
 			ctx.font = this.measuredFontString || "14px monospace";
 			for (const { entry } of items) {
-				const desc = getEntryDescription(entry, locale);
+				const desc = messages.description(entry);
 				const w = ctx.measureText(`${entry.label}   ${desc}`).width;
 				if (w > maxTextWidth) {
 					maxTextWidth = w;
@@ -120,7 +119,7 @@ export class SuggestionLayout {
 		this.rootEl.removeClass("is-hidden");
 		const viewport = getEditorViewportRect(this.view, 10);
 		const cfg = this.view.state.facet(suggestConfigFacet);
-		const locale = cfg.getLocale();
+		const messages = cfg.getMessages();
 
 		const anchor: Rect = {
 			left: cursorCoords.left,
@@ -145,7 +144,7 @@ export class SuggestionLayout {
 		const listChrome = 34; // Status bar, borders and spacing
 		const listOptions = {
 			anchor,
-			desiredWidth: this.measureContentWidth(state.items, locale),
+			desiredWidth: this.measureContentWidth(state.items, messages),
 			desiredHeight: listChrome + visibleRows * this.rowHeightPx,
 			// Keep the threshold independent of the number of matches.
 			minHeight: listChrome + 4 * this.rowHeightPx,

@@ -14,6 +14,7 @@
 		"noticeAutocompleteOn": "PrismTeX: LaTeX IntelliSense enabled",
 		"noticeAutocompleteOff": "PrismTeX: LaTeX IntelliSense disabled",
 		"noticeCopied": "Copied LaTeX source to clipboard",
+		"localeLoadFailed": "Using built-in translations. Check the format and read access of these files.",
 		"previewTitle": "Live preview",
 		"previewTyping": "Typing",
 		"previewSyntaxPending": "Incomplete",

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { PrismTexSettingTab } from "../../../src/settings/settingsTab.ts";
 import { loadPlugin } from "../../support/host.helper.ts";
-import { getMessages } from "../../../src/i18n/messages.ts";
+import { getMessages } from "../../fixtures/locales.ts";
 import { requireApiVersion, Setting } from "../../support/obsidian.mock.ts";
 import { find } from "../../support/dom.helper.ts";
 

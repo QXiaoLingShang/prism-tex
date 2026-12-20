@@ -1,6 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { LATEX_CATEGORIES } from "../../src/catalog/types.ts";
 import { BUILTIN_LATEX_ENTRIES } from "../../src/catalog/latexCatalog.ts";
 import { locales } from "../fixtures/locales.ts";
 
@@ -24,6 +25,7 @@ describe("Translation keys", () => {
 		const enJson = JSON.parse(readFileSync("locales/en.json", "utf8")) as Record<string, unknown>;
 		const enUiKeys = flattenKeys(enJson.ui as Record<string, unknown>);
 		const enCatKeys = flattenKeys(enJson.categories as Record<string, unknown>);
+		assert.deepEqual(enCatKeys, [...LATEX_CATEGORIES].sort());
 		const enEntryKeys = flattenKeys(enJson.entries as Record<string, unknown>);
 
 		for (const builtin of BUILTIN_LATEX_ENTRIES) {

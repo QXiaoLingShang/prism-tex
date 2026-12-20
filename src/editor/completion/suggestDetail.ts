@@ -1,6 +1,5 @@
 import type { EditorView } from "@codemirror/view";
 import { setIcon } from "obsidian";
-import { getEntryDescription, getMessages, translateCategory } from "../../i18n/messages";
 import { gridExample } from "../../catalog/gridEntries";
 import { isMathJaxReady, renderCachedPreview } from "../../ui/mathRenderer";
 import { planAt, suggestConfigFacet, toggleDetailEffect, vscodeSuggestField } from "./suggestState";
@@ -8,8 +7,8 @@ import { planAt, suggestConfigFacet, toggleDetailEffect, vscodeSuggestField } fr
 export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): void {
 	const state = view.state.field(vscodeSuggestField, false);
 	const cfg = view.state.facet(suggestConfigFacet);
-	const locale = cfg.getLocale();
-	const msg = getMessages(locale);
+	const messages = cfg.getMessages();
+	const msg = messages;
 
 	panel.empty();
 	panel.scrollTop = 0;
@@ -74,11 +73,11 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 	const infoRow = docsEl.createDiv({ cls: "prismtex-detail-info-row" });
 	infoRow.createSpan({
 		cls: "prismtex-detail-desc",
-		text: getEntryDescription(entry, locale),
+		text: messages.description(entry),
 	});
 	infoRow.createSpan({
 		cls: "prismtex-detail-category",
-		text: translateCategory(entry.category, locale),
+		text: messages.categories[entry.category],
 	});
 
 	if (entry.aliases && entry.aliases.length > 0) {

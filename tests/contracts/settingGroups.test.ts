@@ -1,9 +1,8 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { getMessages } from "../../src/i18n/messages.ts";
+import { getMessages, locales } from "../fixtures/locales.ts";
 import { DEFAULT_SETTINGS } from "../../src/settings/schema.ts";
 import { buildSettingGroups } from "../../src/settings/settingGroups.ts";
-import { locales } from "../fixtures/locales.ts";
 
 describe("Settings coverage", () => {
 	test("settings include each control once and delegate hotkeys to Obsidian", () => {

@@ -16,9 +16,12 @@ export function host(cm?: unknown) {
 	return { active, workspace, app, bindings: app.workspace };
 }
 
-export async function loadPlugin(data: unknown = null) {
+export async function loadPlugin(data: unknown = null, files?: ReadonlyMap<string, string>) {
 	const { app, workspace } = host();
-	const plugin = new PrismTexPlugin(app, { id: "prism-tex" } as PluginManifest);
+	if (files) Object.assign(app, { vault: { adapter: {
+		exists: async (path: string) => files.has(path), read: async (path: string) => files.get(path),
+	} } });
+	const plugin = new PrismTexPlugin(app, { id: "prism-tex", dir: files ? "test" : undefined } as PluginManifest);
 	const save = vi.spyOn(plugin, "saveData").mockResolvedValue(undefined);
 	vi.spyOn(plugin, "loadData").mockResolvedValue(data);
 	const commands = vi.spyOn(plugin, "addCommand");

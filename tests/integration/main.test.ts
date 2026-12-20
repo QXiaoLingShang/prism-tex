@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
-import { getMessages } from "../../src/i18n/messages.ts";
+import { getMessages } from "../fixtures/locales.ts";
 import { renderCachedPreview } from "../../src/ui/mathRenderer.ts";
 import { loadPlugin } from "../support/host.helper.ts";
 import { Notice, renderMath } from "../support/obsidian.mock.ts";
@@ -64,5 +64,17 @@ describe("PrismTeX lifecycle", () => {
 		expect(save).not.toHaveBeenCalled();
 		await plugin.updateSetting("language", "ja");
 		expect(save).toHaveBeenCalledWith({ ...plugin.settings, future: { value: 1 } });
+	});
+
+	test("reports broken locale files together and keeps valid overrides local to the plugin", async () => {
+		const { plugin } = await loadPlugin(null, new Map([
+			["test/locales/en.json", JSON.stringify({ ui: { previewTitle: "Custom" } })],
+			["test/locales/ja.json", "{"], ["test/locales/zh-TW.json", "null"],
+		]));
+		expect(plugin.getMessages().previewTitle).toBe("Custom");
+		expect((await loadPlugin()).plugin.getMessages().previewTitle).toBe("Live preview");
+		expect(Notice).toHaveBeenCalledOnce();
+		expect(Notice).toHaveBeenCalledWith(expect.stringContaining("test/locales/ja.json"));
+		expect(Notice).toHaveBeenCalledWith(expect.stringContaining("test/locales/zh-TW.json"));
 	});
 });
