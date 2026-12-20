@@ -6,6 +6,7 @@
 
 ### Changed
 
+- Group editor features by behavior. Plugin registration, shared editor state and Tab dispatch now have separate owners.
 - Separate TeX and matrix parsing from catalog entries, templates and ranking.
 - Verification now enforces source coverage and test organization, with contributor guidance for editor and host tests.
 - Expanded regression tests for custom commands, both settings interfaces, rule previews, suggestion layout, CodeMirror undo and plugin cleanup.

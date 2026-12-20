@@ -1,10 +1,10 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { inlinePreviewStateField } from "../../../src/editor/preview/previewState.ts";
-import { refreshEditorSettings } from "../../../src/editor/extensions.ts";
+import { inlinePreviewStateField } from "../../../src/features/preview/previewState.ts";
+import { refreshEditorSettings } from "../../../src/plugin/editorExtensions.ts";
 import { togglePopups, popupsHidden } from "../../../src/editor/popups.ts";
-import { acceptSuggestEntry, triggerSuggestOnView, toggleSuggestDetail } from "../../../src/editor/completion/completionActions.ts";
-import { dismissSuggestEffect, manualTriggerSuggestEffect, vscodeSuggestField, detailCoversFormula, visibleMenu } from "../../../src/editor/completion/suggestState.ts";
+import { acceptSuggestEntry, triggerSuggestOnView, toggleSuggestDetail } from "../../../src/features/completion/completionActions.ts";
+import { dismissSuggestEffect, manualTriggerSuggestEffect, completionField, detailCoversFormula, visibleMenu } from "../../../src/features/completion/completionState.ts";
 import { editing, pressKey } from "../../support/editor.helper.ts";
 
 describe("Popup visibility and details", () => {
@@ -32,7 +32,7 @@ describe("Popup visibility and details", () => {
 		Object.assign(e.view, { composing: false });
 		for (const expected of [false, true]) {
 			assert.ok(toggle());
-			assert.equal(e.view.state.field(vscodeSuggestField).detailOverride, expected);
+			assert.equal(e.view.state.field(completionField).detailOverride, expected);
 			assert.equal(e.view.state.doc, doc);
 			assert.ok(e.view.state.selection.eq(selection));
 			e.check(true, true);

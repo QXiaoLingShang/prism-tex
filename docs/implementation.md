@@ -4,7 +4,7 @@
 
 ## 插件与设置
 
-[插件入口](../src/main.ts) 加载设置、翻译和词库，再调用 [createEditorExtensions](../src/editor/extensions.ts)。插件和编辑器状态测试共用相同的扩展顺序，确保快捷键优先级一致。
+[插件入口](../src/main.ts) 加载设置、翻译和词库，再调用 [createEditorExtensions](../src/plugin/editorExtensions.ts)。插件和编辑器状态测试共用相同的扩展顺序，确保快捷键优先级一致。
 
 | 作用范围 | 维护的状态 | 更新与清理 |
 | --- | --- | --- |
@@ -33,7 +33,7 @@
 
 ### 公式结构
 
-`structureAt` 按文档和公式范围缓存[扫描结果](../src/math/mathStructure.ts)。配对高亮、环境名补全和[错误提示](../src/editor/structureDiagnostics.ts)共用一次扫描。诊断单独记录花括号深度和环境嵌套，允许 `(a,b]` 等非对称区间。
+`structureAt` 按文档和公式范围缓存[扫描结果](../src/math/mathStructure.ts)。配对高亮、环境名补全和[错误提示](../src/features/diagnostics/structureDiagnostics.ts)共用一次扫描。诊断单独记录花括号深度和环境嵌套，允许 `(a,b]` 等非对称区间。
 
 光标远离定界符时，高亮逻辑跳过结构扫描。暂停输入 600 毫秒后，诊断检查外层已闭合的当前公式，标出首处明确冲突。扫描器不展开宏，遇到宏定义后会跳过后续诊断。
 
@@ -52,9 +52,9 @@
 ## 补全与插入
 
 1. [编辑事件](../src/editor/editing.ts) 区分键入、选区移动、粘贴和撤销。[触发规则](../src/math/completionRules.ts) 识别命令、环境和短码，排除注释及环境名称或尺寸中间的误触发。
-2. [词库](../src/catalog/latexCatalog.ts) 匹配并排序候选。[补全会话](../src/editor/completion/suggestState.ts) 保存触发范围、候选列表和选中项。刷新设置时保留手动触发来源。
-3. [确认操作](../src/editor/completion/completionActions.ts) 为菜单和短码选择插入模板。命令签名复用已有参数，含固定内容的个人模板按原文展开。无效果的短码把 Tab 交还给导航或宿主。
-4. [模板解析](../src/math/snippetParser.ts) 生成文本和占位符。[片段插入](../src/editor/navigation/tabStops.ts) 用一次 `input.complete` 事务提交文本、选区和占位符，撤销一次即可恢复原输入。
+2. [词库](../src/catalog/latexCatalog.ts) 匹配并排序候选。[补全会话](../src/features/completion/completionState.ts) 保存触发范围、候选列表和选中项。刷新设置时保留手动触发来源。
+3. [确认操作](../src/features/completion/completionActions.ts) 为菜单和短码选择插入模板。命令签名复用已有参数，含固定内容的个人模板按原文展开。无效果的短码把 Tab 交还给导航或宿主。
+4. [模板解析](../src/math/snippetParser.ts) 生成文本和占位符。[片段插入](../src/features/navigation/tabStops.ts) 用一次 `input.complete` 事务提交文本、选区和占位符，撤销一次即可恢复原输入。
 
 ### 词库与短码
 
@@ -66,7 +66,7 @@
 
 [自定义命令](../src/catalog/custom/commands.ts)按完整标签覆盖内置项。写 `\frac{}{}` 会继承分式短码，写 `\frac` 则新增变体，`ff` 和 `fr` 仍指向内置项。`customShortcuts` 直接绑定定义 ID，`-` 停用直接展开。
 
-[规则编辑器](../src/settings/inputModal.ts)和启动时读取的配置共用同一套解析规则。预览按完整命令或短码查找草稿中的目标，避免模糊匹配到无关的候选。编辑器只显示第一处错误的行号和原因，修正后才能保存。已保存的规则无效时，插件保留原文供编辑，暂用内置词库。
+[规则编辑器](../src/settings/rules/inputModal.ts)和启动时读取的配置共用同一套解析规则。预览按完整命令或短码查找草稿中的目标，避免模糊匹配到无关的候选。编辑器只显示第一处错误的行号和原因，修正后才能保存。已保存的规则无效时，插件保留原文供编辑，暂用内置词库。
 
 ### 模板与插入计划
 
@@ -74,15 +74,15 @@
 
 [模板解析](../src/math/snippetParser.ts)同时生成插入正文、占位符范围、显示文本和默认预览。默认值内支持成对的 TeX 花括号，`\$10` 保留为字面量。单个模板最多包含 1,024 个字段和一个终点。变量、嵌套占位符、选择列表、重复终点和重合空字段会产生诊断，该条规则不生效。同编号字段独立编辑。
 
-[模板编辑器](../src/settings/templateBuilder.ts)只有在显式选择从零编号时才[转换字段](../src/math/zeroBasedTemplate.ts)。转换保留转义美元符号和默认值，将编号加一，末尾无默认值且编号最大的字段改为 `$0`。转换后交由原生解析器校验，预览和草稿使用同一份结果。加载旧配置不会触发转换。
+[模板编辑器](../src/settings/rules/templateBuilder.ts)只有在显式选择从零编号时才[转换字段](../src/math/zeroBasedTemplate.ts)。转换保留转义美元符号和默认值，将编号加一，末尾无默认值且编号最大的字段改为 `$0`。转换后交由原生解析器校验，预览和草稿使用同一份结果。加载旧配置不会触发转换。
 
 [插入计划](../src/catalog/completionPlan.ts)按词条复用解析结果。详情标题、行内提示和确认操作使用同一上下文。专门编写的数学示例独立保留。省略 `$0` 时，顶层片段可跳过末尾定界符，子片段直接返回父级。配置重载后不能确认旧候选。
 
 ## 导航与矩阵
 
-[按键分派](../src/editor/navigation/navigationKeys.ts)统一处理菜单确认、直接展开和跳转。[连续输入范围](../src/editor/editing.ts)从键入事务中计算。自动裸词候选和直接展开要求整个词都在范围内。移动光标、粘贴、撤销、失焦或插入片段会中断记录。手动补全和实时预览独立运行。
+[按键分派](../src/features/keyDispatch.ts)统一处理菜单确认、直接展开和跳转。[连续输入范围](../src/editor/editing.ts)从键入事务中计算。自动裸词候选和直接展开要求整个词都在范围内。移动光标、粘贴、撤销、失焦或插入片段会中断记录。手动补全和实时预览独立运行。
 
-[占位符会话](../src/editor/navigation/tabStopState.ts)按层记录跳转方式。模板按字段编号跳转。插入矩阵、增行、增列或执行「恢复矩阵导航」后才按格跳转。手动进入矩阵时，未匹配短码的 Tab 交给宿主。子片段结束后恢复父级。[矩阵操作](../src/editor/navigation/gridNavigation.ts)增行或增列后重新解析单元格，外层模板将矩阵视为一个已填字段。隐藏标记保留导航，关闭导航清除会话。
+[占位符会话](../src/features/navigation/tabStopState.ts)按层记录跳转方式。模板按字段编号跳转。插入矩阵、增行、增列或执行「恢复矩阵导航」后才按格跳转。手动进入矩阵时，未匹配短码的 Tab 交给宿主。子片段结束后恢复父级。[矩阵操作](../src/features/navigation/gridNavigation.ts)增行或增列后重新解析单元格，外层模板将矩阵视为一个已填字段。隐藏标记保留导航，关闭导航清除会话。
 
 | 默认按键 | 处理顺序 |
 | --- | --- |
@@ -92,7 +92,7 @@
 | `Ctrl+I`（macOS 为 `Cmd+I`） | 列表打开时切换详情，其他情况交给编辑器处理斜体 |
 | `Esc` | 先关闭列表。没有列表时清除占位符会话，宿主仍可继续处理 |
 
-[插件入口](../src/main.ts)注册八条 Obsidian 命令，不指定默认快捷键。快捷键由 Obsidian 保存。手动补全、浮窗开关及四条矩阵命令通过 `editorCheckCallback` 检查上下文。检查阶段不提交编辑事务。列表打开时，[详情键](../src/editor/obsidianBindings.ts)临时绑定到活动视图，关闭列表即释放，保留正文斜体。
+[命令注册](../src/plugin/commands.ts)提供八条 Obsidian 命令，不指定默认快捷键。快捷键由 Obsidian 保存。手动补全、浮窗开关及四条矩阵命令通过 `editorCheckCallback` 检查上下文。检查阶段不提交编辑事务。列表打开时，[详情键](../src/plugin/obsidianBindings.ts)临时绑定到活动视图，关闭列表即释放，保留正文斜体。
 
 [矩阵解析](../src/math/gridEditing.ts) 在光标所在的最内层环境中识别单元格。跳转、占位标记和加列共用可写末端。例如 `3 & 4 % note` 的第二格止于 `4` 之后。插行保留分隔符、行距和注释。结构修改先在局部文本中验证，行宽或列定义检查失败时取消提交。
 
@@ -100,9 +100,9 @@
 
 [浮窗开关](../src/editor/popups.ts)按编辑器跟踪公式起点。隐藏时保留候选选中项，释放菜单按键。离开公式后自动恢复。短码下划线与 Tab 共用 `quickInputAt`。详情面板保留模板换行，超过四行时滚动查看。
 
-[菜单视图](../src/editor/completion/suggestView.ts) 协调[行内提示](../src/editor/completion/ghostText.ts)、[候选列表](../src/editor/completion/suggestList.ts)、[详情面板](../src/editor/completion/suggestDetail.ts)和[菜单布局](../src/editor/completion/suggestLayout.ts)。
+[菜单视图](../src/features/completion/suggestion/suggestView.ts) 协调[行内提示](../src/features/completion/ghostText.ts)、[候选列表](../src/features/completion/suggestion/suggestList.ts)、[详情面板](../src/features/completion/suggestion/suggestDetail.ts)和[菜单布局](../src/features/completion/suggestion/suggestLayout.ts)。
 
-[预览状态](../src/editor/preview/previewState.ts) 根据公式和选区计算内容，[预览视图](../src/editor/preview/inlineMathPreview.ts) 负责渲染。详情面板已覆盖整条公式时，`detailCoversFormula` 抑制重复卡片。关闭列表后可恢复实时预览。
+[预览状态](../src/features/preview/previewState.ts) 根据公式和选区计算内容，[预览视图](../src/features/preview/inlineMathPreview.ts) 负责渲染。详情面板已覆盖整条公式时，`detailCoversFormula` 抑制重复卡片。关闭列表后可恢复实时预览。
 
 两个浮窗共用[布局计算](../src/ui/floatingLayout.ts)，按视图记录[浮窗位置](../src/ui/floatingRegistry.ts)。[MathJax 渲染器](../src/ui/mathRenderer.ts) 共享加载任务，按内容和显示模式缓存最多 300 条候选预览。加载失败时预览回退为源码，下一次请求可重试。异步回写前需检查视图和公式是否仍然有效。
 
@@ -119,8 +119,8 @@
 | 修改范围 | 自动化测试 | 隔离库检查 |
 | --- | --- | --- |
 | 公式识别 | [全文解析](../tests/unit/math/mathParser.test.ts)、[增量对照](../tests/integration/editor/mathIndex.test.ts) | 跨行粘贴、未闭合公式、修改文首围栏 |
-| 补全与片段 | [编辑事务](../tests/integration/editor/completion/acceptance.test.ts)、[短码](../tests/integration/math/quickInput.test.ts)、[占位符](../tests/integration/editor/navigation/tabStops.test.ts) | 确认、撤销、嵌套跳转、输入法组词 |
-| 矩阵 | [结构编辑](../tests/integration/editor/navigation/gridEditing.test.ts)、[命令检查](../tests/integration/editor/navigation/gridCommands.test.ts) | 行尾注释、嵌套环境、按键冲突 |
+| 补全与片段 | [编辑事务](../tests/integration/features/completion/acceptance.test.ts)、[短码](../tests/integration/math/quickInput.test.ts)、[占位符](../tests/integration/features/navigation/tabStops.test.ts) | 确认、撤销、嵌套跳转、输入法组词 |
+| 矩阵 | [结构编辑](../tests/integration/features/navigation/gridEditing.test.ts)、[命令检查](../tests/integration/features/navigation/gridCommands.test.ts) | 行尾注释、嵌套环境、按键冲突 |
 | 预览与设置 | [渲染恢复](../tests/unit/ui/mathRenderer.test.ts)、[浮窗位置](../tests/unit/ui/floatingRegistry.test.ts)、[设置分组](../tests/contracts/settingGroups.test.ts)、[语言包](../tests/contracts/i18n.test.ts) | 双窗口、渲染失败、重载插件和语言切换 |
 
 在窄分屏中打开长公式的补全详情。横向滚动预览至公式末尾再滚回，确认源码和标题保持原位。切换到短公式后应完整居中显示。

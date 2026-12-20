@@ -1,11 +1,9 @@
 import type { CatalogInput } from "./catalog/types";
 import { MarkdownView, Notice, Plugin, getLanguage, moment, requireApiVersion } from "obsidian";
 import { LatexCatalog } from "./catalog/latexCatalog";
-import { createEditorExtensions, refreshEditorSettings } from "./editor/extensions";
-import { bindDetailShortcut, getEditorView } from "./editor/obsidianBindings";
-import { gridCommand, resumeGridNavigation } from "./editor/navigation/gridNavigation";
-import { togglePopups } from "./editor/popups";
-import { triggerSuggestOnView } from "./editor/completion/completionActions";
+import { createEditorExtensions, refreshEditorSettings } from "./plugin/editorExtensions";
+import { bindDetailShortcut, getEditorView } from "./plugin/obsidianBindings";
+import { registerCommands } from "./plugin/commands";
 import { translations } from "./i18n/messages";
 import { loadExternalLocaleOverrides } from "./i18n/overrides";
 import { resolveLocale, type ResolvedLocale } from "./i18n/locales";
@@ -13,6 +11,7 @@ import { clearPreviewCache, ensureMathJaxReady } from "./ui/mathRenderer";
 import {
 	DEFAULT_SETTINGS,
 	readSettings,
+	type ControlKey,
 	type PrismTexSettings,
 } from "./settings/schema";
 import { initialCatalog, SettingsWriter } from "./settings/settingsWriter";
@@ -67,58 +66,7 @@ export default class PrismTexPlugin extends Plugin {
 			bindDetailShortcut: view => bindDetailShortcut(this.app.workspace, view),
 		}));
 
-		this.addCommand({
-			id: "toggle-inline-math-preview",
-			name: msg.commandTogglePreview,
-			callback: async () => {
-				if (!await this.updateSetting("enableInlinePreview", !this.settings.enableInlinePreview)) return;
-				const cur = this.getMessages();
-				new Notice(
-					this.settings.enableInlinePreview
-						? cur.noticePreviewOn
-						: cur.noticePreviewOff,
-				);
-			},
-		});
-
-		this.addCommand({
-			id: "toggle-latex-autocomplete",
-			name: msg.commandToggleAutocomplete,
-			callback: async () => {
-				if (!await this.updateSetting("enableAutocomplete", !this.settings.enableAutocomplete)) return;
-				const cur = this.getMessages();
-				new Notice(
-					this.settings.enableAutocomplete
-						? cur.noticeAutocompleteOn
-						: cur.noticeAutocompleteOff,
-				);
-			},
-		});
-
-		for (const [id, name, action] of [
-			["trigger-latex-intellisense", msg.commandTriggerSuggest, triggerSuggestOnView],
-			["toggle-math-popups", msg.commandTogglePopups, togglePopups],
-			["resume-matrix-navigation", msg.commandResumeGrid, resumeGridNavigation],
-			["insert-matrix-row", msg.commandInsertRow, gridCommand("row")],
-			["insert-matrix-column", msg.commandInsertColumn, gridCommand("column")],
-			["exit-matrix", msg.commandExitGrid, gridCommand("exit")],
-		] as const) {
-			this.addCommand({
-				id, name,
-				editorCheckCallback: (checking, _editor, view) => {
-					const cm = view instanceof MarkdownView && getEditorView(view);
-					return !!cm && action(cm, checking);
-				},
-			});
-		}
-
-		this.registerEvent(this.app.workspace.on("editor-menu", (menu, _editor, view) => {
-			const cm = view instanceof MarkdownView && getEditorView(view);
-			if (!cm || !resumeGridNavigation(cm, true)) return;
-			menu.addItem(item => item.setTitle(this.getMessages().commandResumeGrid)
-				.setIcon("table").onClick(() => { resumeGridNavigation(cm); }));
-		}));
-
+		registerCommands(this);
 		this.addSettingTab(new PrismTexSettingTab(this.app, this));
 
 		this.app.workspace.onLayoutReady(() => {
@@ -130,7 +78,7 @@ export default class PrismTexPlugin extends Plugin {
 		clearPreviewCache();
 	}
 
-	async updateSetting<K extends Exclude<keyof PrismTexSettings, keyof CatalogInput>>(
+	async updateSetting<K extends ControlKey>(
 		key: K, value: PrismTexSettings[K],
 	): Promise<boolean> {
 		const messages = this.getMessages().settings;

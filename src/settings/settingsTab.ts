@@ -9,7 +9,7 @@ import {
 } from "obsidian";
 import type { Messages } from "../i18n/messages";
 import type { CatalogInput } from "../catalog/types";
-import { InputModal } from "./inputModal";
+import { InputModal } from "./rules/inputModal";
 import { buildSettingGroups } from "./settingGroups";
 import { isSettingKey, isControlKey, isControlValue, type ControlKey, type PrismTexSettings } from "./schema";
 

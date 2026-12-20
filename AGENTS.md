@@ -11,10 +11,13 @@ PrismTeX 是面向桌面端和移动端的 Obsidian LaTeX 插件。先读 [架�
 ## 修改代码
 
 - 使用 TypeScript 严格模式，保留数组和索引访问检查。
-- `src/main.ts` 负责插件生命周期和注册。`src/editor/extensions.ts` 统一组合编辑器扩展，生产代码和测试共用同一入口。
-- 公式语法、模板和矩阵规则放在 `src/math/`，词库和排序放在 `src/catalog/`。编辑器状态、按键和事务放在 `src/editor/`，共用的渲染与浮窗逻辑放在 `src/ui/`。保持文本解析逻辑可脱离 DOM 测试。
+- `src/main.ts` 负责插件生命周期和注册。`src/plugin/editorExtensions.ts` 统一组合编辑器扩展，生产代码和测试共用同一入口。
+- `src/math/` 只依赖内部纯 TypeScript 模块，负责 TeX 识别、模板和矩阵语法。词条生成、绑定、插入计划与排序由 `src/catalog/` 维护。检索所需的翻译由装配入口传入。
+- `src/editor/` 维护共享索引、输入法状态、设置读取与事务基础设施。`src/features/` 按行为组织。跨功能只调用单向的查询或动作，不遍历其他功能的会话树，不直接修改其状态。Tab 冲突统一在 `features/keyDispatch.ts` 解决。宿主命令与扩展装配归 `src/plugin/`。
+- 类型放在概念所属模块。依赖方向也约束类型导入。按职责和变化原因拆分文件，避免仅为行数、目录对称或转发导出增加中间层。
+- 设置、词库和翻译按插件实例持有。可撤销的编辑状态使用 CodeMirror 事务和 StateField，视图资源跟随 ViewPlugin 销毁。缓存须有明确的键、生命周期和失效条件。
 - 补全、预览和导航复用 `mathAt`。区分文档、公式和片段的相对位置，避免在每次键入时重复扫描全文。
-- 设置集中在 `src/settings/`，语言包加载在 `src/i18n/`。设置变更经过 `updateSetting`。新增界面文案同步四份 `locales/*.json`，保留用户语言覆盖路径和已发布的设置键。
+- 设置集中在 `src/settings/`，语言包加载在 `src/i18n/`。默认值、范围和恢复逻辑统一在 `schema.ts`。设置变更经过 `updateSetting` 或 `updateInput`，成功写入后再发布。新增界面文案同步四份 `locales/*.json`，变更英文键后运行 `node scripts/locale-types.mjs`。保留用户语言覆盖路径和已发布的设置键。
 - 保持插件 ID 和命令 ID 稳定。对照 `manifest.json` 的最低版本检查新增 Obsidian 功能，必要时提供兼容路径。运行时代码保持移动端可用。
 - 默认离线处理笔记。仅响应明确的用户操作写入剪贴板。视图销毁或插件卸载时释放监听器、布局任务和按键绑定。
 

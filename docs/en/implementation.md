@@ -4,7 +4,7 @@
 
 ## Plugin and settings
 
-The [plugin entry point](../../src/main.ts) loads settings, translations and the catalog, then calls [createEditorExtensions](../../src/editor/extensions.ts). The plugin and editor state tests use the same extension order to preserve key precedence.
+The [plugin entry point](../../src/main.ts) loads settings, translations and the catalog, then calls [createEditorExtensions](../../src/plugin/editorExtensions.ts). The plugin and editor state tests use the same extension order to preserve key precedence.
 
 | Owner | State | Lifetime |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Changing a fence near the start of a note or editing a long unclosed block can s
 
 ### Formula structure
 
-`structureAt` caches [scan results](../../src/math/mathStructure.ts) by document and formula range. Pair highlighting, environment completion and [diagnostics](../../src/editor/structureDiagnostics.ts) share one scan. Diagnostics track brace depth and environment nesting separately so intervals such as `(a,b]` remain valid.
+`structureAt` caches [scan results](../../src/math/mathStructure.ts) by document and formula range. Pair highlighting, environment completion and [diagnostics](../../src/features/diagnostics/structureDiagnostics.ts) share one scan. Diagnostics track brace depth and environment nesting separately so intervals such as `(a,b]` remain valid.
 
 Pair highlighting skips the scan when the caret is away from delimiters. After 600 ms of inactivity, diagnostics check the active formula if its math delimiters are closed and mark the first conflict. The scanner skips further diagnostics after a macro definition because it cannot expand macros.
 
@@ -52,9 +52,9 @@ Offsets count UTF-16 code units. Ranges exclude the end position.
 ## Completion and insertion
 
 1. [Editor events](../../src/editor/editing.ts) distinguish typing, selection changes, paste and undo. [Trigger rules](../../src/math/completionRules.ts) recognize commands, environments and short codes while protecting comments, partial environment names and dimensions.
-2. The [catalog](../../src/catalog/latexCatalog.ts) ranks candidates. The [completion session](../../src/editor/completion/suggestState.ts) tracks the replacement range, results and selection. Refreshing settings preserves a manual trigger.
-3. [Completion actions](../../src/editor/completion/completionActions.ts) select templates for suggestions and short codes. Command signatures reuse existing arguments. Custom expressions keep their literal terms. If expansion has no effect, navigation or the host can handle Tab.
-4. The [snippet parser](../../src/math/snippetParser.ts) returns text and placeholder positions. [Insertion](../../src/editor/navigation/tabStops.ts) applies text, selection and placeholders in one `input.complete` transaction. A single undo restores the original input.
+2. The [catalog](../../src/catalog/latexCatalog.ts) ranks candidates. The [completion session](../../src/features/completion/completionState.ts) tracks the replacement range, results and selection. Refreshing settings preserves a manual trigger.
+3. [Completion actions](../../src/features/completion/completionActions.ts) select templates for suggestions and short codes. Command signatures reuse existing arguments. Custom expressions keep their literal terms. If expansion has no effect, navigation or the host can handle Tab.
+4. The [snippet parser](../../src/math/snippetParser.ts) returns text and placeholder positions. [Insertion](../../src/features/navigation/tabStops.ts) applies text, selection and placeholders in one `input.complete` transaction. A single undo restores the original input.
 
 ### Catalog and short codes
 
@@ -66,7 +66,7 @@ Matrix syntax handles dimensions and TeX bodies. [Grid entries](../../src/catalo
 
 [Custom commands](../../src/catalog/custom/commands.ts) override built-ins by full label. For example, `\frac{}{}` inherits the fraction short codes. A name-only `\frac` adds a variant and leaves `ff` and `fr` bound to the built-in fraction. Entries in `customShortcuts` target definition IDs. Use `-` to disable direct expansion.
 
-The [rule editor](../../src/settings/inputModal.ts) and startup loader use the same parser. The preview resolves exact commands and short codes against the draft. The editor shows the line and cause of the first error and blocks saving until the draft is valid. Invalid saved rules remain editable while the plugin uses its built-in catalog.
+The [rule editor](../../src/settings/rules/inputModal.ts) and startup loader use the same parser. The preview resolves exact commands and short codes against the draft. The editor shows the line and cause of the first error and blocks saving until the draft is valid. Invalid saved rules remain editable while the plugin uses its built-in catalog.
 
 ### Templates and insertion plans
 
@@ -74,15 +74,15 @@ The [rule reader](../../src/catalog/custom/rules.ts) separates names, bodies and
 
 The [snippet parser](../../src/math/snippetParser.ts) produces the insertion text, ranges, display text and default preview together. Defaults support balanced TeX groups. `\$10` remains literal. A template supports up to 1,024 fields and one exit. Variables, nested fields, choices, multiple exits and overlapping empty fields produce diagnostics and skip the rule. Repeated numbers are independent fields.
 
-The [template editor](../../src/settings/templateBuilder.ts) calls the [converter](../../src/math/zeroBasedTemplate.ts) only when zero-based numbering is selected. It preserves escapes and defaults, increments field numbers and maps a trailing empty highest-numbered field to `$0`. The native parser validates the result used by the preview and draft. Loading saved rules never triggers conversion.
+The [template editor](../../src/settings/rules/templateBuilder.ts) calls the [converter](../../src/math/zeroBasedTemplate.ts) only when zero-based numbering is selected. It preserves escapes and defaults, increments field numbers and maps a trailing empty highest-numbered field to `$0`. The native parser validates the result used by the preview and draft. Loading saved rules never triggers conversion.
 
 The [insertion plan](../../src/catalog/completionPlan.ts) reuses parsed results per entry. The detail header, ghost text and acceptance use the same context. Curated math examples remain separate. Without `$0`, a top-level snippet can exit past trailing delimiters. A nested snippet resumes its parent. Reloading the catalog invalidates old menu targets.
 
 ## Navigation and matrices
 
-[Navigation keys](../../src/editor/navigation/navigationKeys.ts) handle menu acceptance, direct expansion and navigation. The [typed range](../../src/editor/editing.ts) tracks continuous typing. Automatic bare suggestions and direct expansion require the whole word to fall within that range. Cursor movement, paste, undo, blur and snippet insertion reset it. Manual completion and live preview work independently.
+[Navigation keys](../../src/features/keyDispatch.ts) handle menu acceptance, direct expansion and navigation. The [typed range](../../src/editor/editing.ts) tracks continuous typing. Automatic bare suggestions and direct expansion require the whole word to fall within that range. Cursor movement, paste, undo, blur and snippet insertion reset it. Manual completion and live preview work independently.
 
-Each [session](../../src/editor/navigation/tabStopState.ts) follows numbered template fields or matrix cells. Cell navigation starts when inserting a matrix, adding a row or column, or running **Resume matrix navigation**. Moving into an existing matrix leaves unmatched Tab presses to the host. Finishing a nested snippet resumes its parent. [Matrix actions](../../src/editor/navigation/gridNavigation.ts) rebuild the cells after row or column insertion. The enclosing template treats the matrix as one filled field. Hiding markers preserves navigation. Disabling navigation clears the session.
+Each [session](../../src/features/navigation/tabStopState.ts) follows numbered template fields or matrix cells. Cell navigation starts when inserting a matrix, adding a row or column, or running **Resume matrix navigation**. Moving into an existing matrix leaves unmatched Tab presses to the host. Finishing a nested snippet resumes its parent. [Matrix actions](../../src/features/navigation/gridNavigation.ts) rebuild the cells after row or column insertion. The enclosing template treats the matrix as one filled field. Hiding markers preserves navigation. Disabling navigation clears the session.
 
 | Default key | Behavior |
 | --- | --- |
@@ -92,7 +92,7 @@ Each [session](../../src/editor/navigation/tabStopState.ts) follows numbered tem
 | `Ctrl+I` (`Cmd+I` on macOS) | Toggle details while the list is open. Otherwise the editor handles italics. |
 | `Esc` | Dismiss the list first. With the list closed, clear the placeholder session and let the host continue. |
 
-The [plugin](../../src/main.ts) registers eight commands with no default hotkeys. Obsidian stores their bindings. Manual suggestions, popup visibility and four matrix commands use `editorCheckCallback` to check context without dispatching edits. The [detail binding](../../src/editor/obsidianBindings.ts) is active only while the list is open, so italics remain available in prose.
+The [command module](../../src/plugin/commands.ts) registers eight commands with no default hotkeys. Obsidian stores their bindings. Manual suggestions, popup visibility and four matrix commands use `editorCheckCallback` to check context without dispatching edits. The [detail binding](../../src/plugin/obsidianBindings.ts) is active only while the list is open, so italics remain available in prose.
 
 The [matrix parser](../../src/math/gridEditing.ts) finds cells in the innermost environment at the caret. Navigation, markers and column insertion use the same editable end. In `3 & 4 % note`, the second cell ends immediately after `4`. Row insertion preserves separators, spacing and comments. Structural edits must pass local row width and column specification checks before dispatch.
 
@@ -100,9 +100,9 @@ The [matrix parser](../../src/math/gridEditing.ts) finds cells in the innermost 
 
 The [popup toggle](../../src/editor/popups.ts) tracks the opening delimiter per editor. A hidden menu keeps its selection and releases its keys. Leaving the formula restores popups. The dotted underline and Tab use the same `quickInputAt` lookup. The detail pane preserves line breaks and scrolls beyond four lines.
 
-The [suggestion view](../../src/editor/completion/suggestView.ts) coordinates [ghost text](../../src/editor/completion/ghostText.ts), the [list](../../src/editor/completion/suggestList.ts), the [detail pane](../../src/editor/completion/suggestDetail.ts) and [menu layout](../../src/editor/completion/suggestLayout.ts).
+The [suggestion view](../../src/features/completion/suggestion/suggestView.ts) coordinates [ghost text](../../src/features/completion/ghostText.ts), the [list](../../src/features/completion/suggestion/suggestList.ts), the [detail pane](../../src/features/completion/suggestion/suggestDetail.ts) and [menu layout](../../src/features/completion/suggestion/suggestLayout.ts).
 
-[Preview state](../../src/editor/preview/previewState.ts) derives content from the formula and selection. The [preview view](../../src/editor/preview/inlineMathPreview.ts) renders it. When the detail pane covers the entire formula, `detailCoversFormula` suppresses the duplicate card. Closing the list lets live preview resume.
+[Preview state](../../src/features/preview/previewState.ts) derives content from the formula and selection. The [preview view](../../src/features/preview/inlineMathPreview.ts) renders it. When the detail pane covers the entire formula, `detailCoversFormula` suppresses the duplicate card. Closing the list lets live preview resume.
 
 Both popups share [layout calculations](../../src/ui/floatingLayout.ts) and record [positions per view](../../src/ui/floatingRegistry.ts). The [MathJax renderer](../../src/ui/mathRenderer.ts) shares loading and caches up to 300 suggestion previews by source and display mode. A failed load falls back to source text and allows retry on the next request. Check that the view and formula are still current before applying asynchronous results.
 
@@ -119,8 +119,8 @@ From another directory, use `pnpm -C <plugin-directory> exec vitest run tests/un
 | Area | Automated tests | Checks in an isolated vault |
 | --- | --- | --- |
 | Detection | [Full scan](../../tests/unit/math/mathParser.test.ts), [incremental comparison](../../tests/integration/editor/mathIndex.test.ts) | Multiline paste, unclosed formulas and edits to early fences |
-| Completion and snippets | [Editing](../../tests/integration/editor/completion/acceptance.test.ts), [short codes](../../tests/integration/math/quickInput.test.ts), [placeholders](../../tests/integration/editor/navigation/tabStops.test.ts) | Acceptance, undo, nested navigation and IME composition |
-| Matrices | [Structural edits](../../tests/integration/editor/navigation/gridEditing.test.ts), [command checks](../../tests/integration/editor/navigation/gridCommands.test.ts) | Trailing comments, nested environments and key conflicts |
+| Completion and snippets | [Editing](../../tests/integration/features/completion/acceptance.test.ts), [short codes](../../tests/integration/math/quickInput.test.ts), [placeholders](../../tests/integration/features/navigation/tabStops.test.ts) | Acceptance, undo, nested navigation and IME composition |
+| Matrices | [Structural edits](../../tests/integration/features/navigation/gridEditing.test.ts), [command checks](../../tests/integration/features/navigation/gridCommands.test.ts) | Trailing comments, nested environments and key conflicts |
 | Preview and settings | [Rendering](../../tests/unit/ui/mathRenderer.test.ts), [placement](../../tests/unit/ui/floatingRegistry.test.ts), [controls](../../tests/contracts/settingGroups.test.ts), [locales](../../tests/contracts/i18n.test.ts) | Multiple windows, rendering failures, plugin reload and language switching |
 
 In a narrow split pane, open completion details for a wide formula. Scroll the preview horizontally to the end and back. The source and header should stay in place. Switch to a short formula and check that it fits and stays centered.

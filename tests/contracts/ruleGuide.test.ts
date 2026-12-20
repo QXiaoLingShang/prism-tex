@@ -4,8 +4,8 @@ import { LatexCatalog } from "../../src/catalog/latexCatalog.ts";
 import { DERIVATIVE, EXAMPLE_COMMANDS } from "../../src/settings/schema.ts";
 import { getMessages, locales } from "../fixtures/locales.ts";
 import { convertZeroBased } from "../../src/math/zeroBasedTemplate.ts";
-import { ruleGuide, ZERO_BASED_DERIVATIVE } from "../../src/settings/ruleGuide.ts";
-import { ruleMessage } from "../../src/settings/ruleMessage.ts";
+import { ruleGuide, ZERO_BASED_DERIVATIVE } from "../../src/settings/rules/ruleGuide.ts";
+import { ruleMessage } from "../../src/settings/rules/ruleMessage.ts";
 import { draft } from "../fixtures/catalog.ts";
 
 describe("Localized examples and diagnostics", () => {

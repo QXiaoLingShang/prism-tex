@@ -4,7 +4,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, vi } from "vitest";
 import { LatexCatalog } from "../../src/catalog/latexCatalog.ts";
-import { createEditorExtensions } from "../../src/editor/extensions.ts";
+import { createEditorExtensions } from "../../src/plugin/editorExtensions.ts";
 import { DEFAULT_SETTINGS } from "../../src/settings/schema.ts";
 import "./dom.helper.ts";
 

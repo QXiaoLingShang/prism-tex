@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import { EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import { LatexCatalog } from "../../src/catalog/latexCatalog.ts";
 import { DEFAULT_SETTINGS } from "../../src/settings/schema.ts";
-import { inlinePreviewStateField } from "../../src/editor/preview/previewState.ts";
-import { createEditorExtensions } from "../../src/editor/extensions.ts";
-import { vscodeSuggestField } from "../../src/editor/completion/suggestState.ts";
+import { inlinePreviewStateField } from "../../src/features/preview/previewState.ts";
+import { createEditorExtensions } from "../../src/plugin/editorExtensions.ts";
+import { completionField } from "../../src/features/completion/completionState.ts";
 import { EditorView, keymap } from "@codemirror/view";
 import { parseSnippetTemplate } from "../../src/math/snippetParser.ts";
-import { applySnippetToView } from "../../src/editor/navigation/tabStops.ts";
-import { createTabStopExtension } from "../../src/editor/navigation/navigationKeys.ts";
+import { applySnippetToView } from "../../src/features/navigation/tabStops.ts";
+import { editorConfig } from "../../src/editor/config.ts";
+import { mathIndex } from "../../src/editor/mathIndex.ts";
+import { createTabStopExtension } from "../../src/features/navigation/navigation.ts";
 
 // Real state, effects, keymaps and position mapping, with no DOM.
 export function testView(doc: string, head: number, extensions: Extension): EditorView {
@@ -27,7 +29,10 @@ export function testView(doc: string, head: number, extensions: Extension): Edit
 }
 
 export function editor(doc = "", head = doc.length, suggesting = false, settings = DEFAULT_SETTINGS) {
-	const view = testView(doc, head, createTabStopExtension(() => settings, () => suggesting));
+	const view = testView(doc, head, [
+		mathIndex, editorConfig.of({ getSettings: () => settings, getMessages: () => getMessages("en") }),
+		createTabStopExtension(() => suggesting),
+	]);
 	return {
 		view,
 		insert(template: string, replaceLength = 0) {
@@ -61,7 +66,7 @@ export function editing(doc = "$ $", head = 1, catalog = new LatexCatalog()) {
 			view.dispatch({ ...view.state.replaceSelection(text), userEvent: "input.type" });
 		},
 		check(menu: boolean, preview: boolean) {
-			assert.equal(view.state.field(vscodeSuggestField).open, menu, "completion");
+			assert.equal(view.state.field(completionField).open, menu, "completion");
 			assert.equal(!!view.state.field(inlinePreviewStateField), preview, "preview");
 		},
 	};
