@@ -20,6 +20,8 @@ PrismTeX 是面向桌面端和移动端的 Obsidian LaTeX 插件。先读 [架�
 - 设置集中在 `src/settings/`，语言包加载在 `src/i18n/`。默认值、范围和恢复逻辑统一在 `schema.ts`。设置变更经过 `updateSetting` 或 `updateInput`，成功写入后再发布。新增界面文案同步四份 `locales/*.json`，变更英文键后运行 `node scripts/locale-types.mjs`。保留用户语言覆盖路径和已发布的设置键。
 - 保持插件 ID 和命令 ID 稳定。对照 `manifest.json` 的最低版本检查新增 Obsidian 功能，必要时提供兼容路径。运行时代码保持移动端可用。
 - 默认离线处理笔记。仅响应明确的用户操作写入剪贴板。视图销毁或插件卸载时释放监听器、布局任务和按键绑定。
+- 浮窗由 `features/popupLayout.ts` 在每个视图内协调。只有详情实际可见、渲染成功且范围完整时才去掉实时预览。纯几何和 DOM 测量分别放在 `ui/floating/` 的 geometry 和 measurement。调整避让时覆盖窄窗、恢复宽窗、渲染失败及多编辑器隔离。
+- ESLint 检查关键层的反向导入，`tests/meta/architecture.test.ts` 检查文件和功能目录的循环依赖。出现循环先确认状态和类型应由谁持有，不能靠改为类型导入或增加转发文件绕过。
 
 ## 测试约束
 

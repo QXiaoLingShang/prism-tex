@@ -114,6 +114,8 @@
 
 `pnpm run verify` 要求源码行、语句、函数和分支覆盖率各达到 90%，单文件行覆盖率达到 70%。V8 报告包含未导入的源码，排除类型声明，摘要写入 `coverage/coverage-summary.json`。界面测试在 jsdom 中使用真实 CodeMirror 和模拟的 Obsidian API。仍需在隔离库核对实际排版、输入法和窗口焦点。
 
+[依赖检查](../tests/meta/architecture.test.ts)同时检查类型与运行时导入，在文件、模块和功能目录三个层次拒绝循环。ESLint 另行限制基础模块对宿主和上层功能的依赖。
+
 从其他目录运行单个文件可用 `pnpm -C <插件目录> exec vitest run tests/unit/math/mathParser.test.ts`，用 `-t` 筛选标题，`--bail=1` 遇到首次失败停止。
 
 | 修改范围 | 自动化测试 | 隔离库检查 |

@@ -114,6 +114,8 @@ Run `pnpm test` to check types, then run code and repository checks separately. 
 
 `pnpm run verify` requires at least 90% coverage of lines, statements, functions and branches, and at least 70% line coverage per file. The V8 report includes unimported source files and excludes declarations. See `coverage/coverage-summary.json` for the summary. UI tests use CodeMirror in jsdom with simulated Obsidian APIs. Check actual layout, IME behavior and window focus in an isolated vault.
 
+[Dependency checks](../../tests/meta/architecture.test.ts) include type and runtime imports and reject cycles across files, modules and feature folders. ESLint also restricts imports of host and feature code in shared modules.
+
 From another directory, use `pnpm -C <plugin-directory> exec vitest run tests/unit/math/mathParser.test.ts`. Filter titles with `-t` or stop after the first failure with `--bail=1`.
 
 | Area | Automated tests | Checks in an isolated vault |

@@ -3,6 +3,16 @@ import obsidianmd from "eslint-plugin-obsidianmd";
 import globals from "globals";
 import { globalIgnores } from "eslint/config";
 
+// Type imports cross the same boundaries as value imports.
+function restrictImports(files: string[], regex: string, message: string) {
+	return {
+		files,
+		rules: {
+			"no-restricted-imports": ["error", { patterns: [{ regex, message }] }] as const,
+		},
+	};
+}
+
 export default tseslint.config(
 	{
 		languageOptions: {
@@ -23,6 +33,20 @@ export default tseslint.config(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	restrictImports(["src/catalog/**/*.ts"], "(^|/)(editor|features|plugin|i18n|ui|settings|main)(/|$)|^(obsidian|@codemirror/)",
+		"Pass descriptions and rule data into the catalog. Keep it independent of the host and UI."),
+	restrictImports(["src/editor/**/*.ts", "src/i18n/**/*.ts", "src/settings/**/*.ts", "src/ui/**/*.ts"],
+		"(^|/)(features|plugin|main)(/|$)", "Shared code cannot depend on feature or plugin assembly."),
+	restrictImports(["src/features/**/*.ts"], "(^|/)(plugin|main)(/|$)",
+		"Register host bindings in plugin/, outside the features."),
+	restrictImports(["src/math/**/*.ts", "src/ui/floating/geometry.ts"], "^(?!\\.\\.?/)|(^|/)(catalog|editor|features|plugin|i18n|ui|settings|main)(/|$)",
+		"Keep syntax and geometry independent of the host and other layers."),
+	{
+		files: ["src/math/**/*.ts", "src/ui/floating/geometry.ts"],
+		rules: {
+			"no-restricted-globals": ["error", "document", "window", "navigator", "createEl", "createDiv", "createSpan"],
+		},
+	},
 	{
 		files: ["scripts/release-notes.mjs", "scripts/locale-types.mjs"],
 		languageOptions: { globals: globals.node },
