@@ -1,13 +1,8 @@
+import { convert } from "../../support/template.helper.ts";
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { convertZeroBased } from "../../../src/math/zeroBasedTemplate.ts";
 import { parseSnippetTemplate } from "../../../src/math/snippetParser.ts";
-
-function convert(body: string) {
-	const result = convertZeroBased(body);
-	if ("error" in result) assert.fail(result.error);
-	return result;
-}
 
 describe("Zero-based conversion", () => {
 	test("only a terminal, empty highest index becomes the exit", () => {

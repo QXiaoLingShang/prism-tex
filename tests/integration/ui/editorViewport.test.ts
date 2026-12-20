@@ -1,23 +1,20 @@
-import { describe, test } from "vitest";
+// @vitest-environment jsdom
+import { describe, test, vi } from "vitest";
 import assert from "node:assert/strict";
-import type { EditorView } from "@codemirror/view";
+import { mountEditor } from "../../support/view.helper.ts";
 import { detectMathContext } from "../../../src/math/mathParser.ts";
 import { getEditorViewportRect, getNativeBlockPreview, placeFloatingRect, type Rect } from "../../../src/ui/floatingLayout.ts";
 
-const VIEWPORT: Rect = { left: 20, top: 20, right: 1000, bottom: 720 };
-
 function viewportForPane(groupTop: number | null, editorTop: number): Rect {
-	const view = {
-		dom: {
-			ownerDocument: { defaultView: { innerWidth: 1200, innerHeight: 800 } },
-			closest: () => groupTop === null ? null : {
-				getBoundingClientRect: () => ({ top: groupTop }),
-			},
-		},
-		scrollDOM: {
-			getBoundingClientRect: () => ({ left: 300, top: editorTop, right: 1000, bottom: 780 }),
-		},
-	} as unknown as EditorView;
+	const { view, scroller } = mountEditor();
+	vi.stubGlobal("innerWidth", 1200);
+	vi.stubGlobal("innerHeight", 800);
+	scroller.mockReturnValue(new DOMRect(300, editorTop, 700, 780 - editorTop));
+	if (groupTop !== null) {
+		const group = document.body.createDiv("workspace-tabs");
+		group.appendChild(view.dom);
+		vi.spyOn(group, "getBoundingClientRect").mockReturnValue(new DOMRect(0, groupTop, 1000, 800));
+	}
 	return getEditorViewportRect(view, 10);
 }
 
@@ -43,24 +40,25 @@ describe("Editor viewport and native previews", () => {
 	test("only the active display formula owns the Live Preview widget at its closing delimiter", () => {
 		const doc = "$$a$$\n\n$$\nx = y\n$$\n\n$$b$$";
 		const math = detectMathContext(doc, doc.indexOf("x") + 1)!;
-		const rect = { left: 50, top: 260, right: 540, bottom: 315, width: 490, height: 55 };
-		const neighbor = { offset: math.to + 2, getBoundingClientRect() { throw Error("measured unrelated preview"); } };
-		const own = { offset: math.to, getBoundingClientRect: () => rect };
-		const nodes = [neighbor, own];
-		const view = {
-			dom: { closest: () => true },
-			contentDOM: { querySelectorAll: () => nodes },
-			posAtDOM: (node: typeof own) => node.offset,
-			scrollDOM: { getBoundingClientRect: () => VIEWPORT },
-		} as unknown as EditorView;
+		const { view } = mountEditor();
+		view.dom.classList.add("markdown-source-view", "is-live-preview");
+		const rect = new DOMRect(50, 260, 490, 55);
+		const neighbor = view.contentDOM.createDiv("math-block");
+		const own = view.contentDOM.createDiv("math-block");
+		const measured = vi.spyOn(neighbor, "getBoundingClientRect");
+		vi.spyOn(own, "getBoundingClientRect").mockReturnValue(rect);
+		vi.spyOn(view, "posAtDOM").mockImplementation(node => node === own ? math.to : math.to + 2);
 		assert.equal(getNativeBlockPreview(view, math), rect);
-		nodes.pop();
+		own.remove();
 		assert.equal(getNativeBlockPreview(view, math), null);
+		assert.equal(measured.mock.calls.length, 0);
 	});
 
 	test("skip native widget lookups for inline and unfinished display formulas", () => {
-		const view = {} as EditorView;
+		const { view } = mountEditor();
+		const lookup = vi.spyOn(view.dom, "closest");
 		assert.equal(getNativeBlockPreview(view, detectMathContext("$x$", 2)!), null);
 		assert.equal(getNativeBlockPreview(view, detectMathContext("$$x", 3)!), null);
+		assert.equal(lookup.mock.calls.length, 0);
 	});
 });

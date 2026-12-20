@@ -1,17 +1,11 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { convertZeroBased } from "../../../../src/math/zeroBasedTemplate.ts";
+import { convert } from "../../../support/template.helper.ts";
 import { parseSnippetTemplate } from "../../../../src/math/snippetParser.ts";
 import { LatexCatalog } from "../../../../src/catalog/latexCatalog.ts";
 import { literalRule } from "../../../../src/catalog/customRules.ts";
 import { jumpToNextTabStop } from "../../../../src/editor/navigation/tabStops.ts";
 import { editor } from "../../../support/editor.helper.ts";
-
-function convert(body: string) {
-	const result = convertZeroBased(body);
-	if ("error" in result) assert.fail(result.error);
-	return result;
-}
 
 describe("Converted templates in the editor", () => {
 	test("conversion is explicit and produces native fields with a single exit", () => {

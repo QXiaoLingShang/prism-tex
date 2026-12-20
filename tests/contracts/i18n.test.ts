@@ -11,6 +11,8 @@ function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
 		if (v && typeof v === "object" && !Array.isArray(v)) {
 			keys.push(...flattenKeys(v as Record<string, unknown>, path));
 		} else {
+			assert.equal(typeof v, "string", path);
+			assert.ok(String(v).trim(), path);
 			keys.push(path);
 		}
 	}
