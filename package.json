@@ -1,6 +1,6 @@
 {
 	"name": "prism-tex",
-	"version": "0.6.1",
+	"version": "0.6.2",
 	"description": "LaTeX autocomplete for Obsidian with rendered command suggestions, Tab navigation through snippets, and live MathJax previews.",
 	"main": "main.js",
 	"type": "module",

@@ -20,6 +20,8 @@
 		"previewTyping": "Typing",
 		"previewSyntaxPending": "Incomplete",
 		"previewRenderError": "Render error",
+		"missingBrace": "Missing closing brace }.",
+		"missingEnd": "Missing \\end{{name}}.",
 		"extraBrace": "Extra closing brace.",
 		"extraEnd": "No matching \\begin{{name}}.",
 		"environmentMismatch": "Does not match \\begin{{name}} on line {line}.",
@@ -37,7 +39,7 @@
 		"settings": {
 			"headingGeneral": "General",
 			"structureDiagnosticsName": "Highlight formula errors",
-			"structureDiagnosticsDesc": "Underline extra closing braces and mismatched environments after a pause. Hover for details.",
+			"structureDiagnosticsDesc": "Underline brace and environment errors after a pause. Hover for details.",
 			"languageName": "Language",
 			"languageAuto": "Follow Obsidian",
 			"languageZhCn": "简体中文",

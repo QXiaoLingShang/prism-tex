@@ -35,7 +35,9 @@ Changing a fence near the start of a note or editing a long unclosed block can s
 
 `structureAt` caches [scan results](../../src/math/mathStructure.ts) by document and formula range. Pair highlighting, environment completion and [diagnostics](../../src/features/diagnostics/structureDiagnostics.ts) share one scan. Diagnostics track brace depth and environment nesting separately so intervals such as `(a,b]` remain valid.
 
-Pair highlighting skips the scan when the caret is away from delimiters. After 600 ms of inactivity, diagnostics check the active formula if its math delimiters are closed and mark the first conflict. The scanner skips further diagnostics after a macro definition because it cannot expand macros.
+Pair highlighting skips the scan when the caret is away from delimiters. After 600 ms of inactivity, diagnostics check the active formula if its math delimiters are closed. The first conflicting closer takes priority. The scanner skips further diagnostics after a macro definition because it cannot expand macros.
+
+Display math also checks for unclosed groups and environments. The scanner caches the innermost unmatched opener across lines. Missing-closer hints stay hidden when only whitespace follows the opener, while suggestions are open or while a placeholder is active.
 
 Moving the caret within the formula preserves the mark. Selections, IME composition and edits or completions involving the affected tags or placeholders suppress it. Turning off **Highlight formula errors** leaves pair highlighting and completion enabled.
 

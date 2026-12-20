@@ -31,7 +31,7 @@
 ## Features
 
 - **[Command completion](#formula-editor-keys)** — Preview LaTeX commands and environments before insertion.
-- **[Formula structure](#formula-structure)** — Highlight matching pairs, complete environment names and locate mismatched closing tags.
+- **[Formula structure](#formula-structure)** — Highlight matching pairs, complete environment names and locate missing or mismatched closing tags.
 - **Live preview** — The current inline formula stays visible as you type, move the cursor or select text. Enable floating previews for display math under **Settings → PrismTeX → Live preview**.
 - **[Short codes](#quick-input)** — Expand `ff` with `Tab` and nest a square root with `sq`.
 - **[Matrix editing](#matrices-and-multiline-equations)** — Choose dimensions, navigate cells and insert rows or columns.
@@ -75,7 +75,14 @@ Under **Settings → PrismTeX → Suggestions**, configure `Tab` and `Enter` con
 
 - **Matching pairs** — Move the caret next to a delimiter such as `\left(` or inside a `\begin{…}` or `\end{…}` tag to highlight both ends.
 - **Environment completion** — Inside a `pmatrix` nested in `aligned`, type `\end{p` and press `Tab` to insert `\end{pmatrix}`. PrismTeX skips environments that already have a closing tag.
-- **Error hints** — Once the closing `$` or `$$` is in place, pause typing to see the first extra `}`, stray `\end` or mismatched environment underlined. Hover over the underline for details.
+- **Error hints** — Keep the caret inside a closed formula and pause typing. Hover over the wavy underline to see what needs fixing.
+
+| Formula | Checks |
+| --- | --- |
+| Inline and display math | Extra `}`, stray `\end`, mismatched or incorrectly nested environments |
+| Display math (`$$…$$`) | Also checks for missing `}` and `\end{…}` across lines |
+
+PrismTeX marks one issue at a time. For example, if `\end{aligned}` is missing, the underline appears on `\begin{aligned}`. Type `\end{` where the environment should end and press `Tab`.
 
 To hide underlines while keeping pair highlighting and completion, turn off **Settings → PrismTeX → General → Highlight formula errors**.
 

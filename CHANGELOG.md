@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-21
+
+### Added
+
+- In display math (`$$…$$`), PrismTeX now underlines the opening `{` or `\begin{…}` when the matching `}` or `\end{…}` is missing, even across lines. Hover to see the missing closer.
+
 ## [0.6.1] - 2026-12-21
 
 ### Changed
@@ -194,7 +200,8 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
-[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.1...HEAD
+[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.2...HEAD
+[0.6.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.1...0.6.2
 [0.6.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.0...0.6.1
 [0.6.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...0.6.0
 [0.5.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...0.5.1

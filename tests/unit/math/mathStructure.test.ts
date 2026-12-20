@@ -63,7 +63,23 @@ describe("Math structure", () => {
 		}
 	});
 
-	test("unfinished, ambiguous and visually asymmetric structures stay quiet", () => {
+	test("record the innermost unmatched group or environment separately from conflicting closers", () => {
+		for (const [source, expected] of [
+			["\\begin{aligned}\nx &= \\frac{a}{b", "{"],
+			["{\\begin{align*}\nx &= y", "\\begin{align*}"],
+			["\\begin{matrix} x & \\{ % \\end{matrix}\n y", "\\begin{matrix}"],
+			["\\frac{{x}}{b} + \\text{\\begin{example}}", ""],
+			["\\begin{matrix} \\end{cases} {", ""],
+			["\\newcommand{\\z}{x} \\begin{matrix}", ""],
+			["\\begin{matrix}\\verb|\\end{matrix}", ""],
+			["\\begin{matrix} x \\end{", ""],
+		] as const) {
+			const { unclosed } = scanMathStructure(source);
+			assert.equal(unclosed ? source.slice(unclosed.from, unclosed.to) : "", expected, source);
+		}
+	});
+
+	test("unfinished, ambiguous and visually asymmetric structures have no conflicting closer", () => {
 		for (const source of [
 			"\\begin{matrix} x & y", "\\frac{a}{b", "\\frac{}{}", "\\left( x \\right]",
 			"\\text{a (b}", "(a,b]", "\\{x\\}", "\\left\\{x\\right.", "\\langle x",

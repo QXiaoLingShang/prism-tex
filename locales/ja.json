@@ -20,6 +20,8 @@
 		"previewTyping": "入力中",
 		"previewSyntaxPending": "構文未完了",
 		"previewRenderError": "描画エラー",
+		"missingBrace": "閉じ波括弧 } がありません。",
+		"missingEnd": "\\end{{name}} がありません。",
 		"extraBrace": "閉じ波括弧が余分です。",
 		"extraEnd": "対応する \\begin{{name}} がありません。",
 		"environmentMismatch": "{line} 行目の \\begin{{name}} と一致しません。",
@@ -37,7 +39,7 @@
 		"settings": {
 			"headingGeneral": "一般",
 			"structureDiagnosticsName": "数式の構造エラーを表示",
-			"structureDiagnosticsDesc": "入力が止まると、余分な閉じ波括弧や環境の不一致に波線を表示します。マウスを合わせると理由を確認できます。",
+			"structureDiagnosticsDesc": "入力が止まると、波括弧や環境の不一致に波線を表示します。マウスを合わせると理由を確認できます。",
 			"languageName": "表示言語",
 			"languageAuto": "Obsidian に合わせる",
 			"languageZhCn": "简体中文",

@@ -20,6 +20,8 @@
 		"previewTyping": "输入中",
 		"previewSyntaxPending": "语法待完善",
 		"previewRenderError": "渲染失败",
+		"missingBrace": "缺少右花括号 }。",
+		"missingEnd": "缺少 \\end{{name}}。",
 		"extraBrace": "多余的右花括号。",
 		"extraEnd": "未找到对应的 \\begin{{name}}。",
 		"environmentMismatch": "与第 {line} 行的 \\begin{{name}} 不匹配。",
@@ -37,7 +39,7 @@
 		"settings": {
 			"headingGeneral": "常规",
 			"structureDiagnosticsName": "公式结构错误提示",
-			"structureDiagnosticsDesc": "暂停输入后，用波浪线标出多余的右花括号和环境配对错误。悬停可查看原因。",
+			"structureDiagnosticsDesc": "暂停输入后，用波浪线标出花括号和环境配对错误。悬停可查看原因。",
 			"languageName": "界面语言",
 			"languageAuto": "跟随 Obsidian",
 			"languageZhCn": "简体中文",

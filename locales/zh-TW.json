@@ -20,6 +20,8 @@
 		"previewTyping": "輸入中",
 		"previewSyntaxPending": "語法待完善",
 		"previewRenderError": "渲染失敗",
+		"missingBrace": "缺少右大括號 }。",
+		"missingEnd": "缺少 \\end{{name}}。",
 		"extraBrace": "多餘的右大括號。",
 		"extraEnd": "找不到對應的 \\begin{{name}}。",
 		"environmentMismatch": "與第 {line} 行的 \\begin{{name}} 不相符。",
@@ -37,7 +39,7 @@
 		"settings": {
 			"headingGeneral": "一般",
 			"structureDiagnosticsName": "公式結構錯誤提示",
-			"structureDiagnosticsDesc": "暫停輸入後，以波浪線標出多餘的右大括號和環境配對錯誤。將游標移到波浪線上可查看原因。",
+			"structureDiagnosticsDesc": "暫停輸入後，以波浪線標出大括號和環境配對錯誤。將游標移到波浪線上可查看原因。",
 			"languageName": "介面語言",
 			"languageAuto": "跟隨 Obsidian",
 			"languageZhCn": "简体中文",

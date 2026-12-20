@@ -43,7 +43,7 @@ export function scanMathStructure(source: string) {
 	const stack: { span: Span; expected: string; boundary: boolean }[] = [];
 	// Only TeX groups and environments constrain diagnostics. Visible brackets can be asymmetric.
 	const openEnvironments: EnvironmentTag[] = [];
-	let depth = 0;
+	const openGroups: Span[] = [];
 	let textDepth = 0;
 	let issue: StructureIssue | null = null;
 	let uncertain = false;
@@ -55,7 +55,10 @@ export function scanMathStructure(source: string) {
 		if (token.startsWith("%")) continue;
 		if (token === "\\verb") {
 			const end = verbatimEnd(source, tokens.lastIndex);
-			if (end < 0) break;
+			if (end < 0) {
+				uncertain = true;
+				break;
+			}
 			tokens.lastIndex = end;
 			continue;
 		}
@@ -85,13 +88,13 @@ export function scanMathStructure(source: string) {
 			if (match[3] === "left") expected = "right";
 			else closing = "right";
 		} else if (token === "{") {
-			depth++;
+			openGroups.push(span);
 		} else if (token === "}") {
-			if (depth === textDepth) textDepth = 0;
-			if (--depth < 0 && !uncertain && !issue) issue = { kind: "extraBrace", close: span };
+			if (openGroups.length === textDepth) textDepth = 0;
+			if (!openGroups.pop() && !uncertain && !issue) issue = { kind: "extraBrace", close: span };
 		} else if (!expected && !closers.has(token)) {
 			if (!textDepth && token !== "\\textstyle" && /^\\(?:text[a-zA-Z]*|mbox|operatorname)$/.test(token) &&
-				/^\*?\s*\{/.test(source.slice(tokens.lastIndex))) textDepth = depth + 1;
+				/^\*?\s*\{/.test(source.slice(tokens.lastIndex))) textDepth = openGroups.length + 1;
 			// A partial tag or macro expansion can change the meaning of later closers.
 			if (!textDepth && /^\\(?:begin|end|[egx]?def|(?:re)?newcommand|providecommand)$/.test(token)) {
 				uncertain = true;
@@ -114,7 +117,12 @@ export function scanMathStructure(source: string) {
 			for (let i = end.from; i < end.to; i++) pairs.set(i, pair);
 		}
 	}
-	return { pairs, environments, issue };
+	// A conflicting closer is stronger evidence than an unmatched opener.
+	const group = openGroups[openGroups.length - 1];
+	const env = openEnvironments[openEnvironments.length - 1];
+	const lastOpen = env && (!group || env.from > group.from) ? env : group;
+	const unclosed: (Span & { name?: string }) | undefined = uncertain || issue ? undefined : lastOpen;
+	return { pairs, environments, issue, unclosed };
 }
 
 export type MathStructure = ReturnType<typeof scanMathStructure>;

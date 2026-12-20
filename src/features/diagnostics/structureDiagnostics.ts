@@ -19,8 +19,8 @@ function diagnosticContext(state: EditorState) {
 export function structureDiagnostic(state: EditorState) {
 	const math = diagnosticContext(state);
 	if (!math) return null;
-	const { issue } = structureAt(state, math);
-	if (!issue) return null;
+	const { issue, unclosed } = structureAt(state, math);
+	if (!issue && !unclosed) return null;
 
 	const offset = math.contentFrom;
 	const pos = state.selection.main.head - offset;
@@ -32,6 +32,16 @@ export function structureDiagnostic(state: EditorState) {
 		if (trigger && trigger.replaceFrom < offset + span.to && trigger.replaceTo > offset + span.from) return true;
 		return slot && slot.tabIndex !== 0 && (slot.start ?? slot.from) < offset + span.to &&
 			slot.to > offset + span.from;
+	}
+	if (!issue) {
+		// Avoid warning as soon as a group opens or while its closing tag is being completed.
+		if (!unclosed || math.type !== "display" || trigger || (slot && slot.tabIndex !== 0)) return null;
+		if (editing(unclosed) || !math.content.slice(unclosed.to).trim()) return null;
+		const msg = state.facet(editorConfig).getMessages();
+		const message = unclosed.name
+			? msg.missingEnd.replace("{name}", unclosed.name)
+			: msg.missingBrace;
+		return { from: offset + unclosed.from, to: offset + unclosed.to, message };
 	}
 	if (editing(issue.close) || ("open" in issue && editing(issue.open))) return null;
 

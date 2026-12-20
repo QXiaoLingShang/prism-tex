@@ -4,6 +4,12 @@
 
 ## [未发布]
 
+## [0.6.2] - 2026-12-21
+
+### 新增
+
+- 块公式（`$$…$$`）支持跨行检查缺失的 `}` 和 `\end{…}`。波浪线标出对应的 `{` 或 `\begin{…}`，悬停可查看缺少的结束符。
+
 ## [0.6.1] - 2026-12-21
 
 ### 变更
@@ -194,7 +200,8 @@
 - LaTeX 命令补全与 MathJax 实时预览。
 - 自定义片段与 `Tab`、`Shift+Tab` 占位符跳转。
 
-[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.1...HEAD
+[未发布]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.2...HEAD
+[0.6.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.1...0.6.2
 [0.6.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.0...0.6.1
 [0.6.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...0.6.0
 [0.5.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...0.5.1

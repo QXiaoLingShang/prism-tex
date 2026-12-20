@@ -10,6 +10,38 @@ import { structureDiagnostic } from "../../../../src/features/diagnostics/struct
 import { editing, highlighted } from "../../../support/editor.helper.ts";
 
 describe("Structure diagnostics", () => {
+	test("display math marks missing closers at their opening tokens across lines", () => {
+		const doc = "Intro\n> $$\n> \\begin{align*}\n> x &= \\frac{a}{b\n> $$";
+		const at = doc.indexOf("b\n") + 1;
+		const { view } = editing(doc, at);
+		assert.deepEqual(structureDiagnostic(view.state), {
+			from: at - 2, to: at - 1, message: "Missing closing brace }.",
+		});
+		view.dispatch({ changes: { from: at, insert: "}" } });
+		const from = doc.indexOf("\\begin");
+		assert.deepEqual(structureDiagnostic(view.state), {
+			from, to: from + "\\begin{align*}".length, message: "Missing \\end{align*}.",
+		});
+		view.dispatch({ changes: { from: at + 1, insert: "\n> \\end{align*}" } });
+		assert.equal(structureDiagnostic(view.state), null);
+	});
+
+	test("defer incomplete block warnings during input and keep inline behavior unchanged", () => {
+		for (const marked of [
+			"$\\frac{a}{b¦$", "$\\begin{matrix}x¦$", "$$\n{x¦", "$$\n\\begin{matrix}¦\n$$",
+			"$$\n\\begin{mat¦rix}\nx\n$$", "$$\n\\frac{a}{¦\n$$", "$$\n% {¦\n$$",
+		]) {
+			const { view } = editing(marked.replace("¦", ""), marked.indexOf("¦"));
+			assert.equal(structureDiagnostic(view.state), null, marked);
+		}
+		const block = "$$\n\\begin{matrix}x\n$$";
+		const e = editing(block, block.indexOf("x\n") + 1);
+		assert.ok(structureDiagnostic(e.view.state));
+		e.type("\\end{m");
+		assert.ok(visibleMenu(e.view.state));
+		assert.equal(structureDiagnostic(e.view.state), null);
+	});
+
 	test("localize the first conflict in document coordinates, even in quoted blocks", () => {
 		const doc = "Intro\n> $$\n> \\begin{align*}\n> x & = y\n> \\end {aligned}}\n> $$";
 		const { view } = editing(doc, doc.indexOf("x"));
@@ -21,6 +53,22 @@ describe("Structure diagnostics", () => {
 		assert.equal(structureDiagnostic(view.state)?.message, "Extra closing brace.");
 		view.dispatch({ changes: { from: from + 7, to: from + 8 } });
 		assert.equal(structureDiagnostic(view.state), null);
+	});
+
+	test("a placeholder or open menu defers missing closers without blocking later warnings", () => {
+		const doc = "$$\n\\begin{matrix}x\n$$";
+		const at = doc.indexOf("x\n") + 1;
+		const e = editing(doc, at);
+		e.view.dispatch({ effects: setTabStopsEffect.of({
+			kind: "snippet", parent: null, boundsFrom: 3, boundsTo: at, activeIndex: 0,
+			stops: [{ from: at, to: at, tabIndex: 1 }],
+		}) });
+		assert.equal(structureDiagnostic(e.view.state), null);
+		e.view.dispatch({ effects: setTabStopsEffect.of(null) });
+		assert.ok(structureDiagnostic(e.view.state));
+		e.type("\\fra");
+		assert.ok(visibleMenu(e.view.state));
+		assert.equal(structureDiagnostic(e.view.state), null);
 	});
 
 	test("a partial tag with an automatic brace stays quiet until the caret leaves either name", () => {
