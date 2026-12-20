@@ -5,12 +5,13 @@ import type { Messages } from "../../../i18n/messages";
 import {
 	getNativeBlockPreview,
 	getEditorViewportRect,
+} from "../../../ui/floating/measurement";
+import {
 	placeDetailPanel,
 	placeSuggestionList,
 	type FloatingPlacement,
 	type Rect,
-} from "../../../ui/floatingLayout";
-import { previewPlacement, suggestPlacement } from "../../../ui/floatingRegistry";
+} from "../../../ui/floating/geometry";
 import type { SuggestionList } from "./suggestList";
 import { completionField } from "../completionState";
 
@@ -46,7 +47,6 @@ export class SuggestionLayout {
 
 	hide(): void {
 		this.rootEl.addClass("is-hidden");
-		suggestPlacement.set(this.view, null);
 	}
 
 	configureEditorTypography(): void {
@@ -68,7 +68,7 @@ export class SuggestionLayout {
 
 	private measureContentWidth(items: RankedLatexEntry[], messages: Messages): number {
 		if (!this.measureCtx) {
-			const canvas = createEl("canvas");
+			const canvas = this.rootEl.ownerDocument.createElement("canvas");
 			this.measureCtx = canvas.getContext("2d");
 		}
 		const ctx = this.measureCtx;
@@ -90,23 +90,23 @@ export class SuggestionLayout {
 		return Math.min(430, Math.max(270, Math.ceil(maxTextWidth + chrome)));
 	}
 
-	apply(detailVisible: boolean): void {
+	apply(detailVisible: boolean, card: Rect | null) {
 		const state = this.view.state.field(completionField, false);
 		if (!state?.open) {
-			return;
+			return null;
 		}
 
 		const scrollerRect = this.view.scrollDOM.getBoundingClientRect();
 		if (scrollerRect.width < 40 || scrollerRect.height < 40) {
 			this.hide();
-			return;
+			return null;
 		}
 
 		const cursorHead = this.view.state.selection.main.head;
 		const cursorCoords = this.view.coordsAtPos(cursorHead);
 		if (!cursorCoords) {
 			this.hide();
-			return;
+			return null;
 		}
 
 		if (
@@ -114,7 +114,7 @@ export class SuggestionLayout {
 			cursorCoords.top > scrollerRect.bottom
 		) {
 			this.hide();
-			return;
+			return null;
 		}
 
 		this.rootEl.removeClass("is-hidden");
@@ -133,7 +133,6 @@ export class SuggestionLayout {
 		const obstacles: Rect[] = [];
 		if (protectPreview) {
 			const native = getNativeBlockPreview(this.view, state.math);
-			const card = previewPlacement.get(this.view);
 			if (native) {
 				obstacles.push(native);
 			}
@@ -159,7 +158,7 @@ export class SuggestionLayout {
 		const minimum = listChrome + this.rowHeightPx;
 		if (listPlacement.height < this.rowHeightPx + 2 || listPlacement.width < 80) {
 			this.hide();
-			return;
+			return null;
 		}
 		this.list.statusBarEl.toggleClass("is-hidden", listPlacement.height < minimum);
 
@@ -186,13 +185,12 @@ export class SuggestionLayout {
 			);
 			if (!detailPlacement) {
 				this.detailPanelEl.addClass("is-hidden");
-				suggestPlacement.set(this.view, protectPreview ? null : listRect);
-				return;
+				return { rect: listRect, detail: false };
 			}
 			const detailRect = applyPlacement(this.detailPanelEl, detailPlacement);
 			combinedRect = unionRects(listRect, detailRect);
 		}
 
-		suggestPlacement.set(this.view, protectPreview ? null : combinedRect);
+		return { rect: combinedRect, detail: detailVisible };
 	}
 }

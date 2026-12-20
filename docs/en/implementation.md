@@ -11,7 +11,7 @@ The [plugin entry point](../../src/main.ts) loads settings, translations and the
 | Plugin instance | Settings, translations, catalog and commands | Obsidian unregisters commands on unload. |
 | CodeMirror state | Line index, active formula, completion and placeholder sessions | Transactions produce new states. Previous states remain readable. |
 | Editor view | Popups, layout frames and listeners | Each window manages its own views. Destroying a view releases its resources. |
-| Shared modules | MathJax loading and suggestion previews | Unloading the plugin clears the preview cache. |
+| Plugin instance | MathJax loading and suggestion previews | Unloading the plugin clears the preview cache. |
 
 For a new setting, update [defaults and loading](../../src/settings/schema.ts), [control definitions](../../src/settings/settingGroups.ts) and [all four translations](../../locales/). The [locale loader](../../src/i18n/overrides.ts) also reads overrides from `locales/<locale>.json` in the installed plugin directory.
 
@@ -102,9 +102,9 @@ The [popup toggle](../../src/editor/popups.ts) tracks the opening delimiter per 
 
 The [suggestion view](../../src/features/completion/suggestion/suggestView.ts) coordinates [ghost text](../../src/features/completion/ghostText.ts), the [list](../../src/features/completion/suggestion/suggestList.ts), the [detail pane](../../src/features/completion/suggestion/suggestDetail.ts) and [menu layout](../../src/features/completion/suggestion/suggestLayout.ts).
 
-[Preview state](../../src/features/preview/previewState.ts) derives content from the formula and selection. The [preview view](../../src/features/preview/inlineMathPreview.ts) renders it. When the detail pane covers the entire formula, `detailCoversFormula` suppresses the duplicate card. Closing the list lets live preview resume.
+[Preview state](../../src/features/preview/previewState.ts) derives content from the formula and selection. The [preview view](../../src/features/preview/previewView.ts) renders it. Hide the live card only if details fit, the example rendered successfully and no other math surrounds the command.
 
-Both popups share [layout calculations](../../src/ui/floatingLayout.ts) and record [positions per view](../../src/ui/floatingRegistry.ts). The [MathJax renderer](../../src/ui/mathRenderer.ts) shares loading and caches up to 300 suggestion previews by source and display mode. A failed load falls back to source text and allows retry on the next request. Check that the view and formula are still current before applying asynchronous results.
+Both popups share [layout calculations](../../src/ui/floating/geometry.ts) and use [one layout frame per view](../../src/features/popupLayout.ts). A standalone command places the menu first. Otherwise the avoidance setting determines priority. The [MathJax renderer](../../src/ui/mathRenderer.ts) shares loading and caches up to 300 suggestion previews by source and display mode. A failed load falls back to source text and allows retry on the next request. Check that the view and formula are still current before applying asynchronous results.
 
 ## Development and verification
 
@@ -121,7 +121,7 @@ From another directory, use `pnpm -C <plugin-directory> exec vitest run tests/un
 | Detection | [Full scan](../../tests/unit/math/mathParser.test.ts), [incremental comparison](../../tests/integration/editor/mathIndex.test.ts) | Multiline paste, unclosed formulas and edits to early fences |
 | Completion and snippets | [Editing](../../tests/integration/features/completion/acceptance.test.ts), [short codes](../../tests/integration/math/quickInput.test.ts), [placeholders](../../tests/integration/features/navigation/tabStops.test.ts) | Acceptance, undo, nested navigation and IME composition |
 | Matrices | [Structural edits](../../tests/integration/features/navigation/gridEditing.test.ts), [command checks](../../tests/integration/features/navigation/gridCommands.test.ts) | Trailing comments, nested environments and key conflicts |
-| Preview and settings | [Rendering](../../tests/unit/ui/mathRenderer.test.ts), [placement](../../tests/unit/ui/floatingRegistry.test.ts), [controls](../../tests/contracts/settingGroups.test.ts), [locales](../../tests/contracts/i18n.test.ts) | Multiple windows, rendering failures, plugin reload and language switching |
+| Preview and settings | [Rendering](../../tests/unit/ui/mathRenderer.test.ts), [placement](../../tests/integration/features/popupLayout.test.ts), [controls](../../tests/contracts/settingGroups.test.ts), [locales](../../tests/contracts/i18n.test.ts) | Multiple windows, rendering failures, plugin reload and language switching |
 
 In a narrow split pane, open completion details for a wide formula. Scroll the preview horizontally to the end and back. The source and header should stay in place. Switch to a short formula and check that it fits and stays centered.
 

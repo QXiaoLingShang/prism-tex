@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- Restore live math when suggestion details cannot fit or render. Isolate preview caches by plugin and report clipboard failures.
 - Reload language overrides per plugin and report unreadable files together. Deleted or invalid files fall back to bundled text and search descriptions.
 - Validate saved settings individually, bound suggestion counts and preserve unknown fields on save. Unreadable rule data remains read-only.
 

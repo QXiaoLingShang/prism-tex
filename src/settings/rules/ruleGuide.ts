@@ -36,13 +36,13 @@ export function ruleGuide(page: RulePage, s: SettingsMessages): {
 	}
 }
 
-let nextGuideId = 0;
-
 export function createRuleHelp(root: HTMLElement, s: SettingsMessages) {
 	const row = root.createDiv("prismtex-rule-help");
 	const caption = row.createSpan();
 	const tip = row.createDiv("prismtex-rule-tip");
-	const id = "prismtex-rule-guide-" + ++nextGuideId;
+	let index = 1;
+	while (root.ownerDocument.getElementById("prismtex-rule-guide-" + index)) index++;
+	const id = "prismtex-rule-guide-" + index;
 	const trigger = tip.createEl("button", {
 		cls: "prismtex-help-toggle", text: "?",
 		attr: { "aria-label": s.ruleHelp, "aria-describedby": id, type: "button" },

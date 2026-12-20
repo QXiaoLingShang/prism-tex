@@ -11,7 +11,7 @@
 | 插件实例 | 设置、翻译、词库、命令 | 卸载时由 Obsidian 注销命令 |
 | CodeMirror 编辑器状态 | 行索引、当前公式、补全和占位符会话 | 事务产生新状态，旧状态仍可读取 |
 | 编辑器视图 | 浮窗、布局帧、事件监听器 | 每个窗口独立维护，视图销毁时释放 |
-| 共享模块 | MathJax 加载任务、候选预览缓存 | 插件卸载时清空预览缓存 |
+| 插件实例 | MathJax 加载任务、候选预览缓存 | 插件卸载时清空预览缓存 |
 
 新增设置时，先修改[默认值和读取逻辑](../src/settings/schema.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/overrides.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
 
@@ -102,9 +102,9 @@
 
 [菜单视图](../src/features/completion/suggestion/suggestView.ts) 协调[行内提示](../src/features/completion/ghostText.ts)、[候选列表](../src/features/completion/suggestion/suggestList.ts)、[详情面板](../src/features/completion/suggestion/suggestDetail.ts)和[菜单布局](../src/features/completion/suggestion/suggestLayout.ts)。
 
-[预览状态](../src/features/preview/previewState.ts) 根据公式和选区计算内容，[预览视图](../src/features/preview/inlineMathPreview.ts) 负责渲染。详情面板已覆盖整条公式时，`detailCoversFormula` 抑制重复卡片。关闭列表后可恢复实时预览。
+[预览状态](../src/features/preview/previewState.ts) 根据公式和选区计算内容，[预览视图](../src/features/preview/previewView.ts) 负责渲染。仅当详情面板实际放得下、示例成功渲染、命令前后都没有其他公式内容时才隐藏实时卡片。
 
-两个浮窗共用[布局计算](../src/ui/floatingLayout.ts)，按视图记录[浮窗位置](../src/ui/floatingRegistry.ts)。[MathJax 渲染器](../src/ui/mathRenderer.ts) 共享加载任务，按内容和显示模式缓存最多 300 条候选预览。加载失败时预览回退为源码，下一次请求可重试。异步回写前需检查视图和公式是否仍然有效。
+两个浮窗共用[布局计算](../src/ui/floating/geometry.ts)，每个编辑器由[浮窗协调逻辑](../src/features/popupLayout.ts) 在同一帧内依次放置。单独命令先放菜单，其余情况按避让设置决定顺序。[MathJax 渲染器](../src/ui/mathRenderer.ts) 共享加载任务，按内容和显示模式缓存最多 300 条候选预览。加载失败时预览回退为源码，下一次请求可重试。异步回写前需检查视图和公式是否仍然有效。
 
 ## 开发与验证
 
@@ -121,7 +121,7 @@
 | 公式识别 | [全文解析](../tests/unit/math/mathParser.test.ts)、[增量对照](../tests/integration/editor/mathIndex.test.ts) | 跨行粘贴、未闭合公式、修改文首围栏 |
 | 补全与片段 | [编辑事务](../tests/integration/features/completion/acceptance.test.ts)、[短码](../tests/integration/math/quickInput.test.ts)、[占位符](../tests/integration/features/navigation/tabStops.test.ts) | 确认、撤销、嵌套跳转、输入法组词 |
 | 矩阵 | [结构编辑](../tests/integration/features/navigation/gridEditing.test.ts)、[命令检查](../tests/integration/features/navigation/gridCommands.test.ts) | 行尾注释、嵌套环境、按键冲突 |
-| 预览与设置 | [渲染恢复](../tests/unit/ui/mathRenderer.test.ts)、[浮窗位置](../tests/unit/ui/floatingRegistry.test.ts)、[设置分组](../tests/contracts/settingGroups.test.ts)、[语言包](../tests/contracts/i18n.test.ts) | 双窗口、渲染失败、重载插件和语言切换 |
+| 预览与设置 | [渲染恢复](../tests/unit/ui/mathRenderer.test.ts)、[浮窗位置](../tests/integration/features/popupLayout.test.ts)、[设置分组](../tests/contracts/settingGroups.test.ts)、[语言包](../tests/contracts/i18n.test.ts) | 双窗口、渲染失败、重载插件和语言切换 |
 
 在窄分屏中打开长公式的补全详情。横向滚动预览至公式末尾再滚回，确认源码和标题保持原位。切换到短公式后应完整居中显示。
 

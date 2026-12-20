@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { describe, test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { mountEditor } from "../../support/view.helper.ts";
-import { detectMathContext } from "../../../src/math/mathParser.ts";
-import { getEditorViewportRect, getNativeBlockPreview, placeFloatingRect, type Rect } from "../../../src/ui/floatingLayout.ts";
+import { mountEditor } from "../../../support/view.helper.ts";
+import { detectMathContext } from "../../../../src/math/mathParser.ts";
+import { getEditorViewportRect, getNativeBlockPreview } from "../../../../src/ui/floating/measurement.ts";
+import { placeFloatingRect, type Rect } from "../../../../src/ui/floating/geometry.ts";
 
 function viewportForPane(groupTop: number | null, editorTop: number): Rect {
 	const { view, scroller } = mountEditor();

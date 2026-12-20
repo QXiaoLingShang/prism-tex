@@ -1,16 +1,13 @@
 import { editorConfig } from "../../../editor/config";
-import type { Extension } from "@codemirror/state";
-import { type EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from "@codemirror/view";
-import { previewPlacement } from "../../../ui/floatingRegistry";
-import { ensureMathJaxReady, isMathJaxReady } from "../../../ui/mathRenderer";
-import { completionKeys } from "../completionActions";
-import { ghostText } from "../ghostText";
+import type { EditorView } from "@codemirror/view";
+import type { Rect } from "../../../ui/floating/geometry";
+import type { MathRenderer } from "../../../ui/mathRenderer";
 import { renderSuggestionDetail } from "./suggestDetail";
 import { SuggestionLayout } from "./suggestLayout";
 import { SuggestionList } from "./suggestList";
-import { suggestConfigFacet, visibleMenu, completionField, type CompletionConfig } from "../completionState";
+import { suggestConfigFacet, visibleMenu } from "../completionState";
 
-class SuggestionView implements PluginValue {
+export class SuggestionView {
 	private readonly rootEl: HTMLElement;
 	private readonly list: SuggestionList;
 	private readonly layout: SuggestionLayout;
@@ -18,19 +15,16 @@ class SuggestionView implements PluginValue {
 	private lastOpen = false;
 	private unbindDetailShortcut?: () => void;
 	private detailOpen = false;
-	private rafId: number | null = null;
 	private destroyed = false;
-	private readonly ownerWin: Window;
+	private renderedPreview = false;
 
-	private onViewportChange = (): void => {
-		this.scheduleLayout();
-	};
-
-	constructor(private readonly view: EditorView) {
+	constructor(
+		private readonly view: EditorView,
+		private readonly scheduleLayout: () => void,
+		private readonly renderer: MathRenderer,
+	) {
 		const ownerDoc = this.view.dom.ownerDocument;
-		this.ownerWin = ownerDoc.defaultView ?? window;
 		this.rootEl = ownerDoc.body.createDiv({ cls: "prismtex-suggest-root is-hidden" });
-		previewPlacement.listen(view, () => this.scheduleLayout());
 		this.rootEl.addEventListener("mousedown", (evt) => {
 			evt.preventDefault();
 		});
@@ -39,38 +33,15 @@ class SuggestionView implements PluginValue {
 		this.detailPanelEl = this.rootEl.createDiv({ cls: "prismtex-suggest-detail-panel" });
 
 		this.layout = new SuggestionLayout(view, this.rootEl, this.list, this.detailPanelEl);
-		this.view.scrollDOM.addEventListener("scroll", this.onViewportChange, { passive: true });
-		this.ownerWin.addEventListener("resize", this.onViewportChange, { passive: true });
-
-		this.sync();
-	}
-
-	update(update: ViewUpdate): void {
-		if (
-			update.docChanged ||
-			update.selectionSet ||
-			update.viewportChanged ||
-			update.geometryChanged ||
-			update.transactions.some((tr) => tr.effects.length > 0)
-		) {
-			this.sync();
-		}
 	}
 
 	destroy(): void {
 		this.destroyed = true;
 		this.unbindDetailShortcut?.();
-		previewPlacement.listen(this.view, null);
-		if (this.rafId !== null) {
-			this.ownerWin.cancelAnimationFrame(this.rafId);
-		}
-		this.view.scrollDOM.removeEventListener("scroll", this.onViewportChange);
-		this.ownerWin.removeEventListener("resize", this.onViewportChange);
-		this.layout.hide();
 		this.rootEl.remove();
 	}
 
-	private sync(): void {
+	sync(): void {
 		const state = visibleMenu(this.view.state);
 		const cfg = this.view.state.facet(editorConfig);
 		const settings = cfg.getSettings();
@@ -86,12 +57,11 @@ class SuggestionView implements PluginValue {
 			return;
 		}
 
-		this.layout.configureEditorTypography();
 		if (!this.lastOpen) this.unbindDetailShortcut = this.view.state.facet(suggestConfigFacet).bindDetailShortcut?.(this.view);
-		if (!this.lastOpen && !isMathJaxReady()) {
-			void ensureMathJaxReady().then(ready => {
+		if (!this.lastOpen && !this.renderer.isReady()) {
+			void this.renderer.ensureReady().then(ready => {
 				if (ready && !this.destroyed && this.lastOpen && this.detailOpen) {
-					renderSuggestionDetail(this.view, this.detailPanelEl);
+					this.renderedPreview = renderSuggestionDetail(this.view, this.detailPanelEl, this.renderer);
 					this.scheduleLayout();
 				}
 			});
@@ -103,29 +73,14 @@ class SuggestionView implements PluginValue {
 		this.detailOpen = detailOpen;
 		if (this.list.update(state, messages, detailOpen)) {
 			this.detailPanelEl.toggleClass("is-hidden", !detailOpen);
-			if (detailOpen) renderSuggestionDetail(this.view, this.detailPanelEl);
+			if (detailOpen) this.renderedPreview = renderSuggestionDetail(this.view, this.detailPanelEl, this.renderer);
 		}
-
-		this.scheduleLayout();
 	}
 
-	private scheduleLayout(): void {
-		if (this.rafId !== null) {
-			return;
-		}
-		this.rafId = this.ownerWin.requestAnimationFrame(() => {
-			this.rafId = null;
-			if (!this.destroyed && this.lastOpen) this.layout.apply(this.detailOpen);
-		});
+	place(card: Rect | null) {
+		if (!this.lastOpen) return null;
+		this.layout.configureEditorTypography();
+		const placement = this.layout.apply(this.detailOpen, card);
+		return placement && { rect: placement.rect, hasPreview: placement.detail && this.renderedPreview };
 	}
-}
-
-export function createCompletionExtension(config: CompletionConfig): Extension {
-	return [
-		suggestConfigFacet.of(config),
-		completionField,
-		ghostText,
-		ViewPlugin.fromClass(SuggestionView),
-		completionKeys(),
-	];
 }

@@ -7,7 +7,7 @@ import { registerCommands } from "./plugin/commands";
 import { translations } from "./i18n/messages";
 import { loadExternalLocaleOverrides } from "./i18n/overrides";
 import { resolveLocale, type ResolvedLocale } from "./i18n/locales";
-import { clearPreviewCache, ensureMathJaxReady } from "./ui/mathRenderer";
+import { MathRenderer } from "./ui/mathRenderer";
 import {
 	DEFAULT_SETTINGS,
 	readSettings,
@@ -19,6 +19,7 @@ import { PrismTexSettingTab } from "./settings/settingsTab";
 
 export default class PrismTexPlugin extends Plugin {
 	settings: PrismTexSettings = { ...DEFAULT_SETTINGS };
+	readonly renderer = new MathRenderer();
 	private language = translations();
 	private writer?: SettingsWriter;
 
@@ -63,6 +64,7 @@ export default class PrismTexPlugin extends Plugin {
 			getSettings: () => this.settings,
 			getMessages: () => this.getMessages(),
 			catalog: activeCatalog,
+			renderer: this.renderer,
 			bindDetailShortcut: view => bindDetailShortcut(this.app.workspace, view),
 		}));
 
@@ -70,12 +72,12 @@ export default class PrismTexPlugin extends Plugin {
 		this.addSettingTab(new PrismTexSettingTab(this.app, this));
 
 		this.app.workspace.onLayoutReady(() => {
-			void ensureMathJaxReady();
+			void this.renderer.ensureReady();
 		});
 	}
 
 	onunload(): void {
-		clearPreviewCache();
+		this.renderer.clearPreviewCache();
 	}
 
 	async updateSetting<K extends ControlKey>(

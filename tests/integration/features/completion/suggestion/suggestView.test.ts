@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test, vi } from "vitest";
 import { redo, undo } from "@codemirror/commands";
-import { suggestPlacement } from "../../../../../src/ui/floatingRegistry.ts";
 import { tabStopsField } from "../../../../../src/features/navigation/tabStopState.ts";
 import { visibleMenu } from "../../../../../src/features/completion/completionState.ts";
 import { find } from "../../../../support/dom.helper.ts";
@@ -76,7 +75,7 @@ describe("Suggestion list and detail pane", () => {
 		window.dispatchEvent(new Event("resize"));
 		await vi.advanceTimersByTimeAsync(32);
 		expect(root.classList.contains("is-hidden")).toBe(true);
-		expect(suggestPlacement.get(e.view)).toBeNull();
+		expect(root.isConnected).toBe(true);
 	});
 
 	test("layout follows the caret, clears stale placement and cancels pending work on destroy", async () => {
@@ -89,12 +88,12 @@ describe("Suggestion list and detail pane", () => {
 		expect(root.classList.contains("is-hidden")).toBe(false);
 		expect(parseFloat(list.style.top)).toBeGreaterThan(318);
 		expect(parseFloat(detail.style.left)).toBeGreaterThan(parseFloat(list.style.left));
-		expect(suggestPlacement.get(e.view)?.right).toBeGreaterThan(parseFloat(detail.style.left));
+		expect(detail.classList.contains("is-hidden")).toBe(false);
 		e.caret.mockReturnValue(null);
 		window.dispatchEvent(new Event("resize"));
 		await vi.advanceTimersByTimeAsync(32);
 		expect(root.classList.contains("is-hidden")).toBe(true);
-		expect(suggestPlacement.get(e.view)).toBeNull();
+		expect(root.isConnected).toBe(true);
 		e.view.scrollDOM.dispatchEvent(new Event("scroll"));
 		e.destroy();
 		await vi.advanceTimersByTimeAsync(32);

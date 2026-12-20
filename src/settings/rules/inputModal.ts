@@ -5,6 +5,7 @@ import type { CatalogInput } from "../../catalog/types";
 import type { SettingsMessages } from "../../i18n/messages";
 import { createRuleHelp, type RulePage } from "./ruleGuide";
 import { ruleMessage } from "./ruleMessage";
+import type { MathRenderer } from "../../ui/mathRenderer";
 import { rulePreview } from "./rulePreview";
 import { DERIVATIVE, EXAMPLE_COMMANDS, type PrismTexSettings } from "../schema";
 import { templateBuilder } from "./templateBuilder";
@@ -34,6 +35,7 @@ export class InputModal extends Modal {
 		private readonly settings: CatalogInput & Pick<PrismTexSettings, "enableQuickInput">,
 		private readonly labels: SettingsMessages,
 		private readonly save: (input: CatalogInput) => Promise<void>,
+		private readonly renderer: MathRenderer,
 	) {
 		super(app);
 		// Dismiss visible help before the modal handles Escape.
@@ -78,7 +80,7 @@ export class InputModal extends Modal {
 				field.scrollLeft = 0;
 			}
 		});
-		const preview = rulePreview(layout, s);
+		const preview = rulePreview(layout, s, this.renderer);
 		const footer = root.createDiv("prismtex-rule-footer");
 		const status = footer.createDiv({ cls: "prismtex-input-error", attr: { "aria-live": "polite" } });
 		const cancel = footer.createEl("button", { text: s.cancel });

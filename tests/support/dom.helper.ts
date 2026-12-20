@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, vi } from "vitest";
-import { clearPreviewCache } from "../../src/ui/mathRenderer.ts";
 import { finishRenderMath, loadMathJax, renderMath } from "./obsidian.mock.ts";
 
 type Options = string | {
@@ -54,7 +53,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	clearPreviewCache();
 	document.body.replaceChildren();
 	vi.unstubAllGlobals();
 	vi.resetAllMocks();

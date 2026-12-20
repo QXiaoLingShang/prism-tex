@@ -14,6 +14,7 @@
 		"noticeAutocompleteOn": "PrismTeX：已开启 LaTeX 智能补全",
 		"noticeAutocompleteOff": "PrismTeX：已关闭 LaTeX 智能补全",
 		"noticeCopied": "已复制 LaTeX 公式源码",
+		"copyFailed": "复制 LaTeX 失败，请检查剪贴板权限。",
 		"localeLoadFailed": "已改用内置翻译，请检查以下文件的格式和读取权限。",
 		"previewTitle": "实时预览",
 		"previewTyping": "输入中",

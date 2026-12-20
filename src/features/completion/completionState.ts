@@ -217,7 +217,7 @@ export function detailCoversFormula(state: EditorState, math: MathContext): bool
 	const menu = visibleMenu(state);
 	if (!menu) return false;
 	const visible = menu.detailOverride ?? state.facet(editorConfig).getSettings().showDetailPanel;
-	return visible && menu.math.from === math.from &&
+	return visible && !menu.trigger.closing && menu.math.from === math.from &&
 		!state.sliceDoc(math.contentFrom, menu.trigger.replaceFrom).trim() &&
 		!state.sliceDoc(menu.trigger.replaceTo, math.contentTo).trim();
 }

@@ -1,72 +1,63 @@
 import { finishRenderMath, loadMathJax, renderMath } from "obsidian";
 
-let mathJaxReadyPromise: Promise<boolean> | null = null;
-let mathJaxReady = false;
-let flushScheduled = false;
+const MAX_CACHE_SIZE = 300;
 
-export function isMathJaxReady(): boolean {
-	return mathJaxReady;
-}
+/** Shared by one plugin's editor views and rule dialogs. A failed load is retryable. */
+export class MathRenderer {
+	private loading?: Promise<boolean>;
+	private ready = false;
+	private flushScheduled = false;
+	private readonly cache = new Map<string, HTMLElement>();
 
-/** Concurrent views share an attempt. A failed load can be retried on the next request. */
-export function ensureMathJaxReady(): Promise<boolean> {
-	if (!mathJaxReadyPromise) {
-		mathJaxReadyPromise = Promise.resolve()
+	isReady(): boolean {
+		return this.ready;
+	}
+
+	ensureReady(): Promise<boolean> {
+		this.loading ??= Promise.resolve()
 			.then(() => loadMathJax())
 			.then(() => {
-				mathJaxReady = true;
+				this.ready = true;
 				return true;
 			})
 			.catch(() => {
-				mathJaxReadyPromise = null;
+				this.loading = undefined;
 				return false;
 			});
-	}
-	return mathJaxReadyPromise;
-}
-
-export function scheduleFinishRenderMath(): void {
-	if (flushScheduled) {
-		return;
-	}
-	flushScheduled = true;
-	queueMicrotask(() => {
-		flushScheduled = false;
-		void finishRenderMath();
-	});
-}
-
-const previewCache = new Map<string, HTMLElement>();
-const MAX_CACHE_SIZE = 300;
-
-/**
- * Renders a LaTeX expression for suggestion items, caching the resulting DOM tree
- * so repeated filtering/scrolling stays instantaneous.
- */
-export function renderCachedPreview(latex: string, display = false): HTMLElement {
-	const key = `${display ? "D" : "I"}:${latex}`;
-	const cached = previewCache.get(key);
-	if (cached) {
-		return cached.cloneNode(true) as HTMLElement;
+		return this.loading;
 	}
 
-	const rendered = renderMath(latex, display);
-	scheduleFinishRenderMath();
-
-	if (previewCache.size >= MAX_CACHE_SIZE) {
-		const first = previewCache.keys().next();
-		if (!first.done) {
-			previewCache.delete(first.value);
+	render(latex: string, display: boolean): HTMLElement {
+		const rendered = renderMath(latex, display);
+		if (!this.flushScheduled) {
+			this.flushScheduled = true;
+			queueMicrotask(() => {
+				this.flushScheduled = false;
+				void finishRenderMath();
+			});
 		}
+		return rendered;
 	}
-	previewCache.set(key, rendered.cloneNode(true) as HTMLElement);
-	return rendered;
+
+	/** Cache candidate examples only. Never keep live document text. */
+	renderCachedPreview(latex: string, display = false): HTMLElement {
+		const key = (display ? "D:" : "I:") + latex;
+		const cached = this.cache.get(key);
+		if (cached) return cached.cloneNode(true) as HTMLElement;
+		const rendered = this.render(latex, display);
+		if (this.cache.size >= MAX_CACHE_SIZE) {
+			const oldest = this.cache.keys().next();
+			if (!oldest.done) this.cache.delete(oldest.value);
+		}
+		this.cache.set(key, rendered.cloneNode(true) as HTMLElement);
+		return rendered;
+	}
+
+	clearPreviewCache(): void {
+		this.cache.clear();
+	}
 }
 
 export function hasMathRenderError(el: HTMLElement): boolean {
 	return el.querySelector('mjx-merror, [data-mml-node="merror"]') !== null;
-}
-
-export function clearPreviewCache(): void {
-	previewCache.clear();
 }

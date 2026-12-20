@@ -1,3 +1,4 @@
+import { MathRenderer } from "../../src/ui/mathRenderer.ts";
 import { getMessages } from "../fixtures/locales.ts";
 import { history } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
@@ -32,7 +33,7 @@ export function mountEditor() {
 			history(),
 			createEditorExtensions({
 				getSettings: () => settings, getMessages: () => getMessages("en"),
-				catalog: new LatexCatalog(), bindDetailShortcut: bind,
+				renderer: new MathRenderer(), catalog: new LatexCatalog(), bindDetailShortcut: bind,
 			}),
 		],
 	});

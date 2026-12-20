@@ -1,3 +1,4 @@
+import { MathRenderer } from "../../src/ui/mathRenderer.ts";
 import { getMessages } from "../fixtures/locales.ts";
 import assert from "node:assert/strict";
 import { EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
@@ -54,7 +55,7 @@ export function editing(doc = "$ $", head = 1, catalog = new LatexCatalog()) {
 	const cfg = {
 		getSettings: () => settings,
 		getMessages: () => getMessages("en"),
-		catalog,
+		renderer: new MathRenderer(), catalog,
 	};
 	const view = testView(doc, head, [
 		EditorState.allowMultipleSelections.of(true),

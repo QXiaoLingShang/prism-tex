@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MathRenderer } from "../../../../src/ui/mathRenderer.ts";
 import { describe, expect, test, vi } from "vitest";
 import { InputModal } from "../../../../src/settings/rules/inputModal.ts";
 import { DEFAULT_SETTINGS } from "../../../../src/settings/schema.ts";
@@ -10,7 +11,7 @@ const labels = getMessages("en").settings;
 
 function openRules() {
 	const save = vi.fn<ConstructorParameters<typeof InputModal>[3]>().mockResolvedValue(undefined);
-	const modal = new InputModal(host().app, { ...DEFAULT_SETTINGS }, labels, save);
+	const modal = new InputModal(host().app, { ...DEFAULT_SETTINGS }, labels, save, new MathRenderer());
 	modal.open();
 	const commands = find<HTMLTextAreaElement>(".prismtex-rule-area textarea");
 	const apply = find<HTMLButtonElement>(".prismtex-rule-footer .mod-cta");

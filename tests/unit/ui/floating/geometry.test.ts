@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { placeSuggestionList, placeDetailPanel, placeFloatingRect, rectOverlapArea, type Rect } from "../../../src/ui/floatingLayout.ts";
+import { placeSuggestionList, placeDetailPanel, placeFloatingRect, rectOverlapArea, type Rect } from "../../../../src/ui/floating/geometry.ts";
 
 const VIEWPORT: Rect = { left: 20, top: 20, right: 1000, bottom: 720 };
 

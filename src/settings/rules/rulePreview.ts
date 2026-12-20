@@ -1,7 +1,7 @@
 import type { SettingsMessages } from "../../i18n/messages";
-import { ensureMathJaxReady, hasMathRenderError, isMathJaxReady, renderCachedPreview } from "../../ui/mathRenderer";
+import { hasMathRenderError, type MathRenderer } from "../../ui/mathRenderer";
 
-export function rulePreview(root: HTMLElement, s: SettingsMessages) {
+export function rulePreview(root: HTMLElement, s: SettingsMessages, renderer: MathRenderer) {
 	const panel = root.createDiv("prismtex-rule-preview");
 	panel.createEl("strong", { text: s.previewLabel });
 	const query = panel.createEl("input", { type: "text", placeholder: s.tryInput, attr: { "aria-label": s.tryInput } });
@@ -20,7 +20,7 @@ export function rulePreview(root: HTMLElement, s: SettingsMessages) {
 	function render(latex: string) {
 		if (last !== latex || !panel.isConnected) return;
 		try {
-			const math = renderCachedPreview(latex, true);
+			const math = renderer.renderCachedPreview(latex, true);
 			if (!hasMathRenderError(math)) formula.replaceChildren(math);
 		} catch {
 			// The draft may be incomplete. Leave the literal source visible.
@@ -35,8 +35,8 @@ export function rulePreview(root: HTMLElement, s: SettingsMessages) {
 		formula.setText(latex || empty);
 		formula.toggleClass("is-empty", !latex);
 		if (!latex) return;
-		if (isMathJaxReady()) render(latex);
-		else void ensureMathJaxReady().then(ready => {
+		if (renderer.isReady()) render(latex);
+		else void renderer.ensureReady().then(ready => {
 			if (ready) render(latex);
 		});
 	}

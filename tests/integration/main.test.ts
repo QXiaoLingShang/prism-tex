@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
 import { getMessages } from "../fixtures/locales.ts";
-import { renderCachedPreview } from "../../src/ui/mathRenderer.ts";
 import { loadPlugin } from "../support/host.helper.ts";
 import { Notice, renderMath } from "../support/obsidian.mock.ts";
 import "../support/dom.helper.ts";
@@ -49,13 +48,17 @@ describe("PrismTeX lifecycle", () => {
 
 	test("unload clears cached renderings while repeated reads return independent nodes", async () => {
 		const { plugin } = await loadPlugin();
-		const first = renderCachedPreview("x");
+		const first = plugin.renderer.renderCachedPreview("x");
 		first.textContent = "changed";
-		expect(renderCachedPreview("x").textContent).toBe("x");
+		expect(plugin.renderer.renderCachedPreview("x").textContent).toBe("x");
 		expect(renderMath).toHaveBeenCalledOnce();
-		plugin.onunload();
-		expect(renderCachedPreview("x").textContent).toBe("x");
+		const other = await loadPlugin();
+		other.plugin.renderer.renderCachedPreview("x");
 		expect(renderMath).toHaveBeenCalledTimes(2);
+		plugin.onunload();
+		other.plugin.renderer.renderCachedPreview("x");
+		expect(plugin.renderer.renderCachedPreview("x").textContent).toBe("x");
+		expect(renderMath).toHaveBeenCalledTimes(3);
 	});
 
 	test("opening settings never rewrites data and later edits preserve unknown fields", async () => {

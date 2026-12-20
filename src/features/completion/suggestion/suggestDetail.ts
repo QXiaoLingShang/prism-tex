@@ -2,28 +2,27 @@ import { editorConfig } from "../../../editor/config";
 import type { EditorView } from "@codemirror/view";
 import { setIcon } from "obsidian";
 import { gridExample } from "../../../catalog/gridEntries";
-import { isMathJaxReady, renderCachedPreview } from "../../../ui/mathRenderer";
+import { hasMathRenderError, type MathRenderer } from "../../../ui/mathRenderer";
 import { planAt, suggestConfigFacet, toggleDetailEffect, completionField } from "../completionState";
 
-export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): void {
+export function renderSuggestionDetail(view: EditorView, panel: HTMLElement, renderer: MathRenderer): boolean {
 	const state = view.state.field(completionField, false);
 	const cfg = view.state.facet(editorConfig);
 	const messages = cfg.getMessages();
-	const msg = messages;
 
 	panel.empty();
 	panel.scrollTop = 0;
 	if (!state || !state.open) {
-		return;
+		return false;
 	}
 	const ranked = state.items[state.selectedIndex];
 	if (!ranked) {
-		return;
+		return false;
 	}
 	const { entry } = ranked;
 	const inline = state.math.type === "inline";
 	const parsed = planAt(view.state, entry, state.math, state.trigger);
-	if (!parsed) return;
+	if (!parsed) return false;
 
 	// VS Code SuggestDetailsWidget anatomy: header (.type + close) + scrollable docs
 	const headerEl = panel.createDiv({ cls: "prismtex-detail-header" });
@@ -51,15 +50,18 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 	});
 
 	// An isolated closing tag is not a renderable MathJax expression.
-	if (state.trigger.closing) return;
+	if (state.trigger.closing) return false;
 	const docsEl = panel.createDiv({ cls: "prismtex-detail-docs" });
 
 	const sized = entry.id.startsWith("grid-");
 	docsEl.toggleClass("is-grid", sized);
 	const mathBox = docsEl.createDiv({ cls: "prismtex-detail-math" });
-	if (isMathJaxReady()) {
+	let rendered = false;
+	if (renderer.isReady() && entry.preview.trim()) {
 		try {
-			mathBox.appendChild(renderCachedPreview(entry.preview, entry.blockOnly || entry.mode === "env"));
+			const math = renderer.renderCachedPreview(entry.preview, entry.blockOnly || entry.mode === "env");
+			mathBox.appendChild(math);
+			rendered = !hasMathRenderError(math);
 		} catch {
 			mathBox.setText(entry.preview);
 		}
@@ -68,7 +70,7 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 	}
 
 	if (sized) {
-		return;
+		return rendered;
 	}
 
 	const infoRow = docsEl.createDiv({ cls: "prismtex-detail-info-row" });
@@ -83,6 +85,7 @@ export function renderSuggestionDetail(view: EditorView, panel: HTMLElement): vo
 
 	if (entry.aliases && entry.aliases.length > 0) {
 		const aliasLine = docsEl.createDiv({ cls: "prismtex-detail-aliases" });
-		aliasLine.setText(`${msg.suggestAliasesLabel}: ${entry.aliases.join(", ")}`);
+		aliasLine.setText(`${messages.suggestAliasesLabel}: ${entry.aliases.join(", ")}`);
 	}
+	return rendered;
 }

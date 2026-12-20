@@ -7,6 +7,7 @@ import {
 	type SettingDefinitionControl,
 	type SettingDefinitionItem,
 } from "obsidian";
+import type { MathRenderer } from "../ui/mathRenderer";
 import type { Messages } from "../i18n/messages";
 import type { CatalogInput } from "../catalog/types";
 import { InputModal } from "./rules/inputModal";
@@ -16,6 +17,7 @@ import { isSettingKey, isControlKey, isControlValue, type ControlKey, type Prism
 type SettingKey = keyof PrismTexSettings;
 
 interface SettingsHost extends Plugin {
+	readonly renderer: MathRenderer;
 	settings: PrismTexSettings;
 	getMessages(): Messages;
 	updateSetting<K extends ControlKey>(key: K, value: PrismTexSettings[K]): Promise<boolean>;
@@ -72,7 +74,7 @@ export class PrismTexSettingTab extends PluginSettingTab {
 		return buildSettingGroups(messages, settings, setting => {
 			setting.setDesc(messages.rulesDesc).addButton(button => button
 				.setButtonText(messages.editInput)
-				.onClick(() => new InputModal(this.app, settings, messages, input => this.plugin.updateInput(input)).open()));
+				.onClick(() => new InputModal(this.app, settings, messages, input => this.plugin.updateInput(input), this.plugin.renderer).open()));
 		});
 	}
 

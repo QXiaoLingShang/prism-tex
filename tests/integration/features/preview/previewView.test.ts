@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test, vi } from "vitest";
 import { getMessages } from "../../../fixtures/locales.ts";
-import { previewPlacement } from "../../../../src/ui/floatingRegistry.ts";
 import { find } from "../../../support/dom.helper.ts";
 import { mountEditor } from "../../../support/view.helper.ts";
 import { Notice, renderMath } from "../../../support/obsidian.mock.ts";
@@ -17,14 +16,13 @@ describe("Inline preview overlay", () => {
 		await vi.advanceTimersByTimeAsync(32);
 		expect(renderMath).toHaveBeenCalledExactlyOnceWith("x+1", false);
 		expect(find(".prismtex-preview-body").textContent).toBe("x+1");
-		expect(previewPlacement.get(e.view)).not.toBeNull();
+		expect(find(".prismtex-preview-card").classList.contains("is-hidden")).toBe(false);
 		expect(writeText).not.toHaveBeenCalled();
 		find(".prismtex-preview-copy").click();
 		await Promise.resolve();
 		expect(writeText).toHaveBeenCalledExactlyOnceWith("x+1");
 		expect(Notice).toHaveBeenCalledWith(getMessages("en").noticeCopied);
 		e.destroy();
-		expect(previewPlacement.get(e.view)).toBeNull();
 		expect(document.querySelector(".prismtex-preview-card")).toBeNull();
 	});
 
@@ -53,5 +51,16 @@ describe("Inline preview overlay", () => {
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(renderMath).not.toHaveBeenCalled();
 		expect(document.querySelector(".prismtex-preview-card")).toBeNull();
+	});
+
+	test("clipboard rejection shows a localized failure without changing the document", async () => {
+		const e = mountEditor();
+		vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
+		e.type("x");
+		await vi.advanceTimersByTimeAsync(48);
+		find(".prismtex-preview-copy").click();
+		await Promise.resolve();
+		expect(Notice).toHaveBeenCalledWith(getMessages("en").copyFailed);
+		expect(e.view.state.sliceDoc()).toBe("$x $");
 	});
 });
