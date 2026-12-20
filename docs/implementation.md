@@ -104,12 +104,16 @@
 
 在插件根目录使用 pnpm 10.26 或更高版本运行 `pnpm install --frozen-lockfile`。`pnpm run dev` 监听构建，重新加载 Obsidian 插件后检查实际行为。
 
+运行 `pnpm test` 会先检查类型，再分别运行代码测试和仓库检查。`pnpm run test:unit`、`test:integration` 和 `test:contracts` 分别检查单元、跨模块行为和数据一致性。`pnpm run test:coverage` 统计源码覆盖率。`pnpm run test:meta` 需要 Git 工作树、可写临时目录和启动 Node 子进程的权限。
+
+从其他目录运行单个文件可用 `pnpm -C <插件目录> exec vitest run tests/unit/math/mathParser.test.ts`，用 `-t` 筛选标题，`--bail=1` 遇到首次失败停止。
+
 | 修改范围 | 自动化测试 | 隔离库检查 |
 | --- | --- | --- |
-| 公式识别 | [全文解析](../tests/mathContext.test.ts)、[增量对照](../tests/mathIndex.test.ts) | 跨行粘贴、未闭合公式、修改文首围栏 |
-| 补全与片段 | [编辑事务](../tests/editing.test.ts)、[短码](../tests/quickInput.test.ts)、[占位符](../tests/tabStops.test.ts) | 确认、撤销、嵌套跳转、输入法组词 |
-| 矩阵 | [结构编辑](../tests/gridEditing.test.ts)、[命令检查](../tests/editing.test.ts) | 行尾注释、嵌套环境、按键冲突 |
-| 预览与设置 | [渲染恢复](../tests/mathRenderer.test.ts)、[浮窗位置](../tests/floatingRegistry.test.ts)、[设置分组](../tests/settingGroups.test.ts)、[语言包](../tests/i18n.test.ts) | 双窗口、渲染失败、重载插件和语言切换 |
+| 公式识别 | [全文解析](../tests/unit/math/mathParser.test.ts)、[增量对照](../tests/integration/editor/mathIndex.test.ts) | 跨行粘贴、未闭合公式、修改文首围栏 |
+| 补全与片段 | [编辑事务](../tests/integration/editor/completion/acceptance.test.ts)、[短码](../tests/integration/math/quickInput.test.ts)、[占位符](../tests/integration/editor/navigation/tabStops.test.ts) | 确认、撤销、嵌套跳转、输入法组词 |
+| 矩阵 | [结构编辑](../tests/integration/editor/navigation/gridEditing.test.ts)、[命令检查](../tests/integration/editor/navigation/gridCommands.test.ts) | 行尾注释、嵌套环境、按键冲突 |
+| 预览与设置 | [渲染恢复](../tests/unit/ui/mathRenderer.test.ts)、[浮窗位置](../tests/unit/ui/floatingRegistry.test.ts)、[设置分组](../tests/contracts/settingGroups.test.ts)、[语言包](../tests/contracts/i18n.test.ts) | 双窗口、渲染失败、重载插件和语言切换 |
 
 在窄分屏中打开长公式的补全详情。横向滚动预览至公式末尾再滚回，确认源码和标题保持原位。切换到短公式后应完整居中显示。
 

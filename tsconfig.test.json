@@ -3,7 +3,9 @@
 	"compilerOptions": {
 		"allowImportingTsExtensions": true,
 		"skipLibCheck": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
 		"noEmit": true
 	},
-	"include": ["src/**/*.ts", "locales/*.json", "tests/**/*.ts"]
+	"include": ["src/**/*.ts", "locales/*.json", "tests/**/*.ts", "vitest.config.ts"]
 }

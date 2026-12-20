@@ -104,12 +104,16 @@ Both popups share [layout calculations](../../src/ui/floatingLayout.ts) and reco
 
 From the plugin root, install dependencies with pnpm 10.26 or later using `pnpm install --frozen-lockfile`. Run `pnpm run dev` for watch builds. Reload the plugin in Obsidian to test the result.
 
+Run `pnpm test` to check types, then run code and repository checks separately. Use `pnpm run test:unit`, `test:integration` or `test:contracts` for unit, cross-module or consistency checks. `pnpm run test:coverage` measures source coverage. `pnpm run test:meta` requires a Git checkout, writable temporary storage and permission to spawn Node processes.
+
+From another directory, use `pnpm -C <plugin-directory> exec vitest run tests/unit/math/mathParser.test.ts`. Filter titles with `-t` or stop after the first failure with `--bail=1`.
+
 | Area | Automated tests | Checks in an isolated vault |
 | --- | --- | --- |
-| Detection | [Full scan](../../tests/mathContext.test.ts), [incremental comparison](../../tests/mathIndex.test.ts) | Multiline paste, unclosed formulas and edits to early fences |
-| Completion and snippets | [Editing](../../tests/editing.test.ts), [short codes](../../tests/quickInput.test.ts), [placeholders](../../tests/tabStops.test.ts) | Acceptance, undo, nested navigation and IME composition |
-| Matrices | [Structural edits](../../tests/gridEditing.test.ts), [command checks](../../tests/editing.test.ts) | Trailing comments, nested environments and key conflicts |
-| Preview and settings | [Rendering](../../tests/mathRenderer.test.ts), [placement](../../tests/floatingRegistry.test.ts), [controls](../../tests/settingGroups.test.ts), [locales](../../tests/i18n.test.ts) | Multiple windows, rendering failures, plugin reload and language switching |
+| Detection | [Full scan](../../tests/unit/math/mathParser.test.ts), [incremental comparison](../../tests/integration/editor/mathIndex.test.ts) | Multiline paste, unclosed formulas and edits to early fences |
+| Completion and snippets | [Editing](../../tests/integration/editor/completion/acceptance.test.ts), [short codes](../../tests/integration/math/quickInput.test.ts), [placeholders](../../tests/integration/editor/navigation/tabStops.test.ts) | Acceptance, undo, nested navigation and IME composition |
+| Matrices | [Structural edits](../../tests/integration/editor/navigation/gridEditing.test.ts), [command checks](../../tests/integration/editor/navigation/gridCommands.test.ts) | Trailing comments, nested environments and key conflicts |
+| Preview and settings | [Rendering](../../tests/unit/ui/mathRenderer.test.ts), [placement](../../tests/unit/ui/floatingRegistry.test.ts), [controls](../../tests/contracts/settingGroups.test.ts), [locales](../../tests/contracts/i18n.test.ts) | Multiple windows, rendering failures, plugin reload and language switching |
 
 In a narrow split pane, open completion details for a wide formula. Scroll the preview horizontally to the end and back. The source and header should stay in place. Switch to a short formula and check that it fits and stays centered.
 

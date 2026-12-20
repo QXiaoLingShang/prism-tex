@@ -27,6 +27,17 @@ export default tseslint.config(
 		languageOptions: { globals: globals.node },
 		rules: { "obsidianmd/no-nodejs-modules": "off" },
 	},
+	{
+		files: ["tests/**/*.ts", "vitest.config.ts"],
+		languageOptions: {
+			globals: globals.node,
+			parserOptions: { projectService: false, project: "./tsconfig.test.json" },
+		},
+		rules: {
+			"obsidianmd/no-nodejs-modules": "off",
+			"@typescript-eslint/no-unused-vars": "error",
+		},
+	},
 	globalIgnores([
 		"node_modules",
 		"dist",
@@ -38,6 +49,5 @@ export default tseslint.config(
 		"scripts/version-bump.mjs",
 		"versions.json",
 		"main.js",
-		"tests",
 	]),
 );

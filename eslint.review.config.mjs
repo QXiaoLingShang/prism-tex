@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 
 // Keep the regular lint pass on the current plugin. These two older rules
 // flag style resets and API calls that newer versions deliberately accept.
-export default tseslint.config({
+const source = {
 	files: ["src/**/*.ts"],
 	ignores: ["**/*.d.ts"],
 	languageOptions: {
@@ -25,5 +25,14 @@ export default tseslint.config({
 		"@typescript-eslint/no-unsafe-member-access": "warn",
 		"@typescript-eslint/no-unsafe-argument": "warn",
 		"@typescript-eslint/no-unsafe-return": "warn",
+	},
+};
+
+export default tseslint.config(source, {
+	...source,
+	files: ["tests/**/*.ts", "vitest.config.ts"],
+	languageOptions: {
+		...source.languageOptions,
+		parserOptions: { ...source.languageOptions.parserOptions, project: "./tsconfig.test.json" },
 	},
 });

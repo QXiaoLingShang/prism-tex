@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Split the editor regression suite by behavior. Vitest runs unit, integration, consistency and repository checks separately, with type checks and both ESLint passes covering the tests.
+
 ## [0.6.0] - 2026-12-19
 
 ### Added

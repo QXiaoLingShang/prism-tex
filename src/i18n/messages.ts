@@ -140,7 +140,7 @@ function withOverrides(locale: ResolvedLocale, value: unknown): LocaleBundle {
  */
 export async function loadExternalLocaleOverrides(
 	pluginDir: string,
-	adapter: DataAdapter,
+	adapter: Pick<DataAdapter, "exists" | "read">,
 ): Promise<void> {
 	const locales: ResolvedLocale[] = ["en", "zh-CN", "zh-TW", "ja"];
 	for (const locale of locales) {
