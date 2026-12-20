@@ -29,7 +29,7 @@
 		"lint": "eslint . --max-warnings 0",
 		"lint:review": "eslint --config eslint.review.config.mjs --max-warnings 0 src tests vitest.config.ts",
 		"check:compat": "tsc --noEmit --skipLibCheck --types obsidian --resolveJsonModule false",
-		"verify": "pnpm run lint && pnpm run lint:review && pnpm run check:compat && pnpm test && pnpm run build"
+		"verify": "pnpm run lint && pnpm run lint:review && pnpm run check:compat && pnpm run test:types && pnpm run test:coverage && pnpm run test:meta && pnpm run build"
 	},
 	"keywords": [
 		"obsidian",

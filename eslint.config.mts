@@ -38,7 +38,28 @@ export default tseslint.config(
 			"@typescript-eslint/no-unused-vars": "error",
 		},
 	},
+	{
+		files: ["tests/**/*.test.ts"],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector: "Program > ExpressionStatement > CallExpression[callee.name=/^(test|it)$/]",
+					message: "Group related tests in describe().",
+				},
+				{
+					selector: "MemberExpression[object.name=/^(test|it|describe|suite)$/][property.name=/^(skip|only|todo|skipIf|runIf)$/]",
+					message: "Keep every committed test active. Filter locally with the Vitest CLI.",
+				},
+				{
+					selector: "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+					message: "Keep host type bridges in tests/support/.",
+				},
+			],
+		},
+	},
 	globalIgnores([
+		"coverage",
 		"node_modules",
 		"dist",
 		"locales",

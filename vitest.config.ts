@@ -1,5 +1,14 @@
+import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+
+// Vitest's perFile option replaces the aggregate check. Give each source its
+// own threshold so a new untested module cannot hide behind the overall score.
+const fileThresholds = Object.fromEntries(
+	readdirSync(new URL("./src/", import.meta.url), { recursive: true, encoding: "utf8" })
+		.filter(file => file.endsWith(".ts") && !file.endsWith(".d.ts"))
+		.map(file => ["src/" + file.replace(/\\/g, "/"), { lines: 70 }]),
+);
 
 export default defineConfig({
 	root: fileURLToPath(new URL(".", import.meta.url)),
@@ -20,6 +29,10 @@ export default defineConfig({
 			include: ["src/**/*.ts"],
 			exclude: ["src/**/*.d.ts"],
 			reporter: ["text", "json-summary"],
+			thresholds: {
+				lines: 90, statements: 90, functions: 90, branches: 90,
+				...fileThresholds,
+			},
 		},
 	},
 });

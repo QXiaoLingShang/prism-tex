@@ -106,6 +106,8 @@ From the plugin root, install dependencies with pnpm 10.26 or later using `pnpm 
 
 Run `pnpm test` to check types, then run code and repository checks separately. Use `pnpm run test:unit`, `test:integration` or `test:contracts` for unit, cross-module or consistency checks. `pnpm run test:coverage` measures source coverage. `pnpm run test:meta` requires a Git checkout, writable temporary storage and permission to spawn Node processes.
 
+`pnpm run verify` requires at least 90% coverage of lines, statements, functions and branches, and at least 70% line coverage per file. The V8 report includes unimported source files and excludes declarations. See `coverage/coverage-summary.json` for the summary. UI tests use CodeMirror in jsdom with simulated Obsidian APIs. Check actual layout, IME behavior and window focus in an isolated vault.
+
 From another directory, use `pnpm -C <plugin-directory> exec vitest run tests/unit/math/mathParser.test.ts`. Filter titles with `-t` or stop after the first failure with `--bail=1`.
 
 | Area | Automated tests | Checks in an isolated vault |
@@ -125,5 +127,5 @@ For performance comparisons, keep the Obsidian version, note and visible UI cons
 
 1. Match the versions in [package.json](../../package.json) and [manifest.json](../../manifest.json). If the minimum Obsidian version changes, check the fallback mapping in [versions.json](../../versions.json).
 2. Archive the [English](../../CHANGELOG.md) and [Chinese](../../CHANGELOG_CN.md) entries and leave the unreleased sections empty. Preview the bilingual notes with `node scripts/release-notes.mjs X.Y.Z`, substituting the target version.
-3. Run `pnpm run verify` for both ESLint passes, compatibility, test types, tests and the production build. After merging, check [CI on main](../../.github/workflows/ci.yml).
+3. Run `pnpm run verify` for both ESLint passes, compatibility, test types, tests, coverage and the production build. After merging, check [CI on main](../../.github/workflows/ci.yml).
 4. When publishing, push a tag on the verified main commit matching the manifest version without a leading `v`. The [release workflow](../../.github/workflows/release.yml) attests and uploads `main.js`, `manifest.json` and `styles.css`.

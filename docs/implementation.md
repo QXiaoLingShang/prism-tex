@@ -106,6 +106,8 @@
 
 运行 `pnpm test` 会先检查类型，再分别运行代码测试和仓库检查。`pnpm run test:unit`、`test:integration` 和 `test:contracts` 分别检查单元、跨模块行为和数据一致性。`pnpm run test:coverage` 统计源码覆盖率。`pnpm run test:meta` 需要 Git 工作树、可写临时目录和启动 Node 子进程的权限。
 
+`pnpm run verify` 要求源码行、语句、函数和分支覆盖率各达到 90%，单文件行覆盖率达到 70%。V8 报告包含未导入的源码，排除类型声明，摘要写入 `coverage/coverage-summary.json`。界面测试在 jsdom 中使用真实 CodeMirror 和模拟的 Obsidian API。仍需在隔离库核对实际排版、输入法和窗口焦点。
+
 从其他目录运行单个文件可用 `pnpm -C <插件目录> exec vitest run tests/unit/math/mathParser.test.ts`，用 `-t` 筛选标题，`--bail=1` 遇到首次失败停止。
 
 | 修改范围 | 自动化测试 | 隔离库检查 |
@@ -125,5 +127,5 @@
 
 1. 同步 [package.json](../package.json) 和 [manifest.json](../manifest.json) 的版本。最低 Obsidian 版本变化时，核对 [versions.json](../versions.json) 的回退映射。
 2. 归档[英文日志](../CHANGELOG.md)和[中文日志](../CHANGELOG_CN.md)，保留空的未发布区。将 `X.Y.Z` 换成目标版本，运行 `node scripts/release-notes.mjs X.Y.Z` 预览双语发布说明。
-3. 运行 `pnpm run verify`，检查两套 ESLint、兼容性、测试类型、自动化测试和生产构建。合并后确认 [main 分支 CI](../.github/workflows/ci.yml) 通过。
+3. 运行 `pnpm run verify`，检查两套 ESLint、兼容性、测试类型、自动化测试、覆盖率和生产构建。合并后确认 [main 分支 CI](../.github/workflows/ci.yml) 通过。
 4. 正式发布时，在已验证的主分支提交上推送与清单一致的标签，省略 `v` 前缀。[发布工作流](../.github/workflows/release.yml) 生成构建证明并上传 `main.js`、`manifest.json` 和 `styles.css`。
