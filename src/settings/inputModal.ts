@@ -6,7 +6,7 @@ import type { SettingsMessages } from "../i18n/messages";
 import { createRuleHelp, type RulePage } from "./ruleGuide";
 import { ruleMessage } from "./ruleMessage";
 import { rulePreview } from "./rulePreview";
-import { DERIVATIVE, EXAMPLE_COMMANDS, type PrismTexSettings } from "./settings";
+import { DERIVATIVE, EXAMPLE_COMMANDS, type PrismTexSettings } from "./schema";
 import { templateBuilder } from "./templateBuilder";
 
 function ruleArea(root: HTMLElement, label: string, value: string, placeholder: string) {

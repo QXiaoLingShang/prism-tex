@@ -10,6 +10,10 @@
 - Expanded regression tests for custom commands, both settings interfaces, rule previews, suggestion layout, CodeMirror undo and plugin cleanup.
 - Split the editor regression suite by behavior. Vitest runs unit, integration, consistency and repository checks separately, with type checks and both ESLint passes covering the tests.
 
+### Fixed
+
+- Validate saved settings individually, bound suggestion counts and preserve unknown fields on save. Unreadable rule data remains read-only.
+
 ## [0.6.0] - 2026-12-19
 
 ### Added

@@ -1,6 +1,7 @@
 import { Facet, MapMode, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
 import type { MathContext } from "../../math/mathParser";
-import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
+import type { PrismTexSettings } from "../../settings/schema";
+import type { ResolvedLocale } from "../../i18n/locales";
 import { insertionEndEffect } from "../editing";
 import { maskQuotes, mathAt, quotePrefix } from "../mathIndex";
 

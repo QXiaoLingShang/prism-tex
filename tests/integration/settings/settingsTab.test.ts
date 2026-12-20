@@ -41,6 +41,9 @@ describe("Obsidian settings controls", () => {
 		await tab.setControlValue("enableAutocomplete", "true");
 		await tab.setControlValue("previewPosition", "left");
 		await tab.setControlValue("maxSuggestions", "10");
+		await tab.setControlValue("maxSuggestions", 0);
+		await tab.setControlValue("maxSuggestions", NaN);
+		await tab.setControlValue("customCommands", "broken");
 		expect(save).not.toHaveBeenCalled();
 	});
 

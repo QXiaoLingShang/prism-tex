@@ -13,7 +13,7 @@ import {
 	hasMathRenderError,
 	scheduleFinishRenderMath,
 } from "../../ui/mathRenderer";
-import type { ResolvedLocale } from "../../settings/settings";
+import type { ResolvedLocale } from "../../i18n/locales";
 import {
 	getEditorViewportRect,
 	getNativeBlockPreview,

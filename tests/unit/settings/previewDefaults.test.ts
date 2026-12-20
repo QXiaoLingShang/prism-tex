@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS } from "../../../src/settings/settings.ts";
+import { DEFAULT_SETTINGS } from "../../../src/settings/schema.ts";
 
 describe("Preview defaults", () => {
 	test("active preview protection remains opt-in", () => {

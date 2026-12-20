@@ -13,9 +13,11 @@
 | 编辑器视图 | 浮窗、布局帧、事件监听器 | 每个窗口独立维护，视图销毁时释放 |
 | 共享模块 | 语言包、MathJax 加载任务、候选预览缓存 | 插件卸载时清空预览缓存 |
 
-新增设置时，先修改[默认值和读取逻辑](../src/settings/settings.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/messages.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
+新增设置时，先修改[默认值和读取逻辑](../src/settings/schema.ts)，再添加[控件定义](../src/settings/settingGroups.ts)和[四份翻译](../locales/)。[语言包加载器](../src/i18n/messages.ts) 还会读取插件目录下的 `locales/<locale>.json`，允许用户覆盖内置翻译。
 
 [设置页](../src/settings/settingsTab.ts)和命令面板共用 `updateSetting`。[设置写入队列](../src/settings/settingsWriter.ts)从上次保存成功的快照合并变更。写入成功后才更新内存或切换词库。写入失败时，普通控件恢复原值，规则草稿留在编辑器中。
+
+读取时逐项恢复默认值，兼容布尔字符串和整数字符串，候选数限制为 5 到 50。启动不写回文件，显式保存时保留未知字段。规则字段类型错误或数据不可读时禁止写入。
 
 ## 公式识别
 

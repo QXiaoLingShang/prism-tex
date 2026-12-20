@@ -57,4 +57,12 @@ describe("PrismTeX lifecycle", () => {
 		expect(renderCachedPreview("x").textContent).toBe("x");
 		expect(renderMath).toHaveBeenCalledTimes(2);
 	});
+
+	test("opening settings never rewrites data and later edits preserve unknown fields", async () => {
+		const { plugin, save } = await loadPlugin({ future: { value: 1 }, enableAutocomplete: "false" });
+		expect(plugin.settings.enableAutocomplete).toBe(false);
+		expect(save).not.toHaveBeenCalled();
+		await plugin.updateSetting("language", "ja");
+		expect(save).toHaveBeenCalledWith({ ...plugin.settings, future: { value: 1 } });
+	});
 });

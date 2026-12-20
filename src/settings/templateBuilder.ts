@@ -3,7 +3,7 @@ import type { SettingsMessages } from "../i18n/messages";
 import { parseSnippetTemplate } from "../math/snippetParser";
 import { convertZeroBased } from "../math/zeroBasedTemplate";
 import { ZERO_BASED_DERIVATIVE } from "./ruleGuide";
-import { DERIVATIVE } from "./settings";
+import { DERIVATIVE } from "./schema";
 import { ruleMessage } from "./ruleMessage";
 
 export function templateBuilder(

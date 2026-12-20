@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { LatexCatalog } from "../../src/catalog/latexCatalog.ts";
-import { DERIVATIVE, EXAMPLE_COMMANDS } from "../../src/settings/settings.ts";
+import { DERIVATIVE, EXAMPLE_COMMANDS } from "../../src/settings/schema.ts";
 import { getMessages } from "../../src/i18n/messages.ts";
 import { convertZeroBased } from "../../src/math/zeroBasedTemplate.ts";
 import { ruleGuide, ZERO_BASED_DERIVATIVE } from "../../src/settings/ruleGuide.ts";

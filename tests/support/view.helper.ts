@@ -4,7 +4,7 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, vi } from "vitest";
 import { LatexCatalog } from "../../src/catalog/latexCatalog.ts";
 import { createEditorExtensions } from "../../src/editor/extensions.ts";
-import { DEFAULT_SETTINGS } from "../../src/settings/settings.ts";
+import { DEFAULT_SETTINGS } from "../../src/settings/schema.ts";
 import "./dom.helper.ts";
 
 const views = new Set<EditorView>();

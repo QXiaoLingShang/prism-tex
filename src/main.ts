@@ -12,8 +12,8 @@ import {
 	DEFAULT_SETTINGS,
 	readSettings,
 	type PrismTexSettings,
-	type ResolvedLocale,
-} from "./settings/settings";
+} from "./settings/schema";
+import type { ResolvedLocale } from "./i18n/locales";
 import { initialCatalog, SettingsWriter } from "./settings/settingsWriter";
 import { PrismTexSettingTab } from "./settings/settingsTab";
 
@@ -30,14 +30,15 @@ export default class PrismTexPlugin extends Plugin {
 	}
 
 	async onload(): Promise<void> {
+		this.writer = undefined;
+		let saved: object = {};
 		let readable = true;
 		try {
 			const loaded: unknown = await this.loadData();
-			if (loaded !== null && (typeof loaded !== "object" || Array.isArray(loaded))) {
-				throw new Error("Invalid plugin settings");
-			}
 			this.settings = readSettings(loaded);
+			if (loaded && typeof loaded === "object") saved = loaded;
 		} catch {
+			this.settings = { ...DEFAULT_SETTINGS };
 			readable = false;
 		}
 		if (this.manifest.dir) {
@@ -46,7 +47,7 @@ export default class PrismTexPlugin extends Plugin {
 
 		const catalog = initialCatalog(this.settings);
 		this.catalog = catalog ?? new LatexCatalog();
-		if (readable) this.writer = new SettingsWriter(this.settings, this.catalog, snapshot => this.saveData(snapshot));
+		if (readable) this.writer = new SettingsWriter(this.settings, this.catalog, snapshot => this.saveData({ ...saved, ...snapshot }));
 		const msg = getMessages(this.getResolvedLocale());
 
 		if (!readable) new Notice(msg.settings.loadFailed);

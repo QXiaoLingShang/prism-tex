@@ -1,6 +1,6 @@
 import { LatexCatalog } from "../catalog/latexCatalog";
 import type { CatalogInput } from "../catalog/types";
-import type { PrismTexSettings } from "./settings";
+import type { PrismTexSettings } from "./schema";
 
 /** Keep malformed saved rules available to repair, without activating a partial catalog. */
 export function initialCatalog(settings: CatalogInput) {

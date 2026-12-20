@@ -6,7 +6,8 @@ import type { LatexCatalog, RankedLatexEntry } from "../../catalog/latexCatalog"
 import { matchCompletionTrigger, type CompletionTriggerMatch } from "../../math/completionRules";
 import type { MathContext } from "../../math/mathParser";
 import { environmentToClose } from "../../math/mathStructure";
-import type { PrismTexSettings, ResolvedLocale } from "../../settings/settings";
+import type { PrismTexSettings } from "../../settings/schema";
+import type { ResolvedLocale } from "../../i18n/locales";
 import { editedAtCaret, endEditingEffect, movedSelection, typedFrom } from "../editing";
 import { popupsHidden, setHiddenFormula } from "../popups";
 import { formulaText, manualMathAt, mathAt, structureAt } from "../mathIndex";

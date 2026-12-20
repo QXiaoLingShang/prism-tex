@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { LatexCatalog } from "../../../src/catalog/latexCatalog.ts";
-import { DEFAULT_SETTINGS, readSettings } from "../../../src/settings/settings.ts";
+import { DEFAULT_SETTINGS, readSettings } from "../../../src/settings/schema.ts";
 import { SettingsWriter } from "../../../src/settings/settingsWriter.ts";
 import { draft } from "../../fixtures/catalog.ts";
 

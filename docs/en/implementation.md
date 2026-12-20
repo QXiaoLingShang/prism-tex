@@ -13,9 +13,11 @@ The [plugin entry point](../../src/main.ts) loads settings, translations and the
 | Editor view | Popups, layout frames and listeners | Each window manages its own views. Destroying a view releases its resources. |
 | Shared modules | Translations, MathJax loading and suggestion previews | Unloading the plugin clears the preview cache. |
 
-For a new setting, update [defaults and loading](../../src/settings/settings.ts), [control definitions](../../src/settings/settingGroups.ts) and [all four translations](../../locales/). The [locale loader](../../src/i18n/messages.ts) also reads overrides from `locales/<locale>.json` in the installed plugin directory.
+For a new setting, update [defaults and loading](../../src/settings/schema.ts), [control definitions](../../src/settings/settingGroups.ts) and [all four translations](../../locales/). The [locale loader](../../src/i18n/messages.ts) also reads overrides from `locales/<locale>.json` in the installed plugin directory.
 
 The [settings tab](../../src/settings/settingsTab.ts) and command palette call `updateSetting`. The [settings writer](../../src/settings/settingsWriter.ts) merges each change into the last saved snapshot. Settings and catalog entries take effect only after a successful write. On failure, controls revert and the rule editor keeps its draft.
+
+Settings fall back independently. Boolean and integer strings are accepted on load, with suggestion counts bounded to 5–50. Startup never writes settings. Explicit saves retain unknown keys. Unreadable data or non-string rules disable writes.
 
 ## Formula detection
 

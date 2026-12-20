@@ -4,7 +4,7 @@ import jaLocale from "../../locales/ja.json";
 import zhCnLocale from "../../locales/zh-CN.json";
 import zhTwLocale from "../../locales/zh-TW.json";
 import { LATEX_CATEGORIES, type LatexCategory, type LatexEntry } from "../catalog/types";
-import type { LanguageSetting, ResolvedLocale } from "../settings/settings";
+import type { LanguageSetting, ResolvedLocale } from "./locales";
 
 const SETTINGS_KEYS = [
 	"structureDiagnosticsName", "structureDiagnosticsDesc",

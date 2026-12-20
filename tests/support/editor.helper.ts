@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import { LatexCatalog } from "../../src/catalog/latexCatalog.ts";
-import { DEFAULT_SETTINGS } from "../../src/settings/settings.ts";
+import { DEFAULT_SETTINGS } from "../../src/settings/schema.ts";
 import { inlinePreviewStateField } from "../../src/editor/preview/previewState.ts";
 import { createEditorExtensions } from "../../src/editor/extensions.ts";
 import { vscodeSuggestField } from "../../src/editor/completion/suggestState.ts";

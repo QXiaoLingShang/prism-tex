@@ -3,47 +3,30 @@ import {
 	Setting,
 	requireApiVersion,
 	type App,
+	type Plugin,
 	type SettingDefinitionControl,
 	type SettingDefinitionItem,
 } from "obsidian";
 import { getMessages } from "../i18n/messages";
-import type PrismTexPlugin from "../main";
+import type { CatalogInput } from "../catalog/types";
+import type { ResolvedLocale } from "../i18n/locales";
 import { InputModal } from "./inputModal";
 import { buildSettingGroups } from "./settingGroups";
-import { DEFAULT_SETTINGS, type LanguageSetting, type PreviewPosition, type PrismTexSettings } from "./settings";
+import { isSettingKey, isControlKey, isControlValue, type ControlKey, type PrismTexSettings } from "./schema";
 
 type SettingKey = keyof PrismTexSettings;
 
-type BooleanSettingKey = {
-	[K in SettingKey]: PrismTexSettings[K] extends boolean ? K : never
-}[SettingKey];
-
-function isBooleanSettingKey(key: string): key is BooleanSettingKey {
-	return isSettingKey(key) && typeof DEFAULT_SETTINGS[key] === "boolean";
-}
-
-function isLanguageSetting(value: unknown): value is LanguageSetting {
-	return (
-		value === "auto" ||
-		value === "zh-CN" ||
-		value === "zh-TW" ||
-		value === "en" ||
-		value === "ja"
-	);
-}
-
-function isPreviewPosition(value: unknown): value is PreviewPosition {
-	return value === "above" || value === "below";
-}
-
-function isSettingKey(key: string): key is SettingKey {
-	return Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key);
+interface SettingsHost extends Plugin {
+	settings: PrismTexSettings;
+	getResolvedLocale(): ResolvedLocale;
+	updateSetting<K extends ControlKey>(key: K, value: PrismTexSettings[K]): Promise<boolean>;
+	updateInput(input: CatalogInput): Promise<void>;
 }
 
 export class PrismTexSettingTab extends PluginSettingTab {
-	plugin: PrismTexPlugin;
+	plugin: SettingsHost;
 
-	constructor(app: App, plugin: PrismTexPlugin) {
+	constructor(app: App, plugin: SettingsHost) {
 		super(app, plugin);
 		this.plugin = plugin;
 	}
@@ -60,20 +43,8 @@ export class PrismTexSettingTab extends PluginSettingTab {
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
-		let save: Promise<boolean>;
-		if (key === "language" && isLanguageSetting(value)) {
-			save = this.plugin.updateSetting(key, value);
-		} else if (key === "previewPosition" && isPreviewPosition(value)) {
-			save = this.plugin.updateSetting(key, value);
-		} else if (key === "maxSuggestions" && typeof value === "number") {
-			save = this.plugin.updateSetting(key, value);
-		} else if (isBooleanSettingKey(key) && typeof value === "boolean") {
-			save = this.plugin.updateSetting(key, value);
-		} else {
-			return;
-		}
-
-		const saved = await save;
+		if (!isControlKey(key) || !isControlValue(key, value)) return;
+		const saved = await this.plugin.updateSetting(key, value);
 		if (!saved || key === "language") {
 			if (requireApiVersion("1.13.0")) {
 				// Obsidian preserves the focused row on update, including stale control values.

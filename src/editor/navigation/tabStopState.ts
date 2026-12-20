@@ -1,6 +1,6 @@
 import { Facet, RangeSetBuilder, StateEffect, StateField, type Transaction } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
-import type { PrismTexSettings } from "../../settings/settings";
+import type { PrismTexSettings } from "../../settings/schema";
 import { endEditingEffect, movedSelection } from "../editing";
 
 export interface TabStopRange {

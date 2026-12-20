@@ -1,5 +1,5 @@
 import type { SettingsMessages } from "../i18n/messages";
-import { DERIVATIVE } from "./settings";
+import { DERIVATIVE } from "./schema";
 
 export type RulePage = "commands" | "shortcuts" | "template";
 

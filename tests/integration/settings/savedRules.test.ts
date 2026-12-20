@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { LatexCatalog } from "../../../src/catalog/latexCatalog.ts";
-import { DEFAULT_SETTINGS, EXAMPLE_COMMANDS, readSettings } from "../../../src/settings/settings.ts";
+import { DEFAULT_SETTINGS, EXAMPLE_COMMANDS, readSettings } from "../../../src/settings/schema.ts";
 import { initialCatalog } from "../../../src/settings/settingsWriter.ts";
 import { draft } from "../../fixtures/catalog.ts";
 
@@ -26,7 +26,6 @@ describe("Saved command definitions", () => {
 		}
 		assert.ok(new LatexCatalog(draft(EXAMPLE_COMMANDS)).quickEntry("pd"));
 		assert.equal(new LatexCatalog(draft('dd = """ \\mathrm{d} """ | differential')).quickEntry("dd")?.insert, " \\mathrm{d} ");
-		// @ts-expect-error Corrupt persisted data can violate the settings schema.
 		assert.throws(() => readSettings({ customCommands: null }));
 	});
 

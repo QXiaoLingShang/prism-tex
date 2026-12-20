@@ -1,6 +1,6 @@
 import { Prec, type Extension } from "@codemirror/state";
 import { keymap, type EditorView } from "@codemirror/view";
-import type { PrismTexSettings } from "../../settings/settings";
+import type { PrismTexSettings } from "../../settings/schema";
 import { acceptSuggestEntry, expandQuickInput } from "../completion/completionActions";
 import { composing, isVscodeSuggestOpen, suggestConfigFacet } from "../completion/suggestState";
 import { endEditingEffect, typedFrom } from "../editing";

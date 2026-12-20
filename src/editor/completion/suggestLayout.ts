@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { RankedLatexEntry } from "../../catalog/latexCatalog";
 import { getEntryDescription } from "../../i18n/messages";
-import type { ResolvedLocale } from "../../settings/settings";
+import type { ResolvedLocale } from "../../i18n/locales";
 import {
 	getNativeBlockPreview,
 	getEditorViewportRect,

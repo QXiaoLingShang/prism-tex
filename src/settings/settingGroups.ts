@@ -1,6 +1,6 @@
 import type { Setting, SettingDefinitionControl, SettingDefinitionGroup } from "obsidian";
 import type { SettingsMessages } from "../i18n/messages";
-import type { PrismTexSettings } from "./settings";
+import { schema, type PrismTexSettings } from "./schema";
 
 type SettingKey = keyof PrismTexSettings;
 
@@ -11,6 +11,12 @@ type SettingsGroup = Omit<SettingDefinitionGroup<SettingKey>, "items"> & {
 		render: (setting: Setting) => void;
 	})[];
 };
+
+type ToggleKey = { [K in SettingKey]: PrismTexSettings[K] extends boolean ? K : never }[SettingKey];
+
+function toggle(key: ToggleKey, name: string, desc?: string, visible?: () => boolean): SettingDefinitionControl<SettingKey> {
+	return { name, desc, visible, control: { type: "toggle", key } };
+}
 
 export function buildSettingGroups(
 	s: SettingsMessages,
@@ -42,11 +48,7 @@ export function buildSettingGroups(
 					visible: () => true,
 					render: renderInput,
 				},
-				{
-					name: s.structureDiagnosticsName,
-					desc: s.structureDiagnosticsDesc,
-					control: { type: "toggle", key: "enableStructureDiagnostics" },
-				},
+				toggle("enableStructureDiagnostics", s.structureDiagnosticsName, s.structureDiagnosticsDesc),
 			],
 		},
 		{
@@ -54,27 +56,10 @@ export function buildSettingGroups(
 			id: "preview",
 			heading: s.headingPreview,
 			items: [
-				{
-					name: s.enableInlinePreviewName,
-					desc: s.enableInlinePreviewDesc,
-					control: { type: "toggle", key: "enableInlinePreview" },
-				},
-				{
-					name: s.previewUnclosedName,
-					visible: () => settings.enableInlinePreview,
-					control: { type: "toggle", key: "previewUnclosedMath" },
-				},
-				{
-					name: s.previewBlockName,
-					visible: () => settings.enableInlinePreview,
-					control: { type: "toggle", key: "previewBlockMath" },
-				},
-				{
-					name: s.suppressDuplicateBlockName,
-					visible: () => settings.enableInlinePreview && settings.previewBlockMath,
-					desc: s.suppressDuplicateBlockDesc,
-					control: { type: "toggle", key: "suppressDuplicateBlockPreview" },
-				},
+				toggle("enableInlinePreview", s.enableInlinePreviewName, s.enableInlinePreviewDesc),
+				toggle("previewUnclosedMath", s.previewUnclosedName, undefined, () => settings.enableInlinePreview),
+				toggle("previewBlockMath", s.previewBlockName, undefined, () => settings.enableInlinePreview),
+				toggle("suppressDuplicateBlockPreview", s.suppressDuplicateBlockName, s.suppressDuplicateBlockDesc, () => settings.enableInlinePreview && settings.previewBlockMath),
 				{
 					name: s.previewPositionName,
 					visible: () => settings.enableInlinePreview,
@@ -95,48 +80,21 @@ export function buildSettingGroups(
 			id: "autocomplete",
 			heading: s.headingAutocomplete,
 			items: [
-				{
-					name: s.enableAutocompleteName,
-					desc: s.enableAutocompleteDesc,
-					control: { type: "toggle", key: "enableAutocomplete" },
-				},
-				{
-					name: s.triggerBackslashName,
-					visible: () => settings.enableAutocomplete,
-					desc: s.triggerBackslashDesc,
-					control: { type: "toggle", key: "triggerOnBackslashOnly" },
-				},
-				{
-					name: s.avoidMathBlocksName,
-					desc: s.avoidMathBlocksDesc,
-					control: { type: "toggle", key: "avoidMathBlocks" },
-				},
-				{
-					name: s.showDetailPanelName,
-					desc: s.showDetailPanelDesc,
-					control: { type: "toggle", key: "showDetailPanel" },
-				},
-				{
-					name: s.enableGhostTextName,
-					desc: s.enableGhostTextDesc,
-					control: { type: "toggle", key: "enableGhostText" },
-				},
-				{
-					name: s.tabToAcceptName,
-					control: { type: "toggle", key: "tabToAccept" },
-				},
-				{
-					name: s.enterToAcceptName,
-					control: { type: "toggle", key: "enterToAccept" },
-				},
+				toggle("enableAutocomplete", s.enableAutocompleteName, s.enableAutocompleteDesc),
+				toggle("triggerOnBackslashOnly", s.triggerBackslashName, s.triggerBackslashDesc, () => settings.enableAutocomplete),
+				toggle("avoidMathBlocks", s.avoidMathBlocksName, s.avoidMathBlocksDesc),
+				toggle("showDetailPanel", s.showDetailPanelName, s.showDetailPanelDesc),
+				toggle("enableGhostText", s.enableGhostTextName, s.enableGhostTextDesc),
+				toggle("tabToAccept", s.tabToAcceptName),
+				toggle("enterToAccept", s.enterToAcceptName),
 				{
 					name: s.maxSuggestionsName,
 					control: {
 						type: "slider",
 						key: "maxSuggestions",
-						min: 5,
-						max: 50,
-						step: 5,
+						min: schema.maxSuggestions.min,
+						max: schema.maxSuggestions.max,
+						step: schema.maxSuggestions.step,
 					},
 				},
 			],
@@ -146,22 +104,9 @@ export function buildSettingGroups(
 			id: "input",
 			heading: s.headingInput,
 			items: [
-				{
-					name: s.enableQuickInputName,
-					desc: s.enableQuickInputDesc,
-					control: { type: "toggle", key: "enableQuickInput" },
-				},
-				{
-					name: s.enableTabStopsName,
-					desc: s.enableTabStopsDesc,
-					control: { type: "toggle", key: "enableTabStops" },
-				},
-				{
-					name: s.showTabStopsName,
-					desc: s.showTabStopsDesc,
-					control: { type: "toggle", key: "showTabStops" },
-					visible: () => settings.enableTabStops,
-				},
+				toggle("enableQuickInput", s.enableQuickInputName, s.enableQuickInputDesc),
+				toggle("enableTabStops", s.enableTabStopsName, s.enableTabStopsDesc),
+				toggle("showTabStops", s.showTabStopsName, s.showTabStopsDesc, () => settings.enableTabStops),
 			],
 		},
 	];
