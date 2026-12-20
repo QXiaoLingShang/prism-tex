@@ -4,20 +4,18 @@
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-21
+
 ### Changed
 
-- Check source dependency directions and cycles, including type imports, during verification.
-- Group editor features by behavior. Plugin registration, shared editor state and Tab dispatch now have separate owners.
-- Separate TeX and matrix parsing from catalog entries, templates and ranking.
-- Verification now enforces source coverage and test organization, with contributor guidance for editor and host tests.
-- Expanded regression tests for custom commands, both settings interfaces, rule previews, suggestion layout, CodeMirror undo and plugin cleanup.
-- Split the editor regression suite by behavior. Vitest runs unit, integration, consistency and repository checks separately, with type checks and both ESLint passes covering the tests.
+- Separated editor features, shared state and keyboard handling. TeX parsing and command search now run independently.
+- Added checks for dependency cycles and test coverage, including tests for editor interactions and plugin cleanup.
 
 ### Fixed
 
-- Restore live math when suggestion details cannot fit or render. Isolate preview caches by plugin and report clipboard failures.
-- Reload language overrides per plugin and report unreadable files together. Deleted or invalid files fall back to bundled text and search descriptions.
-- Validate saved settings individually, bound suggestion counts and preserve unknown fields on save. Unreadable rule data remains read-only.
+- Live preview returns when suggestion details cannot fit or render. Failed clipboard writes now show a notice.
+- Language overrides and preview caches are isolated per plugin instance. Invalid translations fall back to bundled text.
+- Saved settings are validated individually. Unknown fields survive edits, and unreadable rule data stays read-only.
 
 ## [0.6.0] - 2026-12-19
 
@@ -196,7 +194,8 @@
 - LaTeX command completion and live MathJax previews.
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
-[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.0...HEAD
+[Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.1...HEAD
+[0.6.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.0...0.6.1
 [0.6.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...0.6.0
 [0.5.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...0.5.0

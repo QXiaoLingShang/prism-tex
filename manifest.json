@@ -1,7 +1,7 @@
 {
 	"id": "prism-tex",
 	"name": "PrismTeX",
-	"version": "0.6.0",
+	"version": "0.6.1",
 	"minAppVersion": "1.0.0",
 	"description": "A VS Code-style LaTeX autocomplete plugin.",
 	"author": "小铃殇 (QXiaoLingShang)",
