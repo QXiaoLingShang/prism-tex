@@ -1,7 +1,8 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { LatexCatalog } from "../../../src/catalog/latexCatalog.ts";
-import { gridCompletion, insertionTemplate, parseGridQuery } from "../../../src/math/environments.ts";
+import { gridCompletion, insertionTemplate } from "../../../src/catalog/gridEntries.ts";
+import { parseGridQuery } from "../../../src/math/environments.ts";
 import { detectMathContext } from "../../../src/math/mathParser.ts";
 import { matchCompletionTrigger } from "../../../src/math/completionRules.ts";
 import { parseSnippetTemplate } from "../../../src/math/snippetParser.ts";

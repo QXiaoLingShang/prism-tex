@@ -6,6 +6,7 @@
 
 ### Changed
 
+- Separate TeX and matrix parsing from catalog entries, templates and ranking.
 - Verification now enforces source coverage and test organization, with contributor guidance for editor and host tests.
 - Expanded regression tests for custom commands, both settings interfaces, rule previews, suggestion layout, CodeMirror undo and plugin cleanup.
 - Split the editor regression suite by behavior. Vitest runs unit, integration, consistency and repository checks separately, with type checks and both ESLint passes covering the tests.

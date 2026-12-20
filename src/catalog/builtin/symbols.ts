@@ -1,4 +1,4 @@
-import type { LatexEntry } from "./types";
+import type { LatexEntry } from "../types";
 
 export const BUILTIN_SYMBOL_ENTRIES: LatexEntry[] = [
 	// Greek Letters

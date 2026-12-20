@@ -4,7 +4,7 @@ import { matchBareToken } from "../../../src/math/completionRules.ts";
 import { getEntryDescription } from "../../../src/i18n/messages.ts";
 import { DEFAULT_SETTINGS } from "../../../src/settings/schema.ts";
 import { DEFAULT_SHORTCUTS, type CatalogSource } from "../../../src/catalog/bindings.ts";
-import { BUILTIN_STRUCTURE_ENTRIES } from "../../../src/catalog/builtinStructures.ts";
+import { BUILTIN_STRUCTURE_ENTRIES } from "../../../src/catalog/builtin/structures.ts";
 import { BUILTIN_LATEX_ENTRIES, LatexCatalog } from "../../../src/catalog/latexCatalog.ts";
 
 const fraction = BUILTIN_STRUCTURE_ENTRIES.find(entry => entry.id === "frac")!;

@@ -1,8 +1,8 @@
-import { compiledSnippet, isCommandSignature } from "../math/completionPlan";
-import { customRules } from "./customRules";
-import { isQuickName } from "../math/completionRules";
-import { parseGridQuery, isGridPrefix } from "../math/environments";
-import type { LatexEntry, RuleIssue } from "./types";
+import { compiledSnippet, isCommandSignature } from "../completionPlan";
+import { customRules } from "./rules";
+import { isQuickName } from "../../math/completionRules";
+import { parseGridQuery, isGridPrefix } from "../../math/environments";
+import type { LatexEntry, RuleIssue } from "../types";
 
 export function readCustomCommands(raw: string, builtins: readonly LatexEntry[] = []) {
 	const signatures = new Map(builtins.filter(e => e.mode === "command").map(e => [e.label, e]));

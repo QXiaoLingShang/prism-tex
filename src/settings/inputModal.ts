@@ -1,5 +1,5 @@
 import { Modal, Scope, setIcon, type App } from "obsidian";
-import { commandAtLine } from "../catalog/customRules";
+import { commandAtLine } from "../catalog/custom/rules";
 import { LatexCatalog } from "../catalog/latexCatalog";
 import type { CatalogInput } from "../catalog/types";
 import type { SettingsMessages } from "../i18n/messages";

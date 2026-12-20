@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { commandAtLine } from "../../../src/catalog/customRules.ts";
+import { commandAtLine } from "../../../../src/catalog/custom/rules.ts";
 
 describe("Multiline rule lookup", () => {
 	test("preview follows the enclosing rule across multiline assignments", () => {

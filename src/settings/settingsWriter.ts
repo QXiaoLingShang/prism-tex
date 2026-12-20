@@ -1,10 +1,11 @@
 import { LatexCatalog } from "../catalog/latexCatalog";
+import type { SearchDescriptions } from "../catalog/ranking";
 import type { CatalogInput } from "../catalog/types";
 import type { PrismTexSettings } from "./schema";
 
 /** Keep malformed saved rules available to repair, without activating a partial catalog. */
-export function initialCatalog(settings: CatalogInput) {
-	const catalog = new LatexCatalog(settings);
+export function initialCatalog(settings: CatalogInput, descriptions?: SearchDescriptions) {
+	const catalog = new LatexCatalog(settings, undefined, descriptions);
 	return catalog.valid ? catalog : null;
 }
 

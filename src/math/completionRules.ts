@@ -19,11 +19,6 @@ export function isQuickName(name: string): boolean {
 	return /^(?:[a-zA-Z]{2,}|@[a-zA-Z])$/.test(name);
 }
 
-/** A single variable or non-TeX spelling requires an explicit binding. */
-export function isShortcutKey(name: string): boolean {
-	return /^@?\p{L}+\d*$/u.test(name);
-}
-
 type AcceptName = (name: string, bare: boolean) => boolean;
 
 /** Match only complete tokens. Text and environment names are literal arguments. */

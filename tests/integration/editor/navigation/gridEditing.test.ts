@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { gridCompletion, insertionTemplate } from "../../../../src/math/environments.ts";
+import { gridCompletion, insertionTemplate } from "../../../../src/catalog/gridEntries.ts";
 import { gridKey } from "../../../../src/editor/navigation/gridNavigation.ts";
 import { jumpToNextTabStop } from "../../../../src/editor/navigation/tabStops.ts";
 import { tabStopsField, pendingTabStops } from "../../../../src/editor/navigation/tabStopState.ts";

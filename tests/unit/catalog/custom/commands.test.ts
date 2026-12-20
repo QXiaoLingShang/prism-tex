@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { readCustomCommands } from "../../../src/catalog/customCommands.ts";
-import type { LatexEntry } from "../../../src/catalog/types.ts";
+import { readCustomCommands } from "../../../../src/catalog/custom/commands.ts";
+import type { LatexEntry } from "../../../../src/catalog/types.ts";
 
 describe("Custom commands", () => {
 	test("an exact override keeps the built-in identity, aliases and quick name", () => {

@@ -1,4 +1,4 @@
-import type { LatexEntry } from "./types";
+import type { LatexEntry } from "../types";
 
 const sharedEnvironments = {
 	cases: { insert: "\\begin{cases}\n\t$1, & $2 \\\\\n\t$3, & $4\n\\end{cases}$0", preview: "\\begin{cases} a, & x > 0 \\\\ b, & x \\le 0 \\end{cases}" },

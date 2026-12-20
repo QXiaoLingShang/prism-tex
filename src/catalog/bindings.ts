@@ -1,7 +1,13 @@
-import { isQuickName, isShortcutKey } from "../math/completionRules";
-import { defaultGridQuery, gridCompletion, gridName, isGridPrefix, parseGridQuery } from "../math/environments";
-import { readCustomCommands } from "./customCommands";
+import { isQuickName } from "../math/completionRules";
+import { defaultGridQuery, gridCompletion } from "./gridEntries";
+import { gridName, isGridPrefix, parseGridQuery } from "../math/environments";
+import { readCustomCommands } from "./custom/commands";
 import type { CatalogInput, LatexEntry, RuleIssue } from "./types";
+
+/** A single variable or non-TeX spelling requires an explicit binding. */
+function isShortcutKey(name: string): boolean {
+	return /^@?\p{L}+\d*$/u.test(name);
+}
 
 export interface CatalogSource {
 	entries: readonly LatexEntry[];

@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { BUILTIN_LATEX_ENTRIES, LatexCatalog } from "../../../../src/catalog/latexCatalog.ts";
-import { prepareCompletion } from "../../../../src/math/completionPlan.ts";
+import { prepareCompletion } from "../../../../src/catalog/completionPlan.ts";
 import { input } from "../../../support/editor.helper.ts";
 
 describe("Built-in expansions", () => {

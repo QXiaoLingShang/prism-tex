@@ -1,4 +1,4 @@
-import { isEscaped } from "../math/mathParser";
+import { isEscaped } from "../../math/mathParser";
 
 interface CustomRule {
 	line: number;

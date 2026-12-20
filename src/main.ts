@@ -6,7 +6,7 @@ import { bindDetailShortcut, getEditorView } from "./editor/obsidianBindings";
 import { gridCommand, resumeGridNavigation } from "./editor/navigation/gridNavigation";
 import { togglePopups } from "./editor/popups";
 import { triggerSuggestOnView } from "./editor/completion/completionActions";
-import { getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n/messages";
+import { getAllEntryDescriptions, getMessages, loadExternalLocaleOverrides, resolveLocale } from "./i18n/messages";
 import { clearPreviewCache, ensureMathJaxReady } from "./ui/mathRenderer";
 import {
 	DEFAULT_SETTINGS,
@@ -45,8 +45,8 @@ export default class PrismTexPlugin extends Plugin {
 			await loadExternalLocaleOverrides(this.manifest.dir, this.app.vault.adapter);
 		}
 
-		const catalog = initialCatalog(this.settings);
-		this.catalog = catalog ?? new LatexCatalog();
+		const catalog = initialCatalog(this.settings, getAllEntryDescriptions);
+		this.catalog = catalog ?? new LatexCatalog("", undefined, getAllEntryDescriptions);
 		if (readable) this.writer = new SettingsWriter(this.settings, this.catalog, snapshot => this.saveData({ ...saved, ...snapshot }));
 		const msg = getMessages(this.getResolvedLocale());
 

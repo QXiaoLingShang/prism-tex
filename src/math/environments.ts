@@ -1,5 +1,3 @@
-import type { LatexEntry } from "../catalog/types";
-
 const names = {
 	mat: "matrix", matrix: "matrix",
 	pmat: "pmatrix", pmatrix: "pmatrix",
@@ -55,7 +53,7 @@ export function parseGridQuery(query: string): GridSpec | null {
 	return rows * cols <= MAX_CELLS ? { name, rows, cols, identity } : null;
 }
 
-function gridBody(spec: GridSpec, preview: boolean): string {
+export function gridBody(spec: GridSpec, preview: boolean): string {
 	const { name, rows, cols, identity } = spec;
 	// Show a compact sample for large matrices; insert every cell.
 	const height = preview ? Math.min(rows, 5) : rows;
@@ -82,23 +80,6 @@ function gridBody(spec: GridSpec, preview: boolean): string {
 	return "\\begin{" + name + "}" + preamble + content + "\\end{" + name + "}";
 }
 
-export function gridCompletion(query: string, mode: "env" | "command"): LatexEntry | null {
-	const spec = parseGridQuery(query);
-	if (!spec) {
-		return null;
-	}
-	return {
-		id: "grid-" + query,
-		navigation: "grid",
-		label: mode === "env" ? query : "\\" + query,
-		insert: gridBody(spec, false) + "$0",
-		preview: gridBody(spec, true),
-		description: spec.name + " · " + spec.rows + " × " + spec.cols,
-		category: "environment",
-		mode,
-	};
-}
-
 export function gridName(query: string): GridName | undefined {
 	return Object.prototype.hasOwnProperty.call(names, query) ? names[query as keyof typeof names] : undefined;
 }
@@ -108,38 +89,6 @@ export function isGridPrefix(query: string): boolean {
 	return /\d[xX*]$/.test(query) && parseGridQuery(query + "1") !== null;
 }
 
-const square = { defaultSize: "2x2", alternatives: ["2x3", "3x3", "3x4"] };
-const pair = { defaultSize: "3", alternatives: ["4"] };
-const identity = { defaultSize: "2", alternatives: ["3", "4"] };
-
-function gridSizes(query: string) {
-	const name = gridName(query);
-	if (!name) return undefined;
-	return query === "eye" ? identity : isPairEnvironment(name) ? pair : square;
-}
-
-export function defaultGridQuery(query: string): string | undefined {
-	const sizes = gridSizes(query);
-	return sizes && query + sizes.defaultSize;
-}
-
-/** A sized example can insert a different shape than the selected default. */
-export function gridExample(name: GridName): string {
-	const key = Object.keys(names).find(key => gridName(key) === name) ?? name;
-	return key + (isPairEnvironment(name) ? "3" : "2x3");
-}
-
-export function gridSuggestions(query: string, mode: "env" | "command"): LatexEntry[] {
-	const sizes = gridSizes(query);
-	const suffixes = sizes ? [sizes.defaultSize, ...sizes.alternatives]
-		: isGridPrefix(query) ? ["1", "2", "3", "4", "5"] : [];
-	return suffixes.map(suffix => gridCompletion(query + suffix, mode))
-		.filter((entry): entry is LatexEntry => entry !== null);
-}
-
-// Inline math cannot span Markdown lines.
-export function insertionTemplate(entry: LatexEntry, inline: boolean): string {
-	return inline && entry.category === "environment"
-		? entry.insert.replace(/\n\t?/g, " ")
-		: entry.insert;
+export function gridAlias(name: GridName): string {
+	return Object.keys(names).find(key => gridName(key) === name) ?? name;
 }

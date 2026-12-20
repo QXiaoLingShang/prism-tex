@@ -1,4 +1,4 @@
-import { prepareCompletion } from "../../math/completionPlan";
+import { prepareCompletion } from "../../catalog/completionPlan";
 import type { LatexEntry } from "../../catalog/types";
 import { Facet, StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";

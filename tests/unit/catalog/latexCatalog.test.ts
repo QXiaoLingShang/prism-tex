@@ -64,4 +64,21 @@ describe("Catalog search", () => {
 		const preselected = catalog.pickPreselectedIndex(listAfter, "command", "s");
 		assert.equal(listAfter[preselected]?.entry.id, "sqrt");
 	});
+
+	test("indexes each entry once and searches replacement definitions after reload", () => {
+		let indexed = 0;
+		const catalog = new LatexCatalog("sample = X | OldName", undefined, entry => {
+			indexed++;
+			return entry.description ? [entry.description] : [];
+		});
+		assert.equal(indexed, 0);
+		assert.equal(catalog.searchWithMatches("command", "oldname")[0]?.entry.insert, "X");
+		const before = indexed;
+		assert.ok(before > 0);
+		assert.deepEqual(catalog.searchWithMatches("command", "OldName")[0]?.matchIndices, []);
+		assert.equal(indexed, before);
+		catalog.reload("sample = Y | NewName");
+		assert.equal(catalog.search("command", "oldname").length, 0);
+		assert.equal(catalog.search("command", "newname")[0]?.insert, "Y");
+	});
 });

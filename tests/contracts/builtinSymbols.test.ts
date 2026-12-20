@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BUILTIN_SYMBOL_ENTRIES } from "../../src/catalog/builtinSymbols.ts";
+import { BUILTIN_SYMBOL_ENTRIES } from "../../src/catalog/builtin/symbols.ts";
 import { BUILTIN_LATEX_ENTRIES } from "../../src/catalog/latexCatalog.ts";
 import { LATEX_CATEGORIES } from "../../src/catalog/types.ts";
 

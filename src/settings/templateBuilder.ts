@@ -1,4 +1,4 @@
-import { literalRule } from "../catalog/customRules";
+import { literalRule } from "../catalog/custom/rules";
 import type { SettingsMessages } from "../i18n/messages";
 import { parseSnippetTemplate } from "../math/snippetParser";
 import { convertZeroBased } from "../math/zeroBasedTemplate";

@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import { setIcon } from "obsidian";
 import { getEntryDescription, getMessages, translateCategory } from "../../i18n/messages";
-import { gridExample } from "../../math/environments";
+import { gridExample } from "../../catalog/gridEntries";
 import { isMathJaxReady, renderCachedPreview } from "../../ui/mathRenderer";
 import { planAt, suggestConfigFacet, toggleDetailEffect, vscodeSuggestField } from "./suggestState";
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { convert } from "../../../support/template.helper.ts";
 import { parseSnippetTemplate } from "../../../../src/math/snippetParser.ts";
 import { LatexCatalog } from "../../../../src/catalog/latexCatalog.ts";
-import { literalRule } from "../../../../src/catalog/customRules.ts";
+import { literalRule } from "../../../../src/catalog/custom/rules.ts";
 import { jumpToNextTabStop } from "../../../../src/editor/navigation/tabStops.ts";
 import { editor } from "../../../support/editor.helper.ts";
 

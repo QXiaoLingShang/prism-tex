@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { LatexCatalog } from "../../../src/catalog/latexCatalog.ts";
-import { literalRule } from "../../../src/catalog/customRules.ts";
+import { literalRule } from "../../../src/catalog/custom/rules.ts";
 import { draft } from "../../fixtures/catalog.ts";
 
 describe("Command and shortcut drafts", () => {

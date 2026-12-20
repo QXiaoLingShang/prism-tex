@@ -27,11 +27,6 @@ export interface LatexEntry {
 	preserveArguments?: boolean;
 }
 
-export interface LatexSearchResult {
-	entry: LatexEntry;
-	score: number;
-}
-
 export interface CatalogInput {
 	customCommands: string;
 	customShortcuts: string;

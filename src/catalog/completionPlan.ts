@@ -1,6 +1,6 @@
-import type { LatexEntry } from "../catalog/types";
-import { insertionTemplate } from "./environments";
-import { parseSnippetTemplate, type ParsedSnippet } from "./snippetParser";
+import type { LatexEntry } from "./types";
+import { insertionTemplate } from "./gridEntries";
+import { parseSnippetTemplate, type ParsedSnippet } from "../math/snippetParser";
 
 // Each entry lives only as long as its catalog or menu. Grids can have distinct
 // inline and block representations. Never cache note text or editor positions.

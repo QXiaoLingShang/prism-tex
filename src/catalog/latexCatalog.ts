@@ -1,83 +1,35 @@
 import { compileBindings, DEFAULT_SHORTCUTS, type CatalogSource } from "./bindings";
-import { gridCompletion, gridSuggestions } from "../math/environments";
-import { getAllEntryDescriptions } from "../i18n/messages";
+import { gridCompletion } from "./gridEntries";
+import { Ranking, getMatchName, type RankedLatexEntry, type SearchDescriptions } from "./ranking";
+export type { RankedLatexEntry } from "./ranking";
 import type { CompletionMode } from "../math/completionRules";
-import { BUILTIN_STRUCTURE_ENTRIES } from "./builtinStructures";
-import { BUILTIN_SYMBOL_ENTRIES } from "./builtinSymbols";
-import type { CatalogInput, LatexEntry, LatexSearchResult } from "./types";
+import { BUILTIN_STRUCTURE_ENTRIES } from "./builtin/structures";
+import { BUILTIN_SYMBOL_ENTRIES } from "./builtin/symbols";
+import type { CatalogInput, LatexEntry } from "./types";
 
-export type { LatexCategory, LatexEntry, LatexSearchResult } from "./types";
+export type { LatexCategory, LatexEntry } from "./types";
 
 export const BUILTIN_LATEX_ENTRIES: LatexEntry[] = [
 	...BUILTIN_STRUCTURE_ENTRIES,
 	...BUILTIN_SYMBOL_ENTRIES,
 ];
 
-export interface RankedLatexEntry {
-	entry: LatexEntry;
-	score: number;
-	/** Matched character indices within `entry.label` (VS Code `IMatch` style). */
-	matchIndices: number[];
-}
-
-function getMatchName(entry: LatexEntry): string {
-	if (entry.mode === "env") {
-		return entry.label;
-	}
-	return entry.label.replace(/^\\/, "").replace(/[_^{([\]]+.*$/, "");
-}
-
-function computeFuzzyMatch(
-	query: string,
-	label: string,
-	nameStartOffset: number,
-	nameLen: number,
-): { score: number; indices: number[] } | null {
-	if (!query) {
-		return { score: 1, indices: [] };
-	}
-	const lowerName = label.slice(nameStartOffset, nameStartOffset + nameLen).toLowerCase();
-	const indices: number[] = [];
-	let qi = 0;
-	let consecutive = 0;
-	let bonus = 0;
-
-	for (let ti = 0; ti < lowerName.length && qi < query.length; ti++) {
-		if (lowerName[ti] === query[qi]) {
-			indices.push(nameStartOffset + ti);
-			qi++;
-			consecutive++;
-			bonus += consecutive * 4 + (ti === 0 ? 6 : 0);
-		} else {
-			consecutive = 0;
-		}
-	}
-
-	if (qi !== query.length) {
-		return null;
-	}
-	const score = 20 + bonus - (lowerName.length - query.length);
-	return { score: Math.max(1, score), indices };
-}
-
-function contiguousIndices(start: number, length: number): number[] {
-	const out: number[] = [];
-	for (let i = 0; i < length; i++) {
-		out.push(start + i);
-	}
-	return out;
-}
-
 const builtinSource: CatalogSource = { entries: BUILTIN_LATEX_ENTRIES, shortcuts: DEFAULT_SHORTCUTS };
 
 export class LatexCatalog {
 	private bindings: ReturnType<typeof compileBindings>;
 
+	private readonly ranking: Ranking;
 	private generation = 0;
 	private usageCounts = new Map<string, number>();
 	private prefixMemory = new Map<string, string>();
 
-	constructor(customCommandsRaw: string | CatalogInput = "", private readonly source: CatalogSource = builtinSource) {
+	constructor(
+		customCommandsRaw: string | CatalogInput = "",
+		private readonly source: CatalogSource = builtinSource,
+		descriptions?: SearchDescriptions,
+	) {
+		this.ranking = new Ranking(descriptions);
 		this.bindings = compileBindings(source, customCommandsRaw);
 	}
 
@@ -199,88 +151,6 @@ export class LatexCatalog {
 		if (grid) {
 			return [{ entry: grid, score: 500, matchIndices: [] }];
 		}
-		const q = rawQuery.trim().toLowerCase();
-		const results: Array<LatexSearchResult & { matchIndices: number[] }> = [];
-
-		const bindings = this.bindings.forMath(inline);
-		const shortcut = bindings.shortcut(rawQuery);
-		for (const entry of bindings.entries) {
-			if (entry.mode !== targetMode) {
-				continue;
-			}
-
-			const name = getMatchName(entry);
-			const lowerName = name.toLowerCase();
-			const nameStartOffset = entry.mode === "command" && entry.label.startsWith("\\") ? 1 : 0;
-			const basePriority =
-				(entry.priority ?? 50) + Math.min((this.usageCounts.get(entry.id) ?? 0) * 15, 60);
-
-			if (!q) {
-				results.push({ entry, score: basePriority, matchIndices: [] });
-				continue;
-			}
-
-			let matchScore = 0;
-			let matchIndices: number[] = [];
-
-			if (entry === shortcut) {
-				matchScore = 490;
-			} else if (lowerName === q) {
-				matchScore = name === rawQuery ? (entry.category === "custom" ? 670 : 580) : 400;
-				matchIndices = contiguousIndices(nameStartOffset, q.length);
-			} else if (lowerName.startsWith(q)) {
-				matchScore = 300 - (lowerName.length - q.length);
-				matchIndices = contiguousIndices(nameStartOffset, q.length);
-			} else if (lowerName.includes(q)) {
-				const subIdx = lowerName.indexOf(q);
-				matchScore = 180 - subIdx * 2;
-				matchIndices = contiguousIndices(nameStartOffset + subIdx, q.length);
-			} else {
-				const fuzzy = computeFuzzyMatch(q, entry.label, nameStartOffset, name.length);
-				if (fuzzy) {
-					matchScore = fuzzy.score;
-					matchIndices = fuzzy.indices;
-				} else if (entry.aliases?.some((a) => a.toLowerCase().startsWith(q))) {
-					matchScore = 150;
-				} else if (getAllEntryDescriptions(entry).some((d) => d.toLowerCase().includes(q))) {
-					matchScore = 130;
-				}
-			}
-
-			if (matchScore > 0) {
-				results.push({
-					entry,
-					score: matchScore + basePriority * 0.25,
-					matchIndices,
-				});
-			}
-		}
-
-		const examples = gridSuggestions(rawQuery, targetMode);
-		if (examples.length) {
-			// Keep the familiar default template ahead of alternate sizes.
-			const target = bindings.gridDefault(rawQuery, targetMode);
-			const base = results.find(({ entry }) => entry === target);
-			if (base) {
-				base.score = 490;
-				if (rawQuery !== "array" && examples[0]?.label.endsWith("2x2")) {
-					examples.shift();
-				}
-			}
-			for (const [i, entry] of examples.entries()) {
-				results.push({
-					entry,
-					score: 470 - i,
-					matchIndices: contiguousIndices(targetMode === "env" ? 0 : 1, rawQuery.length),
-				});
-			}
-		}
-
-		results.sort((a, b) => b.score - a.score || a.entry.label.localeCompare(b.entry.label));
-		return results.slice(0, limit).map((r) => ({
-			entry: r.entry,
-			score: r.score,
-			matchIndices: r.matchIndices,
-		}));
+		return this.ranking.search(this.bindings.forMath(inline), this.usageCounts, targetMode, rawQuery, limit);
 	}
 }
