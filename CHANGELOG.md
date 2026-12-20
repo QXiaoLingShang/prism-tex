@@ -8,36 +8,23 @@
 
 ### Added
 
+- Moving the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
+- Typing `\end{` suggests the innermost unclosed environment, including nested environments with the same name. Accepting a suggestion preserves surrounding braces.
+- After a pause, a wavy underline marks the first extra `}`, stray `\end` or mismatched environment in the active formula. Hover for details. Turn off **Highlight formula errors** under **General** to hide underlines.
 - In display math (`$$…$$`), PrismTeX now underlines the opening `{` or `\begin{…}` when the matching `}` or `\end{…}` is missing, even across lines. Hover to see the missing closer.
-
-## [0.6.1] - 2026-12-21
 
 ### Changed
 
+- Ordinary typing away from delimiters skips pair indexing. Pair highlights and error underlines stay hidden during IME composition.
 - Separated editor features, shared state and keyboard handling. TeX parsing and command search now run independently.
 - Added checks for dependency cycles and test coverage, including tests for editor interactions and plugin cleanup.
 
 ### Fixed
 
+- Fenced code blocks in blockquotes no longer trigger formula editing features.
 - Live preview returns when suggestion details cannot fit or render. Failed clipboard writes now show a notice.
 - Language overrides and preview caches are isolated per plugin instance. Invalid translations fall back to bundled text.
 - Saved settings are validated individually. Unknown fields survive edits, and unreadable rule data stays read-only.
-
-## [0.6.0] - 2026-12-19
-
-### Added
-
-- Moving the caret next to a delimiter or inside an environment tag highlights both ends of the pair.
-- Typing `\end{` suggests the innermost unclosed environment, including nested environments with the same name. Accepting a suggestion preserves surrounding braces.
-- After a pause, a wavy underline marks the first extra `}`, stray `\end` or mismatched environment in the active formula. Hover for details. Turn off **Highlight formula errors** under **General** to hide underlines.
-
-### Changed
-
-- Ordinary typing away from delimiters skips pair indexing. Pair highlights and error underlines stay hidden during IME composition.
-
-### Fixed
-
-- Fenced code blocks in blockquotes no longer trigger formula editing features.
 
 ## [0.5.1] - 2026-12-19
 
@@ -201,9 +188,7 @@
 - Custom snippets with `Tab` and `Shift+Tab` navigation.
 
 [Unreleased]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.2...HEAD
-[0.6.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.1...0.6.2
-[0.6.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.6.0...0.6.1
-[0.6.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...0.6.0
+[0.6.2]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.1...0.6.2
 [0.5.1]: https://github.com/QXiaoLingShang/prism-tex/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.4...0.5.0
 [0.4.4]: https://github.com/QXiaoLingShang/prism-tex/compare/0.4.3...0.4.4
